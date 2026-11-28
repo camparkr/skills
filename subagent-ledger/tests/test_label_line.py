@@ -3,8 +3,8 @@
 The labeller writes one `record: label` line per labelled return into the session's own ledger file, and never
 rewrites a record. The reader joins each label line to its call's row by `call_id`, shows the newest and counts the
 older ones, and names a label line whose call has no row as the absence `label for no call`. This file holds the
-public skill's half of the controls, the reader's join among them, and a fix to how the reader merges a call's two
-records. The labeller's half is with the labeller, which this skill does not ship.
+public skill's half of the controls, the reader's join among them, a fix to how the reader merges a call's two
+records, and a tree labeller's three optional fields. The labeller's half is with the labeller, which this skill does not ship.
 
 Each control has a half that runs on the code as built and must pass, and a half that switches one part off, by a
 patch in this file, and shows the fault. Before the code existed every test here failed, for the reason each names.
@@ -403,6 +403,83 @@ class FilledOverUnrecorded(LabelWorld):
         module.shared_value = lambda sent, back, name: module.field_value(back if back is not None else sent, name)
         _, data = self.read(module)
         self.assertTrue(self.row(data, 'call-1')['route'].startswith('unrecorded ('))
+
+
+# ---------------------------------------------------------------------------
+# A tree labeller's line: three optional fields, `groups`, `not_asked` and `tree_revision`
+# ---------------------------------------------------------------------------
+
+TREE_REVISION = 'e' * 40
+TREE_KEYS = LABEL_KEYS[:-1] + ['groups', 'not_asked', 'tree_revision', 'withheld']
+
+
+def groups():
+    return {'group_a': {'share': 0.9, 'kept': {'kept_a': 0.2}, 'branch': None, 'outcome': 'yes'},
+            'group_b': {'share': 0.01, 'kept': {}, 'branch': 0.1, 'outcome': 'no'}}
+
+
+class TreeLine(LabelWorld):
+    """A labeller that asks a mode only where its group is in play writes the groups' answers, the modes it left out
+    and the revision of its tree. A line without them reads as before."""
+
+    def a_tree_label(self, call_id, **changes):
+        fields = dict(call_id=call_id, session=SESSION, labelled_at='2026-10-09T02:00:00.000Z',
+                      labelled_because=['always: verdict-or-review'], failure_modes=marks('mode_03'),
+                      likelihoods=dict((m, a) for m, a in likelihoods('mode_03').items() if m != 'mode_17'),
+                      cutoff=2, roster_revision=REVISION, question_revision=QUESTION_REVISION,
+                      labeller_model='labeller-1.0.0', labeller_call_ids=['label-call-1', 'label-call-2'],
+                      groups=groups(), not_asked={'mode_17': ['group_b']}, tree_revision=TREE_REVISION)
+        fields.update(changes)
+        return self.ledger.label(**fields)
+
+    def test_a_tree_line_is_written_in_its_documented_order_and_validates(self):
+        self.a_call('call-1')
+        written = self.a_tree_label('call-1')
+        self.assertTrue(written.ok, written.error)
+        line = [r for r in self.session_lines() if r['record'] == 'label'][0]
+        self.assertEqual(list(line), TREE_KEYS)
+        self.assertNotIn('mode_17', line['likelihoods'], 'likelihoods may omit a mode named in not_asked')
+        self.assertEqual(self.ledger.validate(line, self.ledger.load_schema()), [])
+        self.assertEqual(self.errors(), [])
+
+    def test_a_malformed_group_answer_or_an_empty_not_asked_entry_is_refused(self):
+        self.a_call('call-1')
+        self.assertTrue(self.a_tree_label('call-1').ok, 'the well-formed tree line is written')
+        bad_outcome = groups()
+        bad_outcome['group_a']['outcome'] = 'maybe'
+        for name, changes in (('an outcome not yes, no or between', {'groups': bad_outcome}),
+                              ('a mode not asked with no group ruling it out', {'not_asked': {'mode_17': []}}),
+                              ('a tree revision that is not text', {'tree_revision': 7})):
+            with self.subTest(name):
+                self.assertFalse(self.a_tree_label('call-1', **changes).ok, name)
+        self.assertEqual(len([r for r in self.session_lines() if r['record'] == 'label']), 1)
+
+    def test_the_reader_shows_the_tree_fields_as_written_and_the_mode_not_asked_is_not_marked(self):
+        self.a_call('call-1')
+        self.assertTrue(self.a_tree_label('call-1').ok)
+        code, data = self.read()
+        self.assertEqual(code, 0)
+        shown = self.row(data, 'call-1')['labels']
+        self.assertEqual(set(shown), ROW_LABEL_KEYS | {'groups', 'not_asked', 'tree_revision'})
+        self.assertEqual(shown['groups'], groups())
+        self.assertEqual(shown['not_asked'], {'mode_17': ['group_b']})
+        self.assertEqual(shown['tree_revision'], TREE_REVISION)
+        self.assertNotIn('mode_17', [m['mode'] for m in shown['failure_modes']])
+        self.assertEqual(data['absences'], [])
+
+    def test_a_line_without_the_tree_fields_reads_as_before(self):
+        self.a_call('call-1')
+        self.assertTrue(self.a_label('call-1', '2026-10-09T02:00:00.000Z', high='mode_03').ok)
+        _, data = self.read()
+        self.assertEqual(set(self.row(data, 'call-1')['labels']), ROW_LABEL_KEYS)
+
+    def test_switched_off_a_reader_without_the_tree_fields_drops_them(self):
+        self.a_call('call-1')
+        self.assertTrue(self.a_tree_label('call-1').ok)
+        module = load(CALLS_PY, 'calls_no_tree_fields')
+        module.labels_of = lambda lines: dict((name, lines[-1].get(name)) for name in module.LABEL_FIELDS)
+        _, data = self.read(module)
+        self.assertNotIn('not_asked', self.row(data, 'call-1')['labels'])
 
 
 if __name__ == '__main__':

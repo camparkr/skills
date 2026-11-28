@@ -2013,7 +2013,7 @@
     },
     "label": {
       "type": "object",
-      "description": "A label line: the failure modes one call's return shows, written beside the call by a labeller and never on its records. It takes no field setting. Each mode is asked on a four-level scale, 0 to 3. A mode is marked when its likeliest level, the level with the highest probability, is the cutoff or above; a tie between levels goes to the lower level.",
+      "description": "A label line: the failure modes one call's return shows, written beside the call by a labeller and never on its records. It takes no field setting. Each mode is asked on a four-level scale, 0 to 3. A mode is marked when its likeliest level, the level with the highest probability, is the cutoff or above; a tie between levels goes to the lower level. A tree labeller, which asks a mode only where a group holding it is in play, adds groups, not_asked and tree_revision; likelihoods then omits each mode in not_asked.",
       "required": [
         "schema",
         "record",
@@ -2083,6 +2083,62 @@
             "$ref": "#/$defs/id"
           },
           "description": "The call_id of each of the labeller's requests, one per request, in request order."
+        },
+        "groups": {
+          "type": "object",
+          "description": "A tree labeller's group step, by group: the Choice's share, the group's kept Nouls' answers, its branch Noul's answer (null where it has none) and its outcome. Present only on a tree labeller's line.",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "share",
+              "kept",
+              "branch",
+              "outcome"
+            ],
+            "properties": {
+              "share": {
+                "type": "number",
+                "minimum": 0
+              },
+              "kept": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "branch": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "outcome": {
+                "enum": [
+                  "yes",
+                  "no",
+                  "between"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "not_asked": {
+          "type": "object",
+          "description": "The modes a tree labeller did not ask, each with the groups that ruled it out. likelihoods omits them, and none is marked. Present only on a tree labeller's line.",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        "tree_revision": {
+          "$ref": "#/$defs/text",
+          "description": "The git blob id of the tree's files as a tree labeller read them. Present only on a tree labeller's line."
         },
         "withheld": {
           "$ref": "#/$defs/count"

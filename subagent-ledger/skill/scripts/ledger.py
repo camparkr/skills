@@ -128,7 +128,7 @@ SPECIAL = ('brief', 'answer', 'prompt', 'ledger')
 # A label line's keys in their documented order, the writer's own `schema`, `record` and `withheld` among them.
 LABEL_ORDER = ('schema', 'record', 'call_id', 'session', 'labelled_at', 'labelled_because', 'failure_modes',
                'likelihoods', 'cutoff', 'roster_revision', 'question_revision', 'labeller_model', 'labeller_call_ids',
-               'withheld')
+               'groups', 'not_asked', 'tree_revision', 'withheld')
 # The line kinds that take no field setting.
 UNSET_LINES = ('witness', 'label')
 
@@ -177,7 +177,8 @@ def witness(ledger=None, **fields):
 def label(ledger=None, **fields):
     """Write a label line: one call's failure-mode labels, beside the call and never on its records.
 
-    It takes no field setting and is always written, as a witness line is. `labelled_at` defaults to now.
+    It takes no field setting and is always written, as a witness line is. `labelled_at` defaults to now. A tree
+    labeller also passes `groups`, `not_asked` and `tree_revision`; a line without them is written as before.
     """
     return _record('label', ledger, fields)
 

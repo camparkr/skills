@@ -31,7 +31,8 @@ in seconds to three places, each read as the reader reads a time. Where either d
 Each row also carries `labels`, joined from the session's label lines by `call_id`: `labelled_because`,
 `failure_modes`, `likelihoods`, `cutoff`, `roster_revision`, `question_revision`, `labeller_model`,
 `labeller_call_ids` and `labelled_at` from the newest label line for the call, and `earlier`, the number of
-older ones. A call with no label line reads
+older ones. Where that line is a tree labeller's, it also shows `groups`, `not_asked` and `tree_revision` as
+written; a mode in `not_asked` was not asked, so it is never among `failure_modes`. A call with no label line reads
 `unrecorded (no label line for this call)`.
 
 `absences` names each call, or each failed capture, the rows cannot show, with the witness lines
@@ -137,6 +138,8 @@ LABEL_FOR_NO_CALL = 'label for no call'
 # What a row's `labels` shows of a label line, beside `earlier`.
 LABEL_FIELDS = ('labelled_because', 'failure_modes', 'likelihoods', 'cutoff', 'roster_revision', 'question_revision',
                 'labeller_model', 'labeller_call_ids', 'labelled_at')
+# A tree labeller's three fields, shown as written where the newest label line carries them.
+TREE_FIELDS = ('groups', 'not_asked', 'tree_revision')
 REJECTED_STAGES = ('payload', 'setting', 'validate', 'scrub', 'copy')
 SESSION_SHAPE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.:-]*$')
 FRAME = ('call_id', 'agent_id', 'session', 'dispatched_at', 'returned_at', 'outcome')
@@ -307,6 +310,7 @@ def labels_of(lines):
         return NO_LABEL
     newest = newest_label(lines)
     shown = dict((name, newest.get(name)) for name in LABEL_FIELDS)
+    shown.update((name, newest[name]) for name in TREE_FIELDS if name in newest)
     shown['earlier'] = len(lines) - 1
     return shown
 

@@ -124,9 +124,13 @@ because the prune depends on them.
 | `likelihoods` | each failure mode's answer: its expected level, each level's probability and the labeller's confidence | the labeller's requests | the labeller |
 | `cutoff` | the lowest level that marks a mode: `2`, with a tie between levels going to the lower | the marking rule | the labeller |
 | `failure_modes` | each failure mode marked, with its level and probability | the labeller | the labeller |
+| `groups` | a tree labeller's group step: each group's share, its other answers and its outcome (`yes`, `no` or `between`) | the labeller's first request | a tree labeller |
+| `not_asked` | the modes a tree labeller did not ask, each with the groups that ruled it out; `likelihoods` leaves them out and none is marked | the group step | a tree labeller |
+| `tree_revision` | the revision of the tree's files the labeller read | their git blob IDs | a tree labeller |
 
 A label line sits beside a call in the same file and never rewrites its records. The skill writes and reads label
-lines. It does not include a labeller.
+lines. It does not include a labeller. The last three fields appear only on a tree labeller's line; a line without
+them reads as before.
 
 ## Known limits
 

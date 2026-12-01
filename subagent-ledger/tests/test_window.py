@@ -74,6 +74,18 @@ class Window(unittest.TestCase):
                                                             'ledger_count': 0}])
         self.assertEqual([m['at'] for m in out['received_messages']], ['2026-10-12T03:10:00.000Z'])
 
+    def test_a_copy_of_a_request_is_not_a_call(self):
+        """An `api-request-blob` row copies a request the harness sent, the calls in it included, and carries no
+        timestamp. Only an assistant row records a call, so the copy of the call after --until is not counted."""
+        blob = {'type': 'api-request-blob', 'sessionId': SESSION, 'hash': 'h-after',
+                'message': {'role': 'assistant', 'content': [{'type': 'tool_use', 'id': 'toolu_after', 'name': 'Agent',
+                                                              'input': {}}]}}
+        with self.transcript.open('a', encoding='utf-8') as out:
+            out.write(json.dumps(blob) + '\n')
+        code, out = self.check('--until', '2026-10-12T04:00:00Z')
+        self.assertEqual(out['count_check']['by_caller'], [{'caller': 'parent', 'transcript_count': 1,
+                                                            'ledger_count': 0}])
+
 
 if __name__ == '__main__':
     unittest.main()

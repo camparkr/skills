@@ -4,8 +4,9 @@
 A call to a subagent, or to another model through a command-line tool or a call script, leaves two
 records: a dispatch record when it is sent and a return record when it comes back, joined by
 `call_id`. A harness's subagent start and stop events may also leave witness lines, a labeller
-leaves a label line beside a call it has labelled, and a capture that could not write its record
-leaves an error line saying why.
+leaves a label line beside a call it has labelled, a parent's decision on a failing check result
+leaves a disposition line, and a capture that could not write its record leaves an error line
+saying why.
 
 Use it as a module:
 
@@ -15,17 +16,18 @@ Use it as a module:
     back = ledger.ret(sent, session=..., outcome='served', answer=<text>, ...)
     ledger.witness(event='SubagentStart', session=..., agent_id=...)
     ledger.label(call_id=<the labelled call>, session=..., likelihoods={...}, ...)
+    ledger.disposition(call_id=<the settled call>, session=..., result_ids=[...], kind='accepted', ...)
     ledger.error(stage='payload', reason=..., session=..., event=...)
 
 or as a command, with the fields as one JSON object on standard input:
 
-    python3 ledger.py dispatch|return|witness|label|error [--ledger <folder>]
+    python3 ledger.py dispatch|return|witness|label|disposition|error [--ledger <folder>]
 
 The command prints nothing on standard output and exits 0 on every path, so a harness hook that
 runs it never blocks or changes a call.
 
-Before a record is written the writer applies the field setting (a witness line and a label line
-take none), validates the record against
+Before a record is written the writer applies the field setting (a witness line, a label line and
+a disposition line take none), validates the record against
 `record.schema.json`, replaces every credential it can recognise with `[withheld]`, and copies the
 brief and the answer into the ledger folder, recording their paths in place of the text. A record
 that fails at any of these stages, or whose write fails, is not written: one line goes to
@@ -82,16 +84,24 @@ SELECTABLE = (
     'caller', 'project', 'effort', 'effort_assigned', 'auth_route', 'brief_path', 'brief_source',
     'answer_path', 'answer_source', 'isolation', 'harness_payload', 'spend_line', 'persona-name', 'act_kind', 'user_answer',
     'grouping', 'task', 'failure_modes', 'roster_revision', 'labeller_model', 'triage_kind',
+    'member', 'attempt', 'session_effort', 'continues_call_id', 'baseline', 'effort_unaided', 'decision_records',
+    'triage_persona', 'persona_facts', 'chosen_by', 'overrides', 'below_line', 'triage_failure', 'harness_assigned',
+    'sender',
 )
 # Fields no longer selectable, and gone from the schema. A record written before they were retired
 # keeps them as written, and the reader prints them where a record carries them. A `fields` list
 # naming one turns nothing on.
-RETIRED = ('recommended_harness', 'recommended_model', 'triage_model')
+RETIRED = ('recommended_harness', 'recommended_model', 'triage_model', 'kind_paired_grouping')
 DEFAULT_FIELDS = ('model_requested', 'model', 'tokens', 'cost', 'outcome_reason')
 # Which record a selectable field belongs to. A field that is on and belongs to the other record
 # reads `unrecorded (<reason>)` saying where it is.
 DISPATCH_ONLY = {'model_requested', 'effort_assigned', 'auth_route', 'brief_path', 'brief_source',
-                 'persona-name', 'act_kind', 'user_answer', 'grouping', 'task', 'triage_kind'}
+                 'persona-name', 'act_kind', 'user_answer', 'grouping', 'task', 'triage_kind',
+                 'member', 'attempt', 'session_effort', 'continues_call_id', 'baseline', 'effort_unaided',
+                 'decision_records', 'triage_persona', 'persona_facts', 'chosen_by', 'overrides', 'below_line',
+                 'triage_failure', 'harness_assigned', 'sender'}
+# The values a planning skill's pending triage file carries, absent where there was none.
+NO_PENDING_FILE = 'unrecorded (no pending triage file for this call)'
 RETURN_ONLY = {'model', 'tokens', 'cost', 'outcome_reason', 'effort', 'answer_path', 'answer_source', 'isolation',
                'spend_line', 'failure_modes', 'roster_revision', 'labeller_model'}
 # Written beside a selectable field, and only when that field is on.
@@ -110,6 +120,21 @@ NOT_GIVEN = {
     'persona-name': 'unrecorded (the brief names no persona)',
     'grouping': 'unrecorded (the brief names no persona)',
     'act_kind': 'unrecorded (the brief names no kind; no triage ran)',
+    'member': 'unrecorded (not a subagent dispatch)',
+    'attempt': 'unrecorded (not a subagent dispatch)',
+    'session_effort': 'unrecorded (not read for this route)',
+    'continues_call_id': 'unrecorded (not a resumption)',
+    'baseline': "unrecorded (no writer's brief for this call)",
+    'effort_unaided': NO_PENDING_FILE,
+    'decision_records': NO_PENDING_FILE,
+    'triage_persona': NO_PENDING_FILE,
+    'persona_facts': NO_PENDING_FILE,
+    'chosen_by': NO_PENDING_FILE,
+    'overrides': NO_PENDING_FILE,
+    'below_line': NO_PENDING_FILE,
+    'triage_failure': NO_PENDING_FILE,
+    'harness_assigned': NO_PENDING_FILE,
+    'sender': NO_PENDING_FILE,
     'task': 'unrecorded (the brief names no task)',
 }
 NO_VALUE = 'unrecorded (the capture supplied no value)'
@@ -129,8 +154,11 @@ SPECIAL = ('brief', 'answer', 'prompt', 'ledger')
 LABEL_ORDER = ('schema', 'record', 'call_id', 'session', 'labelled_at', 'labelled_because', 'failure_modes',
                'likelihoods', 'cutoff', 'roster_revision', 'question_revision', 'labeller_model', 'labeller_call_ids',
                'withheld')
+DISPOSITION_ORDER = ('schema', 'record', 'session', 'call_id', 'agent_id', 'member', 'attempt', 'result_ids', 'kind',
+                     'reason', 'decided_by', 'quote', 'paths', 'repository', 'decided_at', 'recorded_at_call',
+                     'by_hand', 'withheld')
 # The line kinds that take no field setting.
-UNSET_LINES = ('witness', 'label')
+UNSET_LINES = ('witness', 'label', 'disposition')
 
 
 class UnknownKeyword(Exception):
@@ -182,6 +210,12 @@ def label(ledger=None, **fields):
     return _record('label', ledger, fields)
 
 
+def disposition(ledger=None, **fields):
+    """Write a disposition line: the parent's decision on one call's failing check results, settling the results it
+    names by id. It takes no field setting and is always written, as a witness line is."""
+    return _record('disposition', ledger, fields)
+
+
 def error(ledger=None, **fields):
     """Write an error line for a capture that could not write its record."""
     held = _held(fields, 'unknown', fields.get('record'))
@@ -231,10 +265,61 @@ def reason_for(harness, *texts, fallback=None, fixed=None):
     return {'class': fallback or 'other', 'text': first[:REASON_LIMIT]}
 
 
+def read_stdin_text():
+    """The text on standard input, decoded as UTF-8 from the raw bytes, whatever the locale.
+
+    Harnesses write their payloads as UTF-8. Python's text layer decodes with the locale's codec, which
+    on Windows is cp1252, and that turns an em dash into three wrong characters and can leave a lone
+    surrogate the UTF-8 write then refuses. A byte that is not UTF-8 becomes U+FFFD, so the record is
+    kept with one damaged character instead of lost. A standard input with no byte layer (a test's
+    StringIO) is read as it is.
+    """
+    stream = sys.stdin
+    raw = getattr(stream, 'buffer', None)
+    if raw is None:
+        return stream.read()
+    return raw.read().decode('utf-8', errors='replace')
+
+
 def now():
     """The time, RFC 3339 in UTC, to the millisecond."""
     stamp = datetime.datetime.now(datetime.timezone.utc)
     return stamp.strftime('%Y-%m-%dT%H:%M:%S.') + '%03dZ' % (stamp.microsecond // 1000)
+
+
+def parse_time(text):
+    """The time an RFC 3339 stamp such as now()'s gives, or None where `text` is not one. A stamp with no offset is
+    read as it stands, with none. The ledger's scripts and the skills beside it read every stamp here."""
+    if not isinstance(text, str):
+        return None
+    try:
+        return datetime.datetime.fromisoformat(text.replace('Z', '+00:00'))
+    except ValueError:
+        return None
+
+
+def tool_server(tool, rule):
+    """The MCP server a tool's name names, by a harness's rule from subagent-tools.json `outside_tools.mcp` (prefix,
+    server, separator, tool), or None: `Claude_Browser` in `mcp__Claude_Browser__computer`. The captures and the
+    reader decide here, and in server_listed(), whether config.json's `mcp_not_calls` lists a server, so the setting
+    names a server in this form, not by the display name a payload's `mcp_server.name` may carry."""
+    prefix = rule.get('prefix') if isinstance(rule, dict) else None
+    separator = rule.get('separator') if isinstance(rule, dict) else None
+    if not (isinstance(tool, str) and isinstance(prefix, str) and prefix and tool.startswith(prefix)
+            and isinstance(separator, str) and separator):
+        return None
+    rest = tool[len(prefix):]
+    if separator not in rest:
+        return None
+    return rest.split(separator, 1)[0] or None
+
+
+def server_listed(server, names):
+    """Whether `names`, config.json's `mcp_not_calls`, lists a server: by its own name, or by a name ending in `*`
+    that covers each server whose name begins with what precedes it."""
+    return isinstance(server, str) and bool(server) and any(
+        isinstance(name, str) and name and (server.startswith(name[:-1]) if name.endswith('*') else server == name)
+        for name in names)
 
 
 _SCHEMA = {}
@@ -326,7 +411,8 @@ def _held(fields, kind, record_kind):
         event = NOT_PASSED
     return {'session': text('session'), 'call_id': text('call_id'), 'agent_id': text('agent_id'),
             'harness': text('harness'), 'event': event if isinstance(event, str) else NOT_PASSED,
-            'record': record_kind if record_kind in ('dispatch', 'return', 'witness', 'label') else 'unknown'}
+            'record': record_kind if record_kind in ('dispatch', 'return', 'witness', 'label', 'disposition')
+            else 'unknown'}
 
 
 def _fields_on(folder):
@@ -369,6 +455,13 @@ def _build(kind, folder, fields, on, brief, answer):
         given.setdefault('labelled_at', now())
         record = dict((name, given.pop(name)) for name in LABEL_ORDER if name in given)
         # Anything left is not a field of the line; it stays, so validation names it.
+        record.update(given)
+        return record
+    if kind == 'disposition':
+        given = dict(fields, schema=RECORD_SCHEMA, record='disposition', withheld=0)
+        given.pop('event', None)
+        given.setdefault('session', 'unrecorded (no session was passed)')
+        record = dict((name, given.pop(name)) for name in DISPOSITION_ORDER if name in given)
         record.update(given)
         return record
     record = {'schema': RECORD_SCHEMA, 'record': kind}
@@ -922,7 +1015,8 @@ def _validate(value, schema, root, at):
 # The command
 # ---------------------------------------------------------------------------
 
-COMMANDS = {'dispatch': 'dispatch', 'return': 'return', 'witness': 'witness', 'label': 'label', 'error': 'error'}
+COMMANDS = {'dispatch': 'dispatch', 'return': 'return', 'witness': 'witness', 'label': 'label',
+            'disposition': 'disposition', 'error': 'error'}
 
 
 def main(argv=None):
@@ -935,11 +1029,11 @@ def main(argv=None):
         del argv[at:at + 2]
     kind = argv[0] if argv else None
     if kind not in COMMANDS:
-        print('subagent-ledger: usage: ledger.py dispatch|return|witness|label|error [--ledger <folder>]',
+        print('subagent-ledger: usage: ledger.py dispatch|return|witness|label|disposition|error [--ledger <folder>]',
               file=sys.stderr)
         return 0
     try:
-        payload = json.loads(sys.stdin.read())
+        payload = json.loads(read_stdin_text())
         if not isinstance(payload, dict):
             raise ValueError('the payload is not a JSON object')
     except ValueError as exc:
@@ -955,6 +1049,8 @@ def main(argv=None):
             witness(ledger=folder, **payload)
         elif kind == 'label':
             label(ledger=folder, **payload)
+        elif kind == 'disposition':
+            disposition(ledger=folder, **payload)
         else:
             error(ledger=folder, **payload)
     except Exception as exc:  # a payload key colliding with an argument name, or worse

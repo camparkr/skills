@@ -430,6 +430,24 @@ class CountCheck(World):
         self.assertEqual(code, 0, done.stderr)
         self.assertEqual(out['count_check']['outside_by_caller'][0]['transcript_count'], 3)
 
+    def test_a_server_listed_by_its_tool_name_form_is_counted_on_neither_side(self):
+        """The capture records a server's display name, `Claude Browser`, while mcp_not_calls lists the form its tool
+        names carry, `Claude_Browser`. Both sides read the server from the tool name, so its record, written before
+        the server was listed, is not counted, and nor is its tool use."""
+        rows = mcp_rows('Claude_Browser', 'toolu_browser')
+        rows[0]['payload']['mcp_server']['name'] = 'Claude Browser'
+        self.feed(rows)
+        self.assertEqual(self.of('toolu_browser', 'dispatch')['harness_payload']['server'], 'Claude Browser')
+        config = dict(self.config, mcp_not_calls=['Claude_Browser'])
+        (self.ledger / 'config.json').write_text(json.dumps(config), encoding='utf-8')
+        with self.transcript.open('a', encoding='utf-8') as out:
+            out.write(json.dumps({'type': 'assistant', 'message': {'id': 'm-browser', 'role': 'assistant', 'content': [
+                {'type': 'tool_use', 'id': 'toolu_browser', 'name': 'mcp__Claude_Browser__do', 'input': {}}]}}) + '\n')
+        code, out, done = self.run_reader()
+        self.assertEqual(code, 0, done.stderr)
+        self.assertEqual(out['count_check']['outside_by_caller'],
+                         [{'caller': 'parent', 'transcript_count': 4, 'ledger_count': 4}])
+
     def test_codex_reads_no_rollout_form_yet(self):
         code, out, done = self.run_reader('codex')
         self.assertEqual(out['count_check']['outside_by_caller'],

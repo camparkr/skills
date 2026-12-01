@@ -118,7 +118,7 @@ def main(argv=None):
     if event == 'event' and len(argv) > 1:
         event = 'event:%s' % argv[1]
     try:
-        text = sys.stdin.read()
+        text = ledger.read_stdin_text()
     except Exception as exc:
         text = None
         Held(event, None).error(folder, 'payload', 'standard input could not be read: %s' % exc)

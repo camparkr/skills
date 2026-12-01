@@ -770,6 +770,69 @@ class CB2_6BadInput(World):
 
 
 # ---------------------------------------------------------------------------
+# A hook payload read on a machine whose standard input is not UTF-8
+# ---------------------------------------------------------------------------
+
+DASH_AND_CYRILLIC = 'plan \u2014 \u0410\u0411\u0412 done'  # an em dash; D0 90 is the UTF-8 of U+0410
+
+
+def windows_stdin(raw, errors='strict'):
+    """Standard input as Windows gives a pipe: UTF-8 bytes behind a text layer set to cp1252."""
+    return io.TextIOWrapper(io.BytesIO(raw), encoding='cp1252', errors=errors)
+
+
+class CB2_8Utf8Input(World):
+    """Claude Code writes its hook payload as UTF-8, whatever the machine's locale."""
+
+    def payload_bytes(self):
+        payload = self.foreground()[0]['payload']
+        payload['tool_input']['prompt'] = DASH_AND_CYRILLIC
+        payload['tool_input']['description'] = DASH_AND_CYRILLIC
+        return json.dumps(payload, ensure_ascii=False).encode('utf-8')
+
+    def run_main(self, module, argv, stdin):
+        with mock.patch.object(sys, 'stdin', stdin):
+            return module.main(argv)
+
+    def test_non_ascii_text_reaches_the_record_intact_under_a_cp1252_stdin(self):
+        for errors in ('strict', 'surrogateescape'):
+            with self.subTest(errors=errors):
+                for path in self.ledger.glob('*'):
+                    path.unlink() if path.is_file() else shutil.rmtree(path)
+                self.run_main(self.capture, ['PreToolUse', '--ledger', str(self.ledger)],
+                              windows_stdin(self.payload_bytes(), errors))
+                self.assertEqual(self.errors(), [], 'no record may be rejected for its text')
+                self.assertEqual(len(self.records()), 1)
+                self.assertIn(DASH_AND_CYRILLIC, self.every_byte_under_the_ledger())
+
+    def test_an_undecodable_byte_is_replaced_and_the_record_is_kept(self):
+        raw = self.payload_bytes().replace(DASH_AND_CYRILLIC.encode('utf-8'), b'bad \xff byte')
+        self.run_main(self.capture, ['PreToolUse', '--ledger', str(self.ledger)], windows_stdin(raw))
+        self.assertEqual(self.errors(), [])
+        self.assertEqual(len(self.records()), 1)
+        self.assertIn('bad \ufffd byte', self.every_byte_under_the_ledger())
+
+    def test_every_script_that_reads_standard_input_decodes_it_as_utf_8(self):
+        wrapper = load(SCRIPTS / 'wrapper.py', 'wrapper_under_test')
+        codex = load(SCRIPTS / 'capture_codex.py', 'capture_codex_under_test')
+        opencode = load(SCRIPTS / 'capture_opencode.py', 'capture_opencode_under_test')
+        raw = json.dumps({'text': DASH_AND_CYRILLIC}, ensure_ascii=False).encode('utf-8')
+        for name, module, argv in (('wrapper', wrapper, ['PreToolUse']), ('codex', codex, ['PreToolUse']),
+                                   ('opencode', opencode, ['session.idle'])):
+            with self.subTest(script=name):
+                seen = []
+                with mock.patch.object(module, 'handle', lambda event, text, folder=None: seen.append(text)):
+                    self.run_main(module, argv, windows_stdin(raw))
+                self.assertEqual([json.loads(t)['text'] for t in seen], [DASH_AND_CYRILLIC])
+        with self.subTest(script='ledger'):
+            seen = []
+            with mock.patch.object(self.ledger_module, 'dispatch', lambda **kw: seen.append(kw)):
+                self.run_main(self.ledger_module, ['dispatch', '--ledger', str(self.ledger)],
+                              windows_stdin(raw))
+            self.assertEqual(seen, [{'ledger': str(self.ledger), 'text': DASH_AND_CYRILLIC}])
+
+
+# ---------------------------------------------------------------------------
 # The Bash route
 # ---------------------------------------------------------------------------
 
@@ -1064,6 +1127,32 @@ class CB3_8InnerTranscript(World):
         with mock.patch.object(self.capture, 'inner_reading', lambda *a, **k: {}):
             self.feed(self.events('bash-cli-events.jsonl'))
         self.assertRegex(self.records()[-1]['tokens'], UNRECORDED)
+
+
+# ---------------------------------------------------------------------------
+# mcp_not_calls names a server as its tool names carry it
+# ---------------------------------------------------------------------------
+
+class McpListedByToolName(World):
+    """mcp_not_calls lists `Claude_Browser`, the form the server's tool names carry; the payload's mcp_server.name is
+    its display name, `Claude Browser` (session 85897662). The capture reads the server from the tool name, as the
+    reader does, so the listed server writes no row, while an unlisted one is recorded."""
+
+    def rows(self, server, display, call_id):
+        base = {'session_id': 'listed00-0000-4000-8000-000000000001', 'cwd': str(self.work),
+                'tool_name': 'mcp__%s__computer' % server, 'tool_use_id': call_id, 'tool_input': {'x': 1},
+                'mcp_server': {'name': display, 'source': 'sdk'}}
+        return [{'event': 'PreToolUse', 'payload': dict(base, hook_event_name='PreToolUse')},
+                {'event': 'PostToolUse', 'payload': dict(base, hook_event_name='PostToolUse',
+                                                         tool_response=[{'type': 'text', 'text': 'done'}])}]
+
+    def test_a_server_listed_by_its_tool_name_form_writes_no_row(self):
+        (self.ledger / 'config.json').write_text(json.dumps({'fields': 'all', 'mcp_not_calls': ['Claude_Browser']}),
+                                                 encoding='utf-8')
+        self.feed(self.rows('Claude_Browser', 'Claude Browser', 'toolu_browser')
+                  + self.rows('reader', 'Reader', 'toolu_reader'))
+        self.assertEqual(sorted(set(r['call_id'] for r in self.records())), ['toolu_reader'])
+        self.assertEqual(self.errors(), [])
 
 
 if __name__ == '__main__':

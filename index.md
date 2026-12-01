@@ -7,13 +7,17 @@ tags: [index, skill]
 
 # Skills
 
-The repository holds three skills:
+The repository holds these skills:
 
 - `dry-run/`, which tests a planned change before the change is merged, published or put to use, to find
   what the change would break, with the skill's files listed in `dry-run/index.md`;
 - `persona-judge/`, which reviews dedicated agent personas and scores each out of five stars, quoting every
-  line that lowered the score, with the skill's files listed in `persona-judge/index.md`; and
+  line that lowered the score, with the skill's files listed in `persona-judge/index.md`;
 - `subagent-ledger/`, which keeps a record of every call a session makes to a subagent or another model, written by
-  hooks rather than the agent, with the skill's files listed in `subagent-ledger/index.md`.
+  hooks rather than the agent, with the skill's files listed in `subagent-ledger/index.md`;
+- `subagent-triage/`, which plans a team of subagents before any is sent, choosing for each part who takes it, on which
+  harness and model and at what effort, with the skill's files listed in `subagent-triage/index.md`; and
+- `subagent-return/`, which checks each subagent's report as it comes back, before the session acts on it, with the
+  skill's files listed in `subagent-return/index.md`.
 
 `.claude-plugin/marketplace.json` lists the skills that also install as Claude Code plugins: `persona-judge`.

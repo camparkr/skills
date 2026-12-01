@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 430" width="880" height="430" role="img" aria-labelledby="t d">
+<title id="t">What a check&#x27;s result leads to</title><desc id="d">What a check&#x27;s result leads to. pass or not_applicable: clean, so act on the report and merge a writer. not_checkable or ledger_absent: unchecked, so ask the user before a merge. fail: the gate holds the parent&#x27;s next tool call until it records one decision: accepted: act on it as it is; repaired: the parent fixes it; sent back: the member fixes it; re-dispatched: a new attempt; discarded: left unused.</desc>
+<style>
+.bg{fill:#ffffff;stroke:#e5e5e5}.card{fill:#f5f5f5}.fg{fill:#0a0a0a}.mu{fill:#6b6b6b}.ln{stroke:#d4d4d4}
+.acc{fill:#0a66ff}.accs{stroke:#0a66ff}.acct{fill:#0a66ff}.ring{fill:#ffffff;stroke:#d4d4d4}.on{fill:#ffffff}
+.f{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#30363d}.card{fill:#161b22}.fg{fill:#e6edf3}.mu{fill:#9198a1}
+.ln{stroke:#30363d}.acc{fill:#4d8eff}.accs{stroke:#4d8eff}.acct{fill:#4d8eff}.ring{fill:#0d1117;stroke:#484f58}.on{fill:#0d1117}}
+</style>
+<rect class="bg" x="1" y="1" width="878" height="428" rx="20"/>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="acc" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="f fg" x="440.0" y="50" font-size="22" font-weight="700" text-anchor="middle">What a check&#x27;s result leads to</text>
+<text class="f mu" x="440.0" y="76" font-size="13.5" text-anchor="middle">Four checks run on every return. Only a fail stops the parent, and only until it decides.</text>
+<rect class="card" x="24" y="216" width="150" height="68" rx="12"/><text class="f fg" x="42" y="244" font-size="15" font-weight="650">Each result</text>
+<text class="f mu" x="42" y="265" font-size="12.5">of the four checks</text>
+<line class="accs" x1="177" y1="250" x2="216" y2="118" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect class="card" x="220" y="88" width="170" height="60" rx="12"/>
+<text class="f fg" x="238" y="114" font-size="15" font-weight="650">pass</text>
+<text class="f mu" x="238" y="134" font-size="12.5">or not_applicable</text>
+<line class="accs" x1="393" y1="118" x2="432" y2="118" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="ring" x="436" y="104" width="420" height="28" rx="8" stroke-width="1.2"/><rect x="436" y="104" width="420" height="28" rx="8" fill="none" class="ln" stroke-width="1.2"/>
+<text class="f fg" x="448" y="122.5" font-size="12.5">clean: act on the report, merge a writer</text>
+<line class="accs" x1="177" y1="250" x2="216" y2="190" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect class="card" x="220" y="160" width="170" height="60" rx="12"/>
+<text class="f fg" x="238" y="186" font-size="15" font-weight="650">not_checkable</text>
+<text class="f mu" x="238" y="206" font-size="12.5">or ledger_absent</text>
+<line class="accs" x1="393" y1="190" x2="432" y2="190" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="ring" x="436" y="176" width="420" height="28" rx="8" stroke-width="1.2"/><rect x="436" y="176" width="420" height="28" rx="8" fill="none" class="ln" stroke-width="1.2"/>
+<text class="f fg" x="448" y="194.5" font-size="12.5">unchecked: ask the user before a merge</text>
+<line class="accs" x1="177" y1="250" x2="216" y2="318" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect class="card" x="220" y="288" width="170" height="60" rx="12"/>
+<rect x="220" y="288" width="170" height="60" rx="12" fill="none" class="accs" stroke-width="2"/>
+<text class="f acct" x="238" y="314" font-size="15" font-weight="650">fail</text>
+<text class="f mu" x="238" y="334" font-size="12.5">with a repair</text>
+<line class="accs" x1="393" y1="318" x2="432" y2="318" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect class="acc" x="436" y="288" width="170" height="60" rx="12"/>
+<text class="f on" x="454" y="314" font-size="15" font-weight="650">The gate holds</text>
+<text class="f on" x="454" y="334" font-size="12.5">the parent&#x27;s next call</text>
+<line class="accs" x1="609" y1="318" x2="632" y2="250" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="ring" x="636" y="236" width="222" height="28" rx="8" stroke-width="1.2"/><rect x="636" y="236" width="222" height="28" rx="8" fill="none" class="ln" stroke-width="1.2"/>
+<text class="f fg" x="648" y="254.5" font-size="12.5">accepted: act on it as it is</text>
+<line class="accs" x1="609" y1="318" x2="632" y2="284" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="ring" x="636" y="270" width="222" height="28" rx="8" stroke-width="1.2"/><rect x="636" y="270" width="222" height="28" rx="8" fill="none" class="ln" stroke-width="1.2"/>
+<text class="f fg" x="648" y="288.5" font-size="12.5">repaired: the parent fixes it</text>
+<line class="accs" x1="609" y1="318" x2="632" y2="318" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="ring" x="636" y="304" width="222" height="28" rx="8" stroke-width="1.2"/><rect x="636" y="304" width="222" height="28" rx="8" fill="none" class="ln" stroke-width="1.2"/>
+<text class="f fg" x="648" y="322.5" font-size="12.5">sent back: the member fixes it</text>
+<line class="accs" x1="609" y1="318" x2="632" y2="352" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="ring" x="636" y="338" width="222" height="28" rx="8" stroke-width="1.2"/><rect x="636" y="338" width="222" height="28" rx="8" fill="none" class="ln" stroke-width="1.2"/>
+<text class="f fg" x="648" y="356.5" font-size="12.5">re-dispatched: a new attempt</text>
+<line class="accs" x1="609" y1="318" x2="632" y2="386" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="ring" x="636" y="372" width="222" height="28" rx="8" stroke-width="1.2"/><rect x="636" y="372" width="222" height="28" rx="8" fill="none" class="ln" stroke-width="1.2"/>
+<text class="f fg" x="648" y="390.5" font-size="12.5">discarded: left unused</text>
+<text class="f mu" x="636" y="228" font-size="12.5">The parent records one decision</text>
+</svg>

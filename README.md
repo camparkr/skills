@@ -3,13 +3,15 @@
 A collection of agent skills for Claude Code, Codex and Gemini CLI, by Cam Parker. Each skill sits in its
 own folder with its own README and installers, so you can take only the one you want.
 
-The collection holds three skills so far:
+The collection holds these skills:
 
 | Skill | What the skill does |
 |---|---|
 | [*dry-run*](dry-run/) | Tests a planned change before the change is merged, published or put to use, to find what the change would break. Every check must first show that the check can fail, and the agent commits its predictions before looking. |
 | [*persona-judge*](persona-judge/) | Reviews dedicated agent personas, such as subagents and custom agents, and scores each out of five stars. Every line that lowered the score is quoted, and no file is changed. |
 | [*subagent-ledger*](subagent-ledger/) | Keeps a record of every call a session makes to a subagent or another model. Hooks write a record when each call goes out and when it comes back, so the agent never writes its own. |
+| [*subagent-triage*](subagent-triage/) | Plans a team of subagents before any is sent. For each part it chooses who takes it, on which harness and model and at what effort, writes the part's brief and records why. Pre-release. |
+| [*subagent-return*](subagent-return/) | Checks each subagent's report as it comes back, before you act on it, and records each result. A failure holds the session until you record what you decided. Pre-release. |
 
 ## Install a skill
 
@@ -28,6 +30,8 @@ In Claude Code, *persona-judge* also installs as a plugin from this repository's
 /plugin marketplace add camparkr/skills
 /plugin install persona-judge@camparkr-skills
 ```
+
+*subagent-triage* and *subagent-return* have no installer yet. Each README's 'Install' section says how to link them by hand, beside *subagent-ledger*.
 
 Each skill's README covers the skill's purpose, its audience and its use.
 

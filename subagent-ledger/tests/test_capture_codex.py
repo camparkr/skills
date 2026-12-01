@@ -741,5 +741,32 @@ class AppRollout(World):
         self.assertRegex(self.records()[-1]['tokens'], UNRECORDED)
 
 
+# ---------------------------------------------------------------------------
+# mcp_not_calls names a server as its tool names carry it
+# ---------------------------------------------------------------------------
+
+class McpListedByToolName(World):
+    """mcp_not_calls lists `Claude_Browser`, the form the server's tool names carry; the payload's mcp_server.name is
+    its display name, `Claude Browser` (as Claude Code's session 85897662 recorded it). The capture reads the server
+    from the tool name, as the reader does, so the listed server writes no row, while an unlisted one is recorded."""
+
+    def rows(self, server, display, call_id):
+        base = {'session_id': '019a0000-0000-7000-8000-0000000b0001', 'cwd': str(self.work),
+                'tool_name': 'mcp__%s__computer' % server, 'tool_use_id': call_id, 'model': 'a-model',
+                'tool_input': {'x': 1},
+                'mcp_server': {'name': display, 'source': 'sdk'}}
+        return [{'event': 'PreToolUse', 'payload': dict(base, hook_event_name='PreToolUse')},
+                {'event': 'PostToolUse', 'payload': dict(base, hook_event_name='PostToolUse',
+                                                         tool_response=json.dumps([{'type': 'text', 'text': 'done'}]))}]
+
+    def test_a_server_listed_by_its_tool_name_form_writes_no_row(self):
+        (self.ledger / 'config.json').write_text(json.dumps({'fields': 'all', 'mcp_not_calls': ['Claude_Browser']}),
+                                                 encoding='utf-8')
+        self.feed(self.rows('Claude_Browser', 'Claude Browser', 'call_browser')
+                  + self.rows('reader', 'Reader', 'call_reader'))
+        self.assertEqual(sorted(set(r['call_id'] for r in self.records())), ['call_reader'])
+        self.assertEqual(self.errors(), [])
+
+
 if __name__ == '__main__':
     unittest.main()

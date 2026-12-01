@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 410" width="880" height="410" role="img" aria-labelledby="t d">
+<title id="t">How the skill decides</title><desc id="d">How the skill decides. A person (the user): Parts read as theirs to settle; The roster of personas; Which persona builds each form; The harnesses and models offered; Each persona’s ratification. A reasoning model (the parent and Triage Subagent): The pieces and the parent’s effort; The parts, write sets and team; Each brief’s task text; Approval and each override; Sending each member. Fixed rules (Jev and the scripts): Act, form and persona (Jev); Harness, model and effort (Jev); Who is eligible; The briefs and the plan; The close’s counts.</desc>
+<style>
+.bg{fill:#ffffff;stroke:#e5e5e5}.card{fill:#f5f5f5}.fg{fill:#0a0a0a}.mu{fill:#6b6b6b}.ln{stroke:#d4d4d4}
+.acc{fill:#ff4d12}.accs{stroke:#ff4d12}.acct{fill:#ff4d12}.ring{fill:#ffffff;stroke:#d4d4d4}.on{fill:#ffffff}
+.f{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#30363d}.card{fill:#161b22}.fg{fill:#e6edf3}.mu{fill:#9198a1}
+.ln{stroke:#30363d}.acc{fill:#ff7a45}.accs{stroke:#ff7a45}.acct{fill:#ff7a45}.ring{fill:#0d1117;stroke:#484f58}.on{fill:#0d1117}}
+</style>
+<rect class="bg" x="1" y="1" width="878" height="408" rx="20"/>
+<text class="f fg" x="440.0" y="52" font-size="24" font-weight="700" text-anchor="middle">How the skill decides</text>
+<text class="f mu" x="440.0" y="80" font-size="14" text-anchor="middle">Each choice has one owner, and the record shows which.</text>
+<rect class="card" x="28" y="116" width="264" height="260" rx="14"/>
+<circle class="ring" cx="66" cy="156" r="20" stroke-width="1.3" stroke-dasharray="3 4"/><g transform="translate(55.0,145.0) scale(0.9166666666666666)" fill="none" class="accs" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8M4 21c0-4 4-6 8-6s8 2 8 6"/></g>
+<text class="f fg" x="98" y="152" font-size="16" font-weight="650">A person</text>
+<text class="f mu" x="98" y="172" font-size="12.5">the user</text>
+<line class="ln" x1="48" y1="194" x2="272" y2="194" stroke-width="1"/>
+<circle class="acc" cx="54" cy="216" r="3"/><text class="f fg" x="66" y="220" font-size="12.5">Parts read as theirs to settle</text>
+<circle class="acc" cx="54" cy="246" r="3"/><text class="f fg" x="66" y="250" font-size="12.5">The roster of personas</text>
+<circle class="acc" cx="54" cy="276" r="3"/><text class="f fg" x="66" y="280" font-size="12.5">Which persona builds each form</text>
+<circle class="acc" cx="54" cy="306" r="3"/><text class="f fg" x="66" y="310" font-size="12.5">The harnesses and models offered</text>
+<circle class="acc" cx="54" cy="336" r="3"/><text class="f fg" x="66" y="340" font-size="12.5">Each persona’s ratification</text>
+<rect class="card" x="308" y="116" width="264" height="260" rx="14"/>
+<circle class="ring" cx="346" cy="156" r="20" stroke-width="1.3" stroke-dasharray="3 4"/><g transform="translate(335.0,145.0) scale(0.9166666666666666)" fill="none" class="accs" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4"/></g>
+<text class="f fg" x="378" y="152" font-size="16" font-weight="650">A reasoning model</text>
+<text class="f mu" x="378" y="172" font-size="12.5">the parent and Triage Subagent</text>
+<line class="ln" x1="328" y1="194" x2="552" y2="194" stroke-width="1"/>
+<circle class="acc" cx="334" cy="216" r="3"/><text class="f fg" x="346" y="220" font-size="12.5">The pieces and the parent’s effort</text>
+<circle class="acc" cx="334" cy="246" r="3"/><text class="f fg" x="346" y="250" font-size="12.5">The parts, write sets and team</text>
+<circle class="acc" cx="334" cy="276" r="3"/><text class="f fg" x="346" y="280" font-size="12.5">Each brief’s task text</text>
+<circle class="acc" cx="334" cy="306" r="3"/><text class="f fg" x="346" y="310" font-size="12.5">Approval and each override</text>
+<circle class="acc" cx="334" cy="336" r="3"/><text class="f fg" x="346" y="340" font-size="12.5">Sending each member</text>
+<rect class="card" x="588" y="116" width="264" height="260" rx="14"/>
+<circle class="ring" cx="626" cy="156" r="20" stroke-width="1.3" stroke-dasharray="3 4"/><g transform="translate(615.0,145.0) scale(0.9166666666666666)" fill="none" class="accs" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6a3 3 0 1 0 0 6M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></g>
+<text class="f fg" x="658" y="152" font-size="16" font-weight="650">Fixed rules</text>
+<text class="f mu" x="658" y="172" font-size="12.5">Jev and the scripts</text>
+<line class="ln" x1="608" y1="194" x2="832" y2="194" stroke-width="1"/>
+<circle class="acc" cx="614" cy="216" r="3"/><text class="f fg" x="626" y="220" font-size="12.5">Act, form and persona (Jev)</text>
+<circle class="acc" cx="614" cy="246" r="3"/><text class="f fg" x="626" y="250" font-size="12.5">Harness, model and effort (Jev)</text>
+<circle class="acc" cx="614" cy="276" r="3"/><text class="f fg" x="626" y="280" font-size="12.5">Who is eligible</text>
+<circle class="acc" cx="614" cy="306" r="3"/><text class="f fg" x="626" y="310" font-size="12.5">The briefs and the plan</text>
+<circle class="acc" cx="614" cy="336" r="3"/><text class="f fg" x="626" y="340" font-size="12.5">The close’s counts</text>
+</svg>

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" width="880" height="330" role="img" aria-labelledby="t d">
+<title id="t">subagent-return, from brief to merge</title><desc id="d">subagent-return, from brief to merge. 1. Send: the brief asks for an output section. 2. Hand back: the member lists the files it claims. 3. Check: four checks, each on the ledger. 4. Hold: a fail holds the parent&#x27;s next call. 5. Decide: one command records it. 6. Bring home: merge only what passed. Where the hooks do not run The Checking Subagent runs the same four checks by hand, and the parent records each decision with --by-hand.</desc>
+<style>
+.bg{fill:#ffffff;stroke:#e5e5e5}.card{fill:#f5f5f5}.fg{fill:#0a0a0a}.mu{fill:#6b6b6b}.ln{stroke:#d4d4d4}
+.acc{fill:#0a66ff}.accs{stroke:#0a66ff}.acct{fill:#0a66ff}.ring{fill:#ffffff;stroke:#d4d4d4}.on{fill:#ffffff}
+.f{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#30363d}.card{fill:#161b22}.fg{fill:#e6edf3}.mu{fill:#9198a1}
+.ln{stroke:#30363d}.acc{fill:#4d8eff}.accs{stroke:#4d8eff}.acct{fill:#4d8eff}.ring{fill:#0d1117;stroke:#484f58}.on{fill:#0d1117}}
+</style>
+<rect class="bg" x="1" y="1" width="878" height="328" rx="20"/>
+<text class="f fg" x="440.0" y="52" font-size="22" font-weight="700" text-anchor="middle">subagent-return, from brief to merge</text>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="acc" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="card" x="20" y="96" width="120" height="108" rx="12"/>
+<text class="f acct" x="36" y="124" font-size="12.5" font-weight="700">01</text>
+<text class="f fg" x="36" y="148" font-size="15" font-weight="650">Send</text>
+<text class="f mu" x="36" y="170" font-size="12">the brief asks for</text>
+<text class="f mu" x="36" y="187" font-size="12">an output section</text>
+<line class="accs" x1="143" y1="150.0" x2="161" y2="150.0" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect class="card" x="164" y="96" width="120" height="108" rx="12"/>
+<text class="f acct" x="180" y="124" font-size="12.5" font-weight="700">02</text>
+<text class="f fg" x="180" y="148" font-size="15" font-weight="650">Hand back</text>
+<text class="f mu" x="180" y="170" font-size="12">the member lists</text>
+<text class="f mu" x="180" y="187" font-size="12">the files it claims</text>
+<line class="accs" x1="287" y1="150.0" x2="305" y2="150.0" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect class="card" x="308" y="96" width="120" height="108" rx="12"/>
+<rect x="308" y="96" width="120" height="108" rx="12" fill="none" class="accs" stroke-width="2"/>
+<text class="f acct" x="324" y="124" font-size="12.5" font-weight="700">03</text>
+<text class="f fg" x="324" y="148" font-size="15" font-weight="650">Check</text>
+<text class="f mu" x="324" y="170" font-size="12">four checks, each</text>
+<text class="f mu" x="324" y="187" font-size="12">on the ledger</text>
+<line class="accs" x1="431" y1="150.0" x2="449" y2="150.0" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect class="card" x="452" y="96" width="120" height="108" rx="12"/>
+<text class="f acct" x="468" y="124" font-size="12.5" font-weight="700">04</text>
+<text class="f fg" x="468" y="148" font-size="15" font-weight="650">Hold</text>
+<text class="f mu" x="468" y="170" font-size="12">a fail holds the</text>
+<text class="f mu" x="468" y="187" font-size="12">parent&#x27;s next call</text>
+<line class="accs" x1="575" y1="150.0" x2="593" y2="150.0" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect class="card" x="596" y="96" width="120" height="108" rx="12"/>
+<text class="f acct" x="612" y="124" font-size="12.5" font-weight="700">05</text>
+<text class="f fg" x="612" y="148" font-size="15" font-weight="650">Decide</text>
+<text class="f mu" x="612" y="170" font-size="12">one command</text>
+<text class="f mu" x="612" y="187" font-size="12">records it</text>
+<line class="accs" x1="719" y1="150.0" x2="737" y2="150.0" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect class="card" x="740" y="96" width="120" height="108" rx="12"/>
+<text class="f acct" x="756" y="124" font-size="12.5" font-weight="700">06</text>
+<text class="f fg" x="756" y="148" font-size="15" font-weight="650">Bring home</text>
+<text class="f mu" x="756" y="170" font-size="12">merge only</text>
+<text class="f mu" x="756" y="187" font-size="12">what passed</text>
+<line class="accs" x1="368.0" y1="204" x2="368.0" y2="238" stroke-width="1.6" stroke-dasharray="4 4"/>
+<rect class="ring" x="20" y="238" width="840" height="64" rx="12" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text class="f acct" x="40" y="265" font-size="14" font-weight="650">Where the hooks do not run</text>
+<text class="f mu" x="40" y="286" font-size="13">The Checking Subagent runs the same four checks by hand, and the parent records each decision with --by-hand.</text>
+</svg>

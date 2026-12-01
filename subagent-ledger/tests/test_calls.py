@@ -63,7 +63,10 @@ SELECTABLE = (
     'caller', 'project', 'effort', 'effort_assigned', 'auth_route', 'brief_path', 'brief_source',
     'answer_path', 'answer_source', 'isolation', 'harness_payload', 'spend_line', 'persona-name', 'act_kind',
     'user_answer', 'grouping', 'task', 'failure_modes', 'roster_revision', 'labeller_model', 'triage_kind',
-)  # 0.2.7 adds answer_source
+    'member', 'attempt', 'session_effort', 'continues_call_id', 'baseline', 'effort_unaided', 'decision_records',
+    'triage_persona', 'persona_facts', 'chosen_by', 'overrides', 'below_line', 'triage_failure', 'harness_assigned',
+    'sender',
+)  # 0.2.7 adds answer_source; U2a adds fourteen; the harness and sender fields add the last two; one is retired
 
 
 def load(path, name):
@@ -589,6 +592,40 @@ class CB6_5All(World):
         self.assertEqual(row['fields_on'], list(SELECTABLE))
         for name in SELECTABLE:
             self.assertNotEqual(row[name], 'not chosen', name)
+
+
+class LedgerLeftOut(unittest.TestCase):
+    """Where --ledger is left out and the ledger skill's default folder holds no ledger for the session, the reader
+    says so and names --ledger, since the parent's shell never has SUBAGENT_LEDGER_DIR (return dry run 16, F16.1)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix='calls-left-out-'))
+        self.addCleanup(shutil.rmtree, str(self.tmp), True)
+
+    def run_calls(self, *extra):
+        env = dict(os.environ)
+        env.pop('SUBAGENT_LEDGER_DIR', None)
+        done = subprocess.run([sys.executable, str(CALLS_PY), '--session', SESSION] + list(extra),
+                              capture_output=True, text=True, env=env, cwd=str(self.tmp), timeout=60)
+        return done.returncode, done.stderr
+
+    def test_left_out_with_no_default_folder_it_cannot_run_and_names_ledger(self):
+        code, said = self.run_calls()
+        self.assertEqual(code, 2, said)
+        self.assertIn('--ledger', said)
+
+    def test_left_out_with_no_ledger_file_in_the_default_folder_it_names_ledger(self):
+        (self.tmp / '.subagent-ledger').mkdir()
+        code, said = self.run_calls()
+        self.assertEqual(code, 3, said)
+        self.assertIn('--ledger', said)
+
+    def test_likeness_given_a_folder_with_no_ledger_file_it_says_so_without_naming_ledger(self):
+        folder = self.tmp / 'given'
+        folder.mkdir()
+        code, said = self.run_calls('--ledger', str(folder))
+        self.assertEqual(code, 3, said)
+        self.assertNotIn('--ledger', said)
 
 
 if __name__ == '__main__':

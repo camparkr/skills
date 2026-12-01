@@ -372,6 +372,131 @@ class StrayNames(Ledger):
         self.assertEqual(self.copies(), before)
 
 
+class PendingSweep(Ledger):
+    """At the prune, a `stop-` or `check-` file in the session's pending folder whose agent no dispatch or return
+    record names is removed, whatever `keep_copies` says, and the output names each file removed. An agent a pending
+    join ties to a dispatch record counts as named."""
+
+    STRAY = 'a0000000000000001'
+    STRAY_FILES = ['check-%s-0001.json' % STRAY, 'stop-%s.json' % STRAY]
+
+    @property
+    def pending(self):
+        return self.ledger / '.pending' / SESSION
+
+    def put(self, *names):
+        self.pending.mkdir(parents=True, exist_ok=True)
+        for name in names:
+            (self.pending / name).write_text('{}', encoding='utf-8')
+
+    def left(self):
+        return sorted(p.name for p in self.pending.iterdir()) if self.pending.is_dir() else []
+
+    def files_of(self, agent):
+        return ['check-%s-0001.json' % agent, 'check-%s-0002.json' % agent, 'stop-%s.json' % agent]
+
+    def test_a_stray_agent_s_stop_and_check_files_are_removed_and_named(self):
+        self.write_call('c-1')
+        self.put(*self.STRAY_FILES)
+        code, out, done = self.prune()
+        self.assertEqual(code, 0, done.stdout + done.stderr)
+        self.assertEqual(self.left(), [])
+        self.assertEqual(out['pending_removed'], self.STRAY_FILES)
+
+    def test_with_keep_copies_always_the_sweep_still_runs_and_the_ledger_is_unchanged(self):
+        for setting in ({'fields': 'all', 'keep_copies': 'always'}, {'fields': 'all'}):
+            with self.subTest(setting=setting):
+                self.write_call('c-%d' % len(setting))
+                self.config(setting)
+                self.put(*self.STRAY_FILES)
+                before, copies = self.jsonl.read_bytes(), self.copies()
+                code, out, done = self.prune()
+                self.assertEqual((code, out['removed']), (0, 0), done.stdout + done.stderr)
+                self.assertEqual(self.left(), [])
+                self.assertEqual(out['pending_removed'], self.STRAY_FILES)
+                self.assertEqual((self.jsonl.read_bytes(), self.copies()), (before, copies))
+
+    def test_with_no_copies_to_prune_the_sweep_still_runs(self):
+        self.write_call('c-1')
+        shutil.rmtree(str(self.folder))
+        self.put(*self.STRAY_FILES)
+        code, out, done = self.prune()
+        self.assertEqual(code, 0, done.stdout + done.stderr)
+        self.assertEqual(self.left(), [])
+        self.assertEqual(out['pending_removed'], self.STRAY_FILES)
+
+    def test_an_agent_a_dispatch_record_names_with_no_return_yet_keeps_its_files(self):
+        self.write_call('c-1')
+        self.writer.dispatch(ledger=str(self.ledger), brief=None, agent_id='a-resumed',
+                             dispatched_at='2026-10-18T01:10:00.000Z', **self.common('c-resume'))
+        self.put(*self.files_of('a-resumed'))
+        code, out, done = self.prune()
+        self.assertEqual(code, 0, done.stdout + done.stderr)
+        self.assertEqual(self.left(), self.files_of('a-resumed'))
+        self.assertEqual(out['pending_removed'], [])
+
+    def test_an_agent_a_join_ties_to_a_dispatch_with_no_return_yet_keeps_its_files(self):
+        self.write_call('c-1')
+        self.writer.dispatch(ledger=str(self.ledger), brief=None, agent_id='unrecorded (not yet returned)',
+                             dispatched_at='2026-10-18T01:10:00.000Z', **self.common('c-background'))
+        self.put(*self.files_of('a-background'))
+        (self.pending / 'join-a-background.json').write_text(json.dumps({'call_id': 'c-background'}),
+                                                              encoding='utf-8')
+        code, out, done = self.prune()
+        self.assertEqual(code, 0, done.stdout + done.stderr)
+        self.assertEqual(self.left(), sorted(self.files_of('a-background') + ['join-a-background.json']))
+        self.assertEqual(out['pending_removed'], [])
+
+    def test_a_join_naming_a_call_with_no_dispatch_record_ties_nothing(self):
+        self.write_call('c-1')
+        self.put(*self.STRAY_FILES)
+        (self.pending / ('join-%s.json' % self.STRAY)).write_text(json.dumps({'call_id': 'c-nowhere'}),
+                                                                 encoding='utf-8')
+        code, out, done = self.prune()
+        self.assertEqual(code, 0, done.stdout + done.stderr)
+        self.assertEqual(self.left(), ['join-%s.json' % self.STRAY])
+        self.assertEqual(out['pending_removed'], self.STRAY_FILES)
+
+    def test_an_agent_with_a_dispatch_and_a_return_keeps_its_files(self):
+        self.write_call('c-1')
+        self.put(*self.files_of('a-c-1'))
+        code, out, done = self.prune()
+        self.assertEqual(code, 0, done.stdout + done.stderr)
+        self.assertEqual(self.left(), self.files_of('a-c-1'))
+        self.assertEqual(out['pending_removed'], [])
+
+    def test_a_pending_file_of_another_kind_is_left_alone(self):
+        self.write_call('c-1')
+        others = ['.lock', 'agent-%s.json' % self.STRAY, 'cli-c-9.json', 'out-c-9.json',
+                  'stopped-%s.json' % self.STRAY, 'check-%s.json' % self.STRAY, 'unaided-plan-0123.effort',
+                  'stop-%s.txt' % self.STRAY]
+        self.put(*others)
+        self.put(*self.STRAY_FILES)
+        code, out, done = self.prune()
+        self.assertEqual(code, 0, done.stdout + done.stderr)
+        self.assertEqual(self.left(), sorted(others))
+        self.assertEqual(out['pending_removed'], self.STRAY_FILES)
+
+    def test_a_refused_prune_removes_no_pending_file(self):
+        self.write_call('c-1')
+        (self.folder / 'notes.txt').write_text('mine', encoding='utf-8')
+        self.put(*self.STRAY_FILES)
+        code, out, done = self.prune()
+        self.assertEqual(code, 5, done.stdout + done.stderr)
+        self.assertEqual(self.left(), self.STRAY_FILES)
+        self.assertNotIn('pending_removed', out)
+
+    def test_a_session_with_no_call_record_removes_no_pending_file(self):
+        for setting in ({'fields': 'all', 'keep_copies': 'until-close'}, {'fields': 'all', 'keep_copies': 'always'}):
+            with self.subTest(setting=setting):
+                self.config(setting)
+                self.put(*self.STRAY_FILES)
+                code, out, done = self.prune()
+                self.assertIn(code, (0, 3), done.stdout + done.stderr)
+                self.assertEqual(self.left(), self.STRAY_FILES)
+                self.assertNotIn('pending_removed', out)
+
+
 class OldPrompt(Ledger):
     """A record written before fingerprints that names its prompt's copy only by `moved to` under harness_payload."""
 

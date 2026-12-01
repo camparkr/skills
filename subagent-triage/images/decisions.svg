@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 664" width="880" height="664" role="img" aria-labelledby="t d">
+<title id="t">How each part is decided</title><desc id="d">How each part is decided: the decisions, in order, each answer recorded with its probability. A part: from the Triage Subagent, or sent by the parent alone. Act: Which kind of act does it ask for?; none: back to the parent as a finding; two or more: split it, triage each part. Form: Build parts only: code or a model decides?; code or model: the map names its builder; both: split it, one part per form. Persona: Eligible personas ranked; the first judged adequate?; none eligible: back to the parent; below the line: still sent, and marked so. Harness, then model: From the reachable list, within any independence rule; one listed: assigned without asking. Effort: Asked last, over the levels that model is offered; the pending file the dispatch carries. A pipeline stage has its persona fixed by the pipeline and skips the act, form and persona decisions.</desc>
+<style>
+.bg{fill:#ffffff;stroke:#e5e5e5}.card{fill:#f5f5f5}.fg{fill:#0a0a0a}.mu{fill:#6b6b6b}.ln{stroke:#d4d4d4}
+.acc{fill:#ff4d12}.accs{stroke:#ff4d12}.acct{fill:#ff4d12}.ring{fill:#ffffff;stroke:#d4d4d4}.on{fill:#ffffff}
+.f{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#30363d}.card{fill:#161b22}.fg{fill:#e6edf3}.mu{fill:#9198a1}
+.ln{stroke:#30363d}.acc{fill:#ff7a45}.accs{stroke:#ff7a45}.acct{fill:#ff7a45}.ring{fill:#0d1117;stroke:#484f58}.on{fill:#0d1117}}
+</style>
+<rect class="bg" x="1" y="1" width="878" height="662" rx="20"/>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="acc" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="f fg" x="440.0" y="50" font-size="22" font-weight="700" text-anchor="middle">How each part is decided</text>
+<text class="f mu" x="440.0" y="76" font-size="13.5" text-anchor="middle">The decisions, in order. Each answer is recorded with its probability.</text>
+<rect class="card" x="170" y="108" width="360" height="62" rx="12"/>
+<text class="f fg" x="188" y="134" font-size="15" font-weight="650">A part</text>
+<text class="f mu" x="188" y="155" font-size="12.5">from the Triage Subagent, or sent by the parent alone</text>
+<line class="accs" x1="350.0" y1="172" x2="350.0" y2="191" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect class="card" x="170" y="194" width="360" height="62" rx="12"/>
+<text class="f acct" x="188" y="220" font-size="15" font-weight="650">Act</text>
+<text class="f mu" x="188" y="241" font-size="12.5">Which kind of act does it ask for?</text>
+<line class="accs" x1="350.0" y1="258" x2="350.0" y2="277" stroke-width="1.6" marker-end="url(#ar)"/>
+<line class="accs" x1="533" y1="225.0" x2="571" y2="208.0" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="ring" x="574" y="194.0" width="286" height="28" rx="8" stroke-width="1.2"/><rect x="574" y="194.0" width="286" height="28" rx="8" fill="none" class="accs" stroke-width="1.2"/>
+<text class="f fg" x="586" y="212.5" font-size="12.5">none: back to the parent as a finding</text>
+<line class="accs" x1="533" y1="225.0" x2="571" y2="242.0" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="ring" x="574" y="228.0" width="286" height="28" rx="8" stroke-width="1.2"/><rect x="574" y="228.0" width="286" height="28" rx="8" fill="none" class="accs" stroke-width="1.2"/>
+<text class="f fg" x="586" y="246.5" font-size="12.5">two or more: split it, triage each part</text>
+<rect class="card" x="170" y="280" width="360" height="62" rx="12"/>
+<text class="f acct" x="188" y="306" font-size="15" font-weight="650">Form</text>
+<text class="f mu" x="188" y="327" font-size="12.5">Build parts only: code or a model decides?</text>
+<line class="accs" x1="350.0" y1="344" x2="350.0" y2="363" stroke-width="1.6" marker-end="url(#ar)"/>
+<line class="accs" x1="533" y1="311.0" x2="571" y2="294.0" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="ring" x="574" y="280.0" width="286" height="28" rx="8" stroke-width="1.2"/><rect x="574" y="280.0" width="286" height="28" rx="8" fill="none" class="ln" stroke-width="1.2"/>
+<text class="f fg" x="586" y="298.5" font-size="12.5">code or model: the map names its builder</text>
+<line class="accs" x1="533" y1="311.0" x2="571" y2="328.0" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="ring" x="574" y="314.0" width="286" height="28" rx="8" stroke-width="1.2"/><rect x="574" y="314.0" width="286" height="28" rx="8" fill="none" class="accs" stroke-width="1.2"/>
+<text class="f fg" x="586" y="332.5" font-size="12.5">both: split it, one part per form</text>
+<rect class="card" x="170" y="366" width="360" height="62" rx="12"/>
+<text class="f acct" x="188" y="392" font-size="15" font-weight="650">Persona</text>
+<text class="f mu" x="188" y="413" font-size="12.5">Eligible personas ranked; the first judged adequate?</text>
+<line class="accs" x1="350.0" y1="430" x2="350.0" y2="449" stroke-width="1.6" marker-end="url(#ar)"/>
+<line class="accs" x1="533" y1="397.0" x2="571" y2="380.0" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="ring" x="574" y="366.0" width="286" height="28" rx="8" stroke-width="1.2"/><rect x="574" y="366.0" width="286" height="28" rx="8" fill="none" class="accs" stroke-width="1.2"/>
+<text class="f fg" x="586" y="384.5" font-size="12.5">none eligible: back to the parent</text>
+<line class="accs" x1="533" y1="397.0" x2="571" y2="414.0" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="ring" x="574" y="400.0" width="286" height="28" rx="8" stroke-width="1.2"/><rect x="574" y="400.0" width="286" height="28" rx="8" fill="none" class="ln" stroke-width="1.2"/>
+<text class="f fg" x="586" y="418.5" font-size="12.5">below the line: still sent, and marked so</text>
+<rect class="card" x="170" y="452" width="360" height="62" rx="12"/>
+<text class="f acct" x="188" y="478" font-size="15" font-weight="650">Harness, then model</text>
+<text class="f mu" x="188" y="499" font-size="12.5">From the reachable list, within any independence rule</text>
+<line class="accs" x1="350.0" y1="516" x2="350.0" y2="535" stroke-width="1.6" marker-end="url(#ar)"/>
+<line class="accs" x1="533" y1="483.0" x2="571" y2="483.0" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="ring" x="574" y="469.0" width="286" height="28" rx="8" stroke-width="1.2"/><rect x="574" y="469.0" width="286" height="28" rx="8" fill="none" class="ln" stroke-width="1.2"/>
+<text class="f fg" x="586" y="487.5" font-size="12.5">one listed: assigned without asking</text>
+<rect class="card" x="170" y="538" width="360" height="62" rx="12"/>
+<text class="f acct" x="188" y="564" font-size="15" font-weight="650">Effort</text>
+<text class="f mu" x="188" y="585" font-size="12.5">Asked last, over the levels that model is offered</text>
+<line class="accs" x1="533" y1="569.0" x2="571" y2="569.0" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="ring" x="574" y="555.0" width="286" height="28" rx="8" stroke-width="1.2"/><rect x="574" y="555.0" width="286" height="28" rx="8" fill="none" class="ln" stroke-width="1.2"/>
+<text class="f fg" x="586" y="573.5" font-size="12.5">the pending file the dispatch carries</text>
+<path class="accs" d="M167 139.0 H100 V483.0 H164" fill="none" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<rect class="on" x="24" y="265.0" width="136" height="92" rx="10"/><rect x="24" y="265.0" width="136" height="92" rx="10" fill="none" class="accs" stroke-width="1.4"/>
+<text class="f acct" x="36" y="289.0" font-size="13" font-weight="650">A pipeline stage</text>
+<text class="f mu" x="36" y="308.0" font-size="12">persona fixed by</text>
+<text class="f mu" x="36" y="327.0" font-size="12">the pipeline: no</text>
+<text class="f mu" x="36" y="346.0" font-size="12">act, form or persona</text>
+<text class="f mu" x="440.0" y="638" font-size="12.5" text-anchor="middle">A part sent back gets no persona and no pending file, so it is never sent as it stands.</text>
+</svg>

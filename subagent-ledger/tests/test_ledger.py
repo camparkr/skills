@@ -1,6 +1,6 @@
 """Tests for the subagent ledger's writer, `skill/scripts/ledger.py`, and its record schema.
 
-Controls K-3 to K-9 each run twice: once on the writer as built, where the check must pass, and once
+The controls below each run twice: once on the writer as built, where the check must pass, and once
 with one part of the writer switched off by the test, where the same check must fail. A control that
 cannot fail proves nothing. The switches live here, as patches on the writer's private functions,
 and never in the writer's interface.
@@ -107,10 +107,10 @@ class Folder(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# K-3: a record that does not validate is not written; an error line says why
+# A record that does not validate is not written; an error line says why
 # ---------------------------------------------------------------------------
 
-class K3Validation(Folder):
+class RecordValidation(Folder):
 
     def plant(self):
         bad_outcome = self.a_dispatch(outcome='ok')
@@ -118,7 +118,7 @@ class K3Validation(Folder):
                                      brief='a bounded question')
         return bad_outcome, no_call_id
 
-    def test_k3_both_rejected_at_validate(self):
+    def test_both_rejected_at_validate(self):
         bad_outcome, no_call_id = self.plant()
         self.assertFalse(bad_outcome.ok)
         self.assertFalse(no_call_id.ok)
@@ -131,7 +131,7 @@ class K3Validation(Folder):
         self.assertRegex(errors[1]['call_id'], UNRECORDED)
         self.assertIn('no call_id', errors[1]['reason'])
 
-    def test_k3_control_validation_switched_off_writes_both(self):
+    def test_control_validation_switched_off_writes_both(self):
         self.skip_line_check = True
         with mock.patch.object(ledger, '_validate_record', lambda record, kind: []):
             bad_outcome, no_call_id = self.plant()
@@ -142,10 +142,10 @@ class K3Validation(Folder):
 
 
 # ---------------------------------------------------------------------------
-# K-4: a credential in the environment never reaches the ledger folder
+# A credential in the environment never reaches the ledger folder
 # ---------------------------------------------------------------------------
 
-class K4Scrub(Folder):
+class CredentialScrub(Folder):
 
     def plant(self):
         with mock.patch.dict(os.environ, {'FAKE_API_KEY': PLANTED}):
@@ -156,14 +156,14 @@ class K4Scrub(Folder):
                               capture_output=True, text=True)
         return done.stdout
 
-    def test_k4_the_value_is_nowhere_and_counted(self):
+    def test_the_value_is_nowhere_and_counted(self):
         result = self.plant()
         self.assertTrue(result.ok, result.error)
         self.assertEqual(self.grep(), '')
         record = self.session_lines()[0]
         self.assertEqual(record['withheld'], 1)
 
-    def test_k4_control_scrub_switched_off_shows_the_value(self):
+    def test_control_scrub_switched_off_shows_the_value(self):
         with mock.patch.object(ledger, '_scrub', lambda value, secrets, shapes: (value, 0)):
             result = self.plant()
         self.assertTrue(result.ok, result.error)
@@ -179,7 +179,7 @@ class K4Scrub(Folder):
 
 
 # ---------------------------------------------------------------------------
-# K-5: the field-list rule
+# The field-list rule
 # ---------------------------------------------------------------------------
 
 def without_field_rules(schema):
@@ -188,15 +188,15 @@ def without_field_rules(schema):
     return out
 
 
-class K5FieldLists(unittest.TestCase):
+class FieldLists(unittest.TestCase):
 
-    def test_k5_a_field_off_and_unlisted_is_rejected(self):
+    def test_a_field_off_and_unlisted_is_rejected(self):
         record = fixture('invalid-field-off-unlisted.json')
         problems = ledger.validate(record, ledger.load_schema())
         self.assertTrue(problems)
         self.assertTrue(any('route' in p for p in problems), problems)
 
-    def test_k5_control_without_the_rule_it_is_accepted(self):
+    def test_control_without_the_rule_it_is_accepted(self):
         record = fixture('invalid-field-off-unlisted.json')
         self.assertEqual(ledger.validate(record, without_field_rules(ledger.load_schema())), [])
 
@@ -211,7 +211,7 @@ class K5FieldLists(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# K-6: two processes writing to one session file
+# Two processes writing to one session file
 # ---------------------------------------------------------------------------
 
 WORKER = textwrap.dedent('''
@@ -232,7 +232,7 @@ WORKER = textwrap.dedent('''
 ''')
 
 
-class K6Lock(Folder):
+class WriteLock(Folder):
 
     def race(self, mode):
         worker = self.tmp / 'worker.py'
@@ -255,11 +255,11 @@ class K6Lock(Folder):
                 pass
         return len(raw), parsed
 
-    def test_k6_two_thousand_lines_each_parsing(self):
+    def test_two_thousand_lines_each_parsing(self):
         count, parsed = self.race('locked')
         self.assertEqual((count, parsed), (2000, 2000))
 
-    def test_k6_control_without_the_lock_reported(self):
+    def test_control_without_the_lock_reported(self):
         """Interleaving is not certain to show without the lock, so the result is printed, not asserted."""
         self.skip_line_check = True
         count, parsed = self.race('unlocked')
@@ -267,12 +267,12 @@ class K6Lock(Folder):
 
 
 # ---------------------------------------------------------------------------
-# K-7: a write that fails is an error line, never an exception
+# A write that fails is an error line, never an exception
 # ---------------------------------------------------------------------------
 
-class K7WriteFails(Folder):
+class WriteFails(Folder):
 
-    def test_k7_read_only_ledger_file(self):
+    def test_read_only_ledger_file(self):
         first = self.a_dispatch()
         self.assertTrue(first.ok, first.error)
         target = self.folder / 's-0001.jsonl'
@@ -289,7 +289,7 @@ class K7WriteFails(Folder):
         self.assertEqual(error['call_id'], 'call-0002')
         self.assertIn('ermission', error['reason'])
 
-    def test_k7_control_the_writers_guard_removed_lets_the_exception_through(self):
+    def test_control_the_writers_guard_removed_lets_the_exception_through(self):
         """The writer's own guard, removed in a scratch copy of ledger.py: the exception reaches the caller."""
         import shutil
         scratch = self.tmp / 'scratch-scripts'
@@ -336,16 +336,16 @@ class K7WriteFails(Folder):
 
 
 # ---------------------------------------------------------------------------
-# K-8: a record whose session cannot be read
+# A record whose session cannot be read
 # ---------------------------------------------------------------------------
 
-class K8Unattributed(Folder):
+class Unattributed(Folder):
 
     def plant(self):
         return ledger.dispatch(call_id='call-0001', harness='fixture-harness', route='script',
                                brief='a bounded question with no session')
 
-    def test_k8_lands_in_unattributed(self):
+    def test_lands_in_unattributed(self):
         result = self.plant()
         self.assertTrue(result.ok, result.error)
         records = lines_of(self.folder / 'unattributed.jsonl')
@@ -356,7 +356,7 @@ class K8Unattributed(Folder):
         others = [p.name for p in self.folder.glob('*.jsonl') if p.name != 'unattributed.jsonl']
         self.assertEqual(others, [], 'a file was named for an unrecorded session')
 
-    def test_k8_control_routing_switched_off_names_a_file_from_the_session(self):
+    def test_control_routing_switched_off_names_a_file_from_the_session(self):
         self.skip_line_check = True
         naive_file = lambda folder, session: Path(folder) / ('%s.jsonl' % session)
         naive_dir = lambda folder, session: Path(folder) / session
@@ -368,7 +368,7 @@ class K8Unattributed(Folder):
 
 
 # ---------------------------------------------------------------------------
-# K-9: the validator refuses a keyword it does not implement
+# The validator refuses a keyword it does not implement
 # ---------------------------------------------------------------------------
 
 def keywords_used(schema):
@@ -392,7 +392,7 @@ def keywords_used(schema):
     return found
 
 
-class K9Validator(unittest.TestCase):
+class ValidatorKeywords(unittest.TestCase):
 
     def planted(self):
         schema = copy.deepcopy(ledger.load_schema())
@@ -405,13 +405,13 @@ class K9Validator(unittest.TestCase):
         self.assertEqual(sorted(used - known), [])
         print('\nK9-KEYWORDS ' + json.dumps(sorted(used)), file=sys.stderr)
 
-    def test_k9_the_planted_keyword_is_refused_loudly(self):
+    def test_the_planted_keyword_is_refused_loudly(self):
         self.assertIn('dependentRequired', keywords_used(self.planted()))
         with self.assertRaises(ledger.UnknownKeyword) as caught:
             ledger.validate(fixture('valid-dispatch.json'), self.planted())
         self.assertIn('dependentRequired', str(caught.exception))
 
-    def test_k9_control_a_validator_ignoring_unknown_keywords_passes_it(self):
+    def test_control_a_validator_ignoring_unknown_keywords_passes_it(self):
         with mock.patch.object(ledger, '_check_keywords', lambda schema: None):
             self.assertEqual(ledger.validate(fixture('valid-dispatch.json'), self.planted()), [])
 
@@ -427,6 +427,7 @@ SCHEMA_PATTERNS = [
     ('#/$defs/session/anyOf/0', 'b5label-0000-4000-8000-000000000001'),
     ('#/$defs/fingerprint/properties/sha256', 'a' * 64),
     ('#/$defs/witness/properties/fingerprints/items/properties/sha256', '0' * 64),
+    ('#/$defs/baseline/anyOf/0/properties/commit', 'c' * 40),
 ]
 
 
@@ -505,7 +506,8 @@ class SchemaAgainstFixtures(unittest.TestCase):
     def test_the_selectable_fields_match_the_writer(self):
         names = ledger.load_schema()['$defs']['selectableName']['enum']
         self.assertEqual(list(ledger.SELECTABLE), names)
-        self.assertEqual(len(names), 29)  # 0.2.7 adds answer_source
+        self.assertEqual(len(names), 44)  # 0.2.7 adds answer_source; U2a adds fourteen; harness_assigned and
+        # sender add two; kind_paired_grouping is retired
         self.assertEqual(list(ledger.DEFAULT_FIELDS),
                          ['model_requested', 'model', 'tokens', 'cost', 'outcome_reason'])
 
@@ -525,7 +527,7 @@ class SchemaAgainstFixtures(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# The setting: which fields a record carries (SI-7)
+# The setting: which fields a record carries
 # ---------------------------------------------------------------------------
 
 FRAME = ['call_id', 'agent_id', 'session', 'dispatched_at', 'returned_at', 'outcome']
@@ -690,6 +692,25 @@ class Lines(Folder):
                              env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1'))
         self.assertEqual(bad.returncode, 0)
         self.assertEqual(self.errors()[-1]['stage'], 'payload')
+
+
+class TimeParse(unittest.TestCase):
+    """The time a stamp gives has one home, ledger.parse_time(): the ledger's own scripts and the skills beside it
+    call it there, and none parses a time itself."""
+
+    def test_one_home_a_stamp_is_read_and_anything_else_is_none(self):
+        import datetime
+        self.assertEqual(ledger.parse_time('2026-11-21T01:07:46.123Z'),
+                         datetime.datetime(2026, 11, 21, 1, 7, 46, 123000, tzinfo=datetime.timezone.utc))
+        self.assertEqual(ledger.parse_time('2026-11-21T12:07:46+11:00').utcoffset(), datetime.timedelta(hours=11))
+        for value in (None, '', 'unrecorded (no stamp)', 12, 'yesterday'):
+            with self.subTest(value=value):
+                self.assertIsNone(ledger.parse_time(value))
+
+    def test_one_home_no_other_ledger_script_parses_a_time_itself(self):
+        parsing = sorted(path.name for path in SCRIPTS.glob('*.py')
+                         if 'fromisoformat' in path.read_text(encoding='utf-8'))
+        self.assertEqual(parsing, ['ledger.py'])
 
 
 if __name__ == '__main__':

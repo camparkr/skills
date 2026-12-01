@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 462" width="880" height="462" role="img" aria-labelledby="t d">
+<title id="t">Why use subagent-return</title><desc id="d">Why use subagent-return. Each report read against the work, before the parent acts on it. Reads the work: Checks read the worktree and transcript, not the report. One place for claims: Only the output section is a claim; a cited path is not. Checks what arrives: At a hand-back it reads the message the parent receives. No fail slips past: The parent’s tool calls wait while a failure stands. Every decision on record: One command records it, beside the check it settles.</desc>
+<style>
+.bg{fill:#ffffff;stroke:#e5e5e5}.card{fill:#f5f5f5}.fg{fill:#0a0a0a}.mu{fill:#6b6b6b}.ln{stroke:#d4d4d4}
+.acc{fill:#0a66ff}.accs{stroke:#0a66ff}.acct{fill:#0a66ff}.ring{fill:#ffffff;stroke:#d4d4d4}.on{fill:#ffffff}
+.f{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#30363d}.card{fill:#161b22}.fg{fill:#e6edf3}.mu{fill:#9198a1}
+.ln{stroke:#30363d}.acc{fill:#4d8eff}.accs{stroke:#4d8eff}.acct{fill:#4d8eff}.ring{fill:#0d1117;stroke:#484f58}.on{fill:#0d1117}}
+</style>
+<rect class="bg" x="1" y="1" width="878" height="460" rx="20"/>
+<text class="f fg" x="440.0" y="52" font-size="24" font-weight="700" text-anchor="middle">Why use subagent-return</text>
+<text class="f mu" x="440.0" y="80" font-size="14" text-anchor="middle">Each report read against the work, before the parent acts on it.</text>
+<rect class="card" x="28.0" y="112" width="264" height="150" rx="14"/>
+<rect class="ring" x="48.0" y="132" width="40" height="40" rx="10" stroke-width="1.2"/><g transform="translate(57.0,141.0) scale(0.9166666666666666)" fill="none" class="accs" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6a3 3 0 1 0 0 6"/></g>
+<text class="f fg" x="48.0" y="200" font-size="15" font-weight="650">Reads the work</text>
+<text class="f mu" x="48.0" y="224" font-size="13.5">Checks read the worktree and</text>
+<text class="f mu" x="48.0" y="243" font-size="13.5">transcript, not the report.</text>
+<rect class="card" x="308.0" y="112" width="264" height="150" rx="14"/>
+<rect class="ring" x="328.0" y="132" width="40" height="40" rx="10" stroke-width="1.2"/><g transform="translate(337.0,141.0) scale(0.9166666666666666)" fill="none" class="accs" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></g>
+<text class="f fg" x="328.0" y="200" font-size="15" font-weight="650">One place for claims</text>
+<text class="f mu" x="328.0" y="224" font-size="13.5">Only the output section is a</text>
+<text class="f mu" x="328.0" y="243" font-size="13.5">claim; a cited path is not.</text>
+<rect class="card" x="588.0" y="112" width="264" height="150" rx="14"/>
+<rect class="ring" x="608.0" y="132" width="40" height="40" rx="10" stroke-width="1.2"/><g transform="translate(617.0,141.0) scale(0.9166666666666666)" fill="none" class="accs" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h5l1 3h6l1-3h5M5 5h14l2 8v6H3v-6z"/></g>
+<text class="f fg" x="608.0" y="200" font-size="15" font-weight="650">Checks what arrives</text>
+<text class="f mu" x="608.0" y="224" font-size="13.5">At a hand-back it reads the</text>
+<text class="f mu" x="608.0" y="243" font-size="13.5">message the parent receives.</text>
+<rect class="card" x="168.0" y="278" width="264" height="150" rx="14"/>
+<rect class="ring" x="188.0" y="298" width="40" height="40" rx="10" stroke-width="1.2"/><g transform="translate(197.0,307.0) scale(0.9166666666666666)" fill="none" class="accs" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11V6a2 2 0 0 1 4 0v5M10 10V4a2 2 0 0 1 4 0v6M14 10V6a2 2 0 0 1 4 0v8c0 4-3 7-7 7-3 0-5-2-6-4l-2-4a2 2 0 0 1 3-2l2 2"/></g>
+<text class="f fg" x="188.0" y="366" font-size="15" font-weight="650">No fail slips past</text>
+<text class="f mu" x="188.0" y="390" font-size="13.5">The parent’s tool calls wait</text>
+<text class="f mu" x="188.0" y="409" font-size="13.5">while a failure stands.</text>
+<rect class="card" x="448.0" y="278" width="264" height="150" rx="14"/>
+<rect class="ring" x="468.0" y="298" width="40" height="40" rx="10" stroke-width="1.2"/><g transform="translate(477.0,307.0) scale(0.9166666666666666)" fill="none" class="accs" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6M20 4v14h-6"/></g>
+<text class="f fg" x="468.0" y="366" font-size="15" font-weight="650">Every decision on record</text>
+<text class="f mu" x="468.0" y="390" font-size="13.5">One command records it, beside</text>
+<text class="f mu" x="468.0" y="409" font-size="13.5">the check it settles.</text>
+</svg>

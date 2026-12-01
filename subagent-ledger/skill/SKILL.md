@@ -113,8 +113,8 @@ wrong.
 Run the reader with the count check, as above. Report to the user the calls, every absence with its reason, and any
 difference the count check found. Repair nothing.
 
-If the ledger folder's `config.json` sets `keep_copies` to `until-close`, run the prune last, after anything that
-reads a copy:
+Run the prune last at every close, after anything that reads a copy. It removes the copies only where `config.json`
+sets `keep_copies` to `until-close`, and in every case it removes the pending files of agents no record names:
 
 ```bash
 python3 <skill>/scripts/calls.py --session <session id> --prune

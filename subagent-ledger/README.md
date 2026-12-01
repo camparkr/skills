@@ -268,11 +268,12 @@ names another folder. Ask your agent which calls this session made, or run
 To read one stretch of the session, such as the time since its last close, add `--since <time>`, and `--until <time>`
 if you need an end. The count check and the received messages then cover that stretch alone.
 
-Where `keep_copies` is `until-close`, run `python3 <skill>/scripts/calls.py --session <id> --prune` as the session
-closes. It checks each copy against its record's fingerprint and writes one `prune` line to the ledger. Then it
-deletes the session's copy folder. It refuses, deleting nothing, where the folder holds a file the writer did not
-make, or a fingerprint disagrees with its copy. It also refuses where a record names a gone copy and holds no
-fingerprint for it.
+Run `python3 <skill>/scripts/calls.py --session <id> --prune` as the session closes. Where `keep_copies` is
+`until-close`, it checks each copy against its record's fingerprint, writes one `prune` line to the ledger, and
+deletes the session's copy folder. Whatever the setting, it then removes each pending `stop-` or `check-` file whose
+agent no dispatch or return record names, and lists them as `pending_removed`. It refuses, deleting nothing, where the
+folder holds a file the writer did not make, or a fingerprint disagrees with its copy. It also refuses where a record
+names a gone copy and holds no fingerprint for it.
 
 The prune prints one JSON object. It ends with exit code 0 when it pruned or had nothing to prune, and 1 when it
 refused its input. Code 2 means it could not run, and 3 that the session has no ledger. Code 5 means it refused to
@@ -299,9 +300,28 @@ chosen, so a missing field is never mistaken for an empty one.
 - `harness_homes`: the configuration folder `call.py` gives Gemini CLI or Cursor.
 - `mcp_not_calls`: the MCP servers whose tools act on your machine or the harness, such as a browser or a terminal,
   instead of fetching content. The capture records no call to them, and the count check leaves them out. A name
-  ending in `*` covers every server whose name starts with the rest.
+  ending in `*` covers every server whose name starts with the rest. Both read a server's name as its tools' names
+  carry it: `Claude_Browser`, from `mcp__Claude_Browser__computer`, not the display name `Claude Browser`.
 - `keep_copies`: what happens to the copies of briefs and answers. `always`, the default, keeps them. `until-close`
-  lets the prune remove them when the session closes. The records keep their fingerprints either way.
+  lets the prune remove them when the session closes. Under either setting the prune removes pending files left by
+  agents no record names. The records keep their fingerprints either way.
+- `checks`: the commands `wrapper.py` runs as checks, keyed by when each runs. `stop` runs at each subagent stop,
+  `handback` before a hand-back tool, `dispatch` before an Agent or Task call, `gate` before every tool call of the
+  parent, and `context` after the capture, when the parent gets a subagent's answer or the user sends a prompt. A
+  check reads the hook payload on standard input and prints `{"refuse": true or false, "reason": "<text>"}`; a
+  `context` check may also print `context`, text handed to the parent. A check that fails or runs too long refuses
+  nothing, and its record says it could not check. With none, the wrapper runs only the capture. Example:
+  `"checks": {"stop": "python3 /path/to/check_stop.py", "gate": "python3 /path/to/gate.py"}`.
+- `check_seconds`: how long each check may run before it is stopped. The default is 10, which also applies when the
+  value is not a positive number. Example: `"check_seconds": 20`.
+- `background_wait_seconds`: how long a background call's return, or a foreground call's whose subagent handed its
+  report back, waits for the subagent's transcript to show it has ended. At the bound the return is written with the
+  counters as the transcript stood, and the record says the wait did not finish. With none, the harness's hook
+  time-out is the only bound; a value that is not a positive number writes an error line and leaves the wait
+  unbounded. `wrapper.py --hook-entries` needs it, since each hook's time
+  limit is set above this wait plus `check_seconds` and a 30-second margin. With a `gate` check named, the limit
+  holds one more `check_seconds`, since one tool call may run the gate and then the dispatch check. Example:
+  `"background_wait_seconds": 600`.
 
 ## Contents of this folder
 
@@ -323,7 +343,7 @@ is a generated list of its files. Each file does this:
 - `skill/scripts/call.py`: makes one call to Gemini CLI or Cursor in a fresh folder and writes both records.
 - `skill/scripts/calls.py`: reads the ledger. It lists every call joined from its two records and every absence with
   its reason. Given the transcripts, it also checks that no call was missed. At the close, `--prune` removes the
-  session's copies.
+  session's copies, and the pending files of agents no record names.
 - `skill/scripts/transcripts.py`: reads a transcript for the model that ran, its four token counters and what the run
   touched.
 - `skill/scripts/commands.py`: splits a shell command into its parts, so it finds a model call inside a longer command.

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 876" width="720" height="876" role="img" aria-labelledby="t d">
+<title id="t">subagent-triage, step by step</title><desc id="d">subagent-triage, step by step, in order. Check the ledger is writing: This session&#x27;s witness line, or send no one (the parent). Read the task&#x27;s stage: Build or ratified specification, or unrecorded (the parent). Divide the delegation: Name the pieces and the parent&#x27;s own effort for each, then send the Triage Subagent (the parent). Ask each part&#x27;s decisions: The parent&#x27;s effort stamped first; then act, form, persona, harness, model, effort (the Triage Subagent). Override a decision: Where the parent chooses otherwise, recorded with its reason (the parent). Write each brief: brief.py, quoting the source the part comes from (the Triage Subagent). Write the plan file: plan.py, then it stops before any dispatch (the Triage Subagent). Bring the plan folder home: merge_plan.py, then its files committed by path (the parent). Approve the plan: Each part&#x27;s pending file read before any dispatch (the parent). Check each writer&#x27;s worktree: Its write set as the main checkout has it (the parent). Dispatch: Each member with its brief, model and effort (the parent). Re-dispatch a member whose work you reject: A new attempt and a new brief, listed in the plan with the reason (the parent). Close the plan: Which hand-overs were used, and what was overridden (the parent). A delegation sent as one part, or a stage of a ratified pipeline, gets no Triage Subagent: the parent asks its decisions itself, and a stage keeps the persona its pipeline fixes.</desc>
+<style>
+.bg{fill:#ffffff;stroke:#e5e5e5}.card{fill:#f5f5f5}.fg{fill:#0a0a0a}.mu{fill:#6b6b6b}.ln{stroke:#d4d4d4}
+.acc{fill:#ff4d12}.accs{stroke:#ff4d12}.acct{fill:#ff4d12}.ring{fill:#ffffff;stroke:#d4d4d4}.on{fill:#ffffff}
+.f{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#30363d}.card{fill:#161b22}.fg{fill:#e6edf3}.mu{fill:#9198a1}
+.ln{stroke:#30363d}.acc{fill:#ff7a45}.accs{stroke:#ff7a45}.acct{fill:#ff7a45}.ring{fill:#0d1117;stroke:#484f58}.on{fill:#0d1117}}
+</style>
+<rect class="bg" x="1" y="1" width="718" height="874" rx="20"/>
+<text class="f fg" x="36" y="52" font-size="22" font-weight="700">subagent-triage, step by step</text>
+<rect class="acc" x="36" y="74" width="12" height="12" rx="3"/><text class="f mu" x="56" y="85" font-size="13">the Triage Subagent</text>
+<rect class="ring" x="204" y="74" width="12" height="12" rx="3" stroke-width="1.5"/><text class="f mu" x="224" y="85" font-size="13">the parent</text>
+<line class="ln" x1="54" y1="128" x2="54" y2="776" stroke-width="2"/>
+<circle class="ring" cx="54" cy="128" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="126" font-size="15" font-weight="650">Check the ledger is writing</text>
+<text class="f mu" x="86" y="145" font-size="13">This session&#x27;s witness line, or send no one</text>
+<circle class="ring" cx="54" cy="182" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="180" font-size="15" font-weight="650">Read the task&#x27;s stage</text>
+<text class="f mu" x="86" y="199" font-size="13">Build or ratified specification, or unrecorded</text>
+<circle class="ring" cx="54" cy="236" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="234" font-size="15" font-weight="650">Divide the delegation</text>
+<text class="f mu" x="86" y="253" font-size="13">Name the pieces and the parent&#x27;s own effort for each, then send the Triage Subagent</text>
+<circle class="acc" cx="54" cy="290" r="9"/>
+<text class="f acct" x="86" y="288" font-size="15" font-weight="650">Ask each part&#x27;s decisions</text>
+<text class="f mu" x="86" y="307" font-size="13">The parent&#x27;s effort stamped first; then act, form, persona, harness, model, effort</text>
+<circle class="ring" cx="54" cy="344" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="342" font-size="15" font-weight="650">Override a decision</text>
+<text class="f mu" x="86" y="361" font-size="13">Where the parent chooses otherwise, recorded with its reason</text>
+<circle class="acc" cx="54" cy="398" r="9"/>
+<text class="f acct" x="86" y="396" font-size="15" font-weight="650">Write each brief</text>
+<text class="f mu" x="86" y="415" font-size="13">brief.py, quoting the source the part comes from</text>
+<circle class="acc" cx="54" cy="452" r="9"/>
+<text class="f acct" x="86" y="450" font-size="15" font-weight="650">Write the plan file</text>
+<text class="f mu" x="86" y="469" font-size="13">plan.py, then it stops before any dispatch</text>
+<circle class="ring" cx="54" cy="506" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="504" font-size="15" font-weight="650">Bring the plan folder home</text>
+<text class="f mu" x="86" y="523" font-size="13">merge_plan.py, then its files committed by path</text>
+<circle class="ring" cx="54" cy="560" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="558" font-size="15" font-weight="650">Approve the plan</text>
+<text class="f mu" x="86" y="577" font-size="13">Each part&#x27;s pending file read before any dispatch</text>
+<circle class="ring" cx="54" cy="614" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="612" font-size="15" font-weight="650">Check each writer&#x27;s worktree</text>
+<text class="f mu" x="86" y="631" font-size="13">Its write set as the main checkout has it</text>
+<circle class="ring" cx="54" cy="668" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="666" font-size="15" font-weight="650">Dispatch</text>
+<text class="f mu" x="86" y="685" font-size="13">Each member with its brief, model and effort</text>
+<circle class="ring" cx="54" cy="722" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="720" font-size="15" font-weight="650">Re-dispatch a member whose work you reject</text>
+<text class="f mu" x="86" y="739" font-size="13">A new attempt and a new brief, listed in the plan with the reason</text>
+<circle class="ring" cx="54" cy="776" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="774" font-size="15" font-weight="650">Close the plan</text>
+<text class="f mu" x="86" y="793" font-size="13">Which hand-overs were used, and what was overridden</text>
+<text class="f mu" x="36" y="832" font-size="13">A delegation sent as one part, or a stage of a ratified pipeline, gets no Triage Subagent:</text>
+<text class="f mu" x="36" y="854" font-size="13">the parent asks its decisions itself, and a stage keeps the persona its pipeline fixes.</text>
+</svg>

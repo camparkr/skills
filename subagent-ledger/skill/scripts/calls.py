@@ -24,10 +24,6 @@ never null. Nothing is filled in. A field no longer selectable is printed only w
 carries it, as written. A return with no dispatch record still has its row, its dispatch side reading
 `unrecorded (no dispatch record)`.
 
-Each row also carries `elapsed_s`, derived beside the two times it merges: `returned_at` less `dispatched_at`,
-in seconds to three places, each read as the reader reads a time. Where either does not parse it reads
-`unrecorded (<field> reads <its text>)`, never a zero. No model writes it.
-
 Each row also carries `labels`, joined from the session's label lines by `call_id`: `labelled_because`,
 `failure_modes`, `likelihoods`, `cutoff`, `roster_revision`, `question_revision`, `labeller_model`,
 `labeller_call_ids` and `labelled_at` from the newest label line for the call, and `earlier`, the number of
@@ -63,14 +59,34 @@ records, its returns with no dispatch, and the error lines naming a call that ha
 harness's searches, fetches and MCP reads (subagent-tools.json `outside_tools`, less the tools of a
 server config.json's `mcp_not_calls` lists) the same way, as `outside_by_caller`, against the ledger's
 search, fetch and mcp records; where the harness's transcript form for them is not known, that count reads
-`unrecorded (<why>)`. `difference` sums the two. It prints
-counts only, never an id or a tool input. A transcript it cannot read gives its caller's count as
+`unrecorded (<why>)`. Both sides read an MCP server's name from the tool's name, `Claude_Browser` in
+`mcp__Claude_Browser__computer`, the transcript side from its tool use and the ledger side from the record's
+`harness_payload.tool_name`; the display name a capture records, `Claude Browser`, is not read. In a Claude Code
+transcript only an assistant row records a call: a row of another type that copies one, such as an
+`api-request-blob` row copying a request the harness sent, is not counted.
+`difference` sums the two. `faults` counts, by kind, each return that does not match its source: one
+carrying an unrecorded check result; one whose last check result naming a text names one whose SHA-256 differs from
+its answer's, where a result whose SHA-256 reads `unrecorded (<why>)` names none;
+one naming an event its route never sends, or SubagentStop with no SubagentStop witness for its agent; on a call whose
+subagent transcript (beside a transcript given) shows a delivered hand-back, an answer other than the last one
+delivered; and a member's return whose counters differ from its whole transcript's, where the member was never
+resumed and its wait finished. It counts too, from the check results and dispositions (decision_faults()): each `fail`
+no disposition settles when the count runs, a run's end included; each disposition naming a result its call does not
+carry, where a disposition made by hand (`by_hand`) may also name a result its check's output carried, if that output
+was for its own call; each `repaired` disposition with no commit after it changing its paths; each witness line whose
+check run differs from, or is missing on, the returns of its call and of each resumption continuing it, in turn;
+each witness line carrying a result of a call written after that call's return; and each call ended with no hand-back:
+a dispatch with no return whose member's last stop reached the parent with no report. `{}` states none; any fault
+exits 4. It prints counts only, never an id or a tool input. A transcript it cannot read gives its caller's count as
 `unrecorded (<why>)`, and the difference as `unrecorded (<n> transcripts could not be read)`, never a
 number made over a count it did not make; where a readable caller still shows a difference, that
 difference is printed and the exit is 4. With --since or --until the count check, and the received messages,
 take only what lies inside the window: a transcript row by its own timestamp, a ledger record by its dispatch time
 (its return time where it has none), an error line by its time. A session whose capture was installed part way
 through is checked from the install on.
+
+Each row also carries `dispositions`: the disposition lines naming its call, each as written (kind, result ids,
+reason, who decided and when), or `[]`.
 
 Each row also carries `copies`: for each copy its records name (`brief`, `prompt`, `answer`), the path as recorded,
 its `state` (`kept`; `removed`, with the `prune` line's `removed_at`; or `missing`, gone with no prune line dated at or
@@ -81,7 +97,10 @@ reader hashes no file. A `prune` witness line is left out of the span, the witne
 (`always`, or no setting, removes nothing). It refuses, deleting nothing, where the folder holds a file the writer did
 not make, a record's fingerprint disagrees with its copy, or a record names a gone copy and carries no fingerprint
 for it. Otherwise it appends one witness line, `event` `prune`, with the fingerprints it took from copies no record
-fingerprints, and then deletes the copies and the folder. It prints one JSON object. It is the one mode that writes.
+fingerprints, and then deletes the copies and the folder. Whatever `keep_copies` says, unless it refuses or the session
+has no call record, it then removes from <ledger>/.pending/<session>/ each `stop-<agent>.json` and
+`check-<agent>-<n>.json` whose agent no dispatch or return record names and no pending join ties to a dispatch record,
+and lists each file it removed as `pending_removed`. It prints one JSON object. It is the one mode that writes.
 
 Exit codes: 0 listed (or pruned, or nothing to prune); 1 refused on its input; 2 cannot run (the ledger folder, the
 schema or the writer missing, or config.json unreadable); 3 a declared absence, such as no ledger file for the
@@ -89,11 +108,14 @@ session, or a transcript the count check could not read; 4 the count check found
 6 the prune did not finish (the witness line could not be written, or a removal failed). No other.
 
 The ledger folder is --ledger, then $SUBAGENT_LEDGER_DIR, then .subagent-ledger in the git top-level
-folder of the working folder. The reader makes no model call, and writes nothing but with --prune.
+folder of the working folder. Where --ledger is left out and that folder is missing or holds no ledger file for the
+session, what the reader prints says to give --ledger. The reader makes no model call, and writes nothing but with
+--prune.
 """
 
 import argparse
 import datetime
+import hashlib
 import io
 import json
 import os
@@ -117,6 +139,8 @@ TOOLS_FILE = HERE / 'subagent-tools.json'
 PENDING = '.pending'
 
 NOT_CHOSEN = 'not chosen'
+LEFT_OUT = ': --ledger was left out, so that is the folder the ledger\'s own rule gives. Give the ledger folder with ' \
+           '--ledger'
 NOT_ON_RECORD = 'unrecorded (not on this record: written before the field existed)'
 NO_DISPATCH_SIDE = 'unrecorded (no dispatch record)'
 NO_RETURN = 'no return record'
@@ -141,7 +165,7 @@ REJECTED_STAGES = ('payload', 'setting', 'validate', 'scrub', 'copy')
 SESSION_SHAPE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.:-]*$')
 FRAME = ('call_id', 'agent_id', 'session', 'dispatched_at', 'returned_at', 'outcome')
 # The row's keys in the documented order; every other selectable field follows in the schema's order.
-ROW_FIRST = ('call_id', 'route', 'harness', 'caller', 'agent_id', 'dispatched_at', 'returned_at', 'elapsed_s',
+ROW_FIRST = ('call_id', 'route', 'harness', 'caller', 'agent_id', 'dispatched_at', 'returned_at',
              'model_requested', 'model', 'outcome', 'outcome_reason', 'brief_path', 'answer_path',
              'spend_line', 'auth_route')
 
@@ -161,13 +185,9 @@ def now():
 
 
 def parse_time(text):
-    if not isinstance(text, str) or not text or text.startswith('unrecorded ('):
-        return None
-    try:
-        when = datetime.datetime.fromisoformat(text.replace('Z', '+00:00'))
-    except ValueError:
-        return None
-    return when if when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)
+    """The time the writer's parse_time() reads from `text`, a stamp with no offset taken as UTC, or None."""
+    when = ledger.parse_time(text) if ledger is not None else None
+    return when if when is None or when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)
 
 
 def is_unrecorded(value):
@@ -255,8 +275,8 @@ def not_calls(folder):
 
 
 def listed(server, names):
-    return isinstance(server, str) and any(server.startswith(name[:-1]) if name.endswith('*') else server == name
-                                           for name in names)
+    """Whether config.json's `mcp_not_calls` lists a server, by the captures' rule (ledger.server_listed())."""
+    return ledger.server_listed(server, names)
 
 
 # ---------------------------------------------------------------------------
@@ -317,17 +337,6 @@ def labels_for_no_call(labels, row_ids):
             for call_id, lines in labels.items() if call_id not in row_ids for _line in lines]
 
 
-def elapsed_of(dispatched_at, returned_at):
-    """`returned_at` less `dispatched_at` in seconds, to three places, each read by parse_time; where either does
-    not parse, `unrecorded (<field> reads <its text>)`, never a zero."""
-    start, end = parse_time(dispatched_at), parse_time(returned_at)
-    if start is None:
-        return 'unrecorded (dispatched_at reads %s)' % dispatched_at
-    if end is None:
-        return 'unrecorded (returned_at reads %s)' % returned_at
-    return round((end - start).total_seconds(), 3)
-
-
 def row_of(sent, back):
     """One call's row from its dispatch record and its return record, either of which may be absent."""
     frame = back if back is not None else sent
@@ -335,7 +344,6 @@ def row_of(sent, back):
     for name in FRAME:
         if name != 'session':
             row[name] = frame.get(name)
-    row['elapsed_s'] = elapsed_of(row['dispatched_at'], row['returned_at'])
     for name in ledger.SELECTABLE:
         if name in ledger.DISPATCH_ONLY:
             if sent is not None:
@@ -400,9 +408,11 @@ def listing(session, folder, records, bad_lines, errors, unattributed, joins, si
     out of the span, the witness pairing and the counts, and read only for each row's `copies`."""
     prunes = [record for record in records if is_prune_line(record)]
     records = [record for record in records if not is_prune_line(record)]
-    sent, back, witness_lines, labels = {}, {}, [], {}
+    sent, back, witness_lines, labels, settled = {}, {}, [], {}, {}
     for record in records:
         kind = record.get('record')
+        if kind == 'disposition' and isinstance(record.get('call_id'), str):
+            settled.setdefault(record['call_id'], []).append(record)
         if kind == 'dispatch' and isinstance(record.get('call_id'), str):
             sent.setdefault(record['call_id'], record)
         elif kind == 'return' and isinstance(record.get('call_id'), str):
@@ -417,6 +427,7 @@ def listing(session, folder, records, bad_lines, errors, unattributed, joins, si
     rows.sort(key=order_key)
     for row in rows:
         row['labels'] = labels_of(labels.get(row['call_id'], []))
+        row['dispositions'] = settled.get(row['call_id'], [])
         row['copies'] = copies_of(sent.get(row['call_id']), back.get(row['call_id']), folder, session, prunes)
 
     def agent_of(call_id):
@@ -713,6 +724,64 @@ def shown_path(path, folder):
         return str(path)
 
 
+def prunable(session):
+    """Whether a session id names a session folder the prune may act on."""
+    return not (is_unrecorded(session) or session == ledger.UNATTRIBUTED or '/' in session or '\\' in session)
+
+
+def call_records(folder, session):
+    """The session's dispatch and return records."""
+    path = Path(folder) / ('%s.jsonl' % session)
+    records = jsonl(path)[0] if path.is_file() else []
+    return [r for r in records if r.get('record') in ('dispatch', 'return')]
+
+
+# A pending file the capture keeps for a foreground call's stop, or the wrapper keeps for a check's result, and the
+# agent it is kept for.
+AGENT_PENDING = re.compile(r'^(?:stop-(?P<stop>.+)|check-(?P<check>.+)-[0-9]+)\.json$')
+
+
+def unclaimed_pending(folder, session, calls):
+    """The session's pending `stop-` and `check-` files whose agent no dispatch or return record names, and no
+    pending join ties to a dispatch record. A stop the harness sends for an agent the parent never called leaves
+    these; once every record is written, nothing will read them."""
+    claimed = set()
+    for record in calls:
+        agent = record.get('agent_id')
+        if isinstance(agent, str) and not is_unrecorded(agent):
+            claimed.update((agent, ledger.pending_name(agent)))
+    sent = set(record.get('call_id') for record in calls if record.get('record') == 'dispatch')
+    claimed.update(agent for call_id, agent in pending_joins(folder, session).items() if call_id in sent)
+    found = []
+    for where in sorted({ledger.pending_name(session), session}):
+        directory = Path(folder) / PENDING / where
+        for path in (sorted(directory.iterdir()) if directory.is_dir() else []):
+            named = AGENT_PENDING.match(path.name)
+            if (named and path.is_file() and not path.is_symlink()
+                    and (named.group('stop') or named.group('check')) not in claimed):
+                found.append(path)
+    return found
+
+
+def sweep_pending(folder, session, calls, out):
+    """Remove the session's unclaimed pending files, naming each in the output's `pending_removed`. Returns the
+    prune's exit code: 0, or 6 where a removal failed."""
+    removed, failed = [], []
+    for path in unclaimed_pending(folder, session, calls):
+        try:
+            path.unlink()
+        except OSError as exc:
+            failed.append('%s: %s' % (path.name, exc))
+            continue
+        removed.append(path.name)
+    out['pending_removed'] = removed
+    if failed:
+        out['not_removed'] = {'reason': 'removing a pending file failed: %s' % '; '.join(failed),
+                              'pending': sorted(item.split(':', 1)[0] for item in failed)}
+        return 6
+    return 0
+
+
 def prune(session, folder):
     """(exit code, output object) of `--prune` for one session. Nothing is deleted before the witness line is
     written, and nothing at all where it refuses."""
@@ -731,13 +800,13 @@ def prune(session, folder):
         return 1, out
     if keep == 'always':
         out['removed'] = 0
-        return 0, out
-    if is_unrecorded(session) or session == ledger.UNATTRIBUTED or '/' in session or '\\' in session:
+        calls = call_records(folder, session) if prunable(session) else []
+        return (sweep_pending(folder, session, calls, out) if calls else 0), out
+    if not prunable(session):
         out['refused'] = {'reason': 'the session %r names no session folder the prune may act on' % session}
         return 1, out
     path = Path(folder) / ('%s.jsonl' % session)
-    records = jsonl(path)[0] if path.is_file() else []
-    calls = [r for r in records if r.get('record') in ('dispatch', 'return')]
+    calls = call_records(folder, session)
     if not calls:
         out['refused'] = {'reason': ('no ledger file for session %s' % session if not path.is_file()
                           else 'the ledger file holds no call record')}
@@ -746,7 +815,7 @@ def prune(session, folder):
     entries = sorted(copy_folder.iterdir()) if copy_folder.is_dir() else []
     out.update({'removed': 0, 'fingerprinted_from_copies': 0, 'already_missing': []})
     if not entries:
-        return 0, out
+        return sweep_pending(folder, session, calls, out), out
     try:
         strays = [entry.name for entry in entries if not entry.is_file() or not COPY_NAME.match(entry.name)]
         if strays:
@@ -819,7 +888,7 @@ def prune(session, folder):
             copy_folder.rmdir()
         except OSError:
             pass
-        return 0, out
+        return sweep_pending(folder, session, calls, out), out
     except PruneStop as stop:
         out['refused' if stop.code == 5 else 'not_removed'] = dict({'reason': str(stop)}, **stop.extra)
         return stop.code, out
@@ -870,7 +939,9 @@ def tool_call_ids(path, tools, reader, since=None, until=None):
         if reader == 'claude-code':
             if caller is None and row.get('isSidechain') is True and isinstance(row.get('agentId'), str):
                 caller = row['agentId']
-            if not in_window(row.get('timestamp'), since, until):
+            # Only an assistant row records a call. Other rows may copy one: an `api-request-blob` row copies a
+            # request the harness sent, the calls in it included, and carries no timestamp.
+            if row.get('type') != 'assistant' or not in_window(row.get('timestamp'), since, until):
                 continue
             message = row.get('message') if isinstance(row.get('message'), dict) else {}
             content = message.get('content')
@@ -908,18 +979,33 @@ def is_outside(row):
     return row.get('agent_id') in OUTSIDE_AGENTS
 
 
-def outside_callers(rows, errors, session, folder):
+def mcp_rule(harness_entry):
+    """The harness's rule for an MCP tool's name, from subagent-tools.json `outside_tools.mcp`, or {}."""
+    rules = harness_entry.get('outside_tools') if isinstance(harness_entry.get('outside_tools'), dict) else {}
+    return rules.get('mcp') if isinstance(rules.get('mcp'), dict) else {}
+
+
+def tool_server(name, rule):
+    """The server an MCP tool's name names, by the captures' rule (ledger.tool_server()), or None. Both sides of the
+    count check read a server's name here, so `mcp_not_calls` lists it in the form its tool names carry,
+    `Claude_Browser`, not the display name a capture records, `Claude Browser`."""
+    return ledger.tool_server(name, rule)
+
+
+def outside_callers(rows, errors, session, folder, harness_entry):
     """Each search, fetch or MCP read the ledger holds, as its caller, or None where the record does not say: its
     rows, and the error lines naming a call with no row whose dispatch left its pending file. An MCP read of a server
-    `mcp_not_calls` lists is not counted, so a record written before the server was listed does not count."""
-    names = not_calls(folder)
+    `mcp_not_calls` lists is not counted, so a record written before the server was listed does not count. The
+    server is read from the record's `harness_payload.tool_name`, as the transcript side reads it."""
+    names, rule = not_calls(folder), mcp_rule(harness_entry)
     found = []
     ids = set(row['call_id'] for row in rows)
     for row in rows:
         if not is_outside(row):
             continue
         payload = row.get('harness_payload')
-        if row.get('route') == 'mcp' and isinstance(payload, dict) and listed(payload.get('server'), names):
+        if (row.get('route') == 'mcp' and isinstance(payload, dict)
+                and listed(tool_server(payload.get('tool_name'), rule), names)):
             continue
         caller = row.get('caller')
         found.append(caller if isinstance(caller, str) and not is_unrecorded(caller) else None)
@@ -940,8 +1026,8 @@ def outside_tool(harness_entry, names):
     plain = set()
     for route in ('search', 'fetch'):
         plain.update(name for name in rules.get(route) or [] if isinstance(name, str))
-    rule = rules.get('mcp') if isinstance(rules.get('mcp'), dict) else {}
-    prefix, separator = rule.get('prefix'), rule.get('separator')
+    rule = mcp_rule(harness_entry)
+    prefix = rule.get('prefix')
 
     def admits(name):
         if not isinstance(name, str):
@@ -949,9 +1035,7 @@ def outside_tool(harness_entry, names):
         if name in plain:
             return True
         if isinstance(prefix, str) and prefix and name.startswith(prefix) and len(name) > len(prefix):
-            rest = name[len(prefix):]
-            server = rest.split(separator, 1)[0] if isinstance(separator, str) and separator in rest else None
-            return not listed(server, names)
+            return not listed(tool_server(name, rule), names)
         return False
     return admits
 
@@ -1054,7 +1138,7 @@ def count_check(harness, paths, rows, errors, session, folder, since=None, until
         '%d subagent dispatch records have no dispatch in the transcript')
     if outside is not None:
         outside_by_caller, more_absences, more_difference = compared(
-            order, seen_outside, unreadable, outside_callers(rows, errors, session, folder),
+            order, seen_outside, unreadable, outside_callers(rows, errors, session, folder, table[harness]),
             '%d searches, fetches or MCP reads in the transcript have no record',
             '%d search, fetch or MCP read records have no call in the transcript')
         absences.extend(more_absences)
@@ -1066,6 +1150,258 @@ def count_check(harness, paths, rows, errors, session, folder, since=None, until
         difference = 'unrecorded (%d transcripts could not be read)' % unread_paths
     return {'harness': harness, 'transcripts': [str(p) for p in paths], 'by_caller': by_caller,
             'outside_by_caller': outside_by_caller, 'difference': difference}, absences
+
+
+# ---------------------------------------------------------------------------
+# The count check's faults: a return that does not match its source
+# ---------------------------------------------------------------------------
+
+FAULT_UNRECORDED = 'a return carries an unrecorded check result'
+FAULT_LAST_TEXT = "a return's last check result names a text whose SHA-256 differs from its answer's"
+FAULT_EVENT = 'a return names an event the harness never sent'
+FAULT_HANDBACK = 'a return on a call with a delivered hand-back has another answer'
+FAULT_TOKENS = "a member's return counts tokens other than its transcript's"
+FAULT_UNDECIDED = 'a fail no disposition settles'
+FAULT_UNKNOWN_RESULT = 'a disposition names a result its call does not carry'
+FAULT_UNREPAIRED = 'a repaired disposition with no later commit changing its paths'
+FAULT_WITNESS_DIFFERS = "a witness line's check run differs from its call's return"
+FAULT_LATE_WITNESS = "a witness line carries a result written after its call's return"
+FAULT_NO_HANDBACK = 'a call ended with no hand-back'
+GIT_SECONDS = 20
+RETURN_EVENTS = ('SubagentStop', 'PostToolUse', 'PostToolUseFailure', 'PreToolUse')
+
+
+def _answer_sha(record):
+    found = record.get('answer_fingerprint')
+    return found.get('sha256') if isinstance(found, dict) else None
+
+
+def _event_of(record):
+    payload = record.get('harness_payload')
+    return payload.get('hook_event_name') if isinstance(payload, dict) else None
+
+
+def _lane(paths, session, agent):
+    """The subagent's own transcript beside a parent transcript given: <folder>/<session>/subagents/agent-<id>.jsonl."""
+    for path in paths:
+        candidate = Path(path).parent / session / 'subagents' / ('agent-%s.jsonl' % agent)
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def handback_tools(harness):
+    """{tool: the input key of its message} for the harness's hand-back tools, from subagent-tools.json."""
+    try:
+        entry = json.loads(TOOLS_FILE.read_text(encoding='utf-8'))['harnesses'].get(harness) or {}
+    except (OSError, ValueError, KeyError):
+        return {}
+    return dict((item['tool'], item['answer_key']) for item in entry.get('handback') or []
+                if isinstance(item, dict) and isinstance(item.get('tool'), str)
+                and isinstance(item.get('answer_key'), str))
+
+
+def by_return(lane, returned_at):
+    """The rows of a subagent transcript that record a call or its result by the time a return was recorded: the
+    assistant and user rows, less those timed after `returned_at`. A row of another type, such as an
+    `api-request-blob` row, may copy a later hand-back with no time of its own. With no readable `returned_at`, every
+    assistant and user row."""
+    import transcripts
+    until = parse_time(returned_at)
+    rows = [row for row in transcripts.rows_of(lane) if row.get('type') in ('assistant', 'user')]
+    if until is None:
+        return rows
+    return [row for row in rows if parse_time(row.get('timestamp')) is None or parse_time(row['timestamp']) <= until]
+
+
+def return_faults(records, session, paths, handbacks):
+    """{fault: count} over the session's call records, for each fault found; {} when none.
+
+    A return carrying `unrecorded` for a check result; a return whose last check result naming a text names one other
+    than its answer, where a result whose SHA-256 reads `unrecorded (<why>)` names none;
+    a return naming an event its route never sends, or SubagentStop with no SubagentStop witness for its agent;
+    on a call whose subagent transcript shows a hand-back delivered by the time the return was recorded, an answer
+    other than the last one so delivered; and a member's return whose counters differ from its whole transcript's,
+    where no message resumed the member and its wait finished. A hand-back delivered after the return answers a later
+    call, such as a message sent to the member, and is not compared with it. It reads the subagent transcripts beside
+    the transcripts given, and no other file.
+    """
+    import transcripts
+    faults = {}
+
+    def fault(name):
+        faults[name] = faults.get(name, 0) + 1
+    dispatches = dict((r.get('call_id'), r) for r in records if r.get('record') == 'dispatch')
+    stopped = set(r.get('agent_id') for r in records if r.get('record') == 'witness'
+                  and r.get('event') == 'SubagentStop')
+    continued = set(r.get('continues_call_id') for r in records if r.get('record') == 'dispatch')
+    messaged = set(r.get('agent_id') for r in records if r.get('record') in ('dispatch', 'return')
+                   and isinstance(r.get('harness_payload'), dict) and r['harness_payload'].get('tool_name')
+                   == 'SendMessage')
+    for back in (r for r in records if r.get('record') == 'return' and r.get('route', 'subagent') == 'subagent'):
+        results = back.get('check_results') if isinstance(back.get('check_results'), list) else []
+        if any(isinstance(item, str) and is_unrecorded(item) for item in results):
+            fault(FAULT_UNRECORDED)
+        answer = _answer_sha(back)
+        # A result whose SHA-256 reads `unrecorded (<why>)` names no text, so the last result naming one is compared.
+        named = [item['sha256'] for item in results if isinstance(item, dict)
+                 and isinstance(item.get('sha256'), str) and not is_unrecorded(item['sha256'])]
+        if named and answer and named[-1] != answer:
+            fault(FAULT_LAST_TEXT)
+        event, agent = _event_of(back), back.get('agent_id')
+        sent = dispatches.get(back.get('call_id')) or {}
+        given = (sent.get('harness_payload') or {}).get('tool_input') if isinstance(
+            sent.get('harness_payload'), dict) else None
+        background = isinstance(given, dict) and given.get('run_in_background') is True
+        if event is not None and (event not in RETURN_EVENTS or (event == 'SubagentStop' and agent not in stopped)
+                                  or (event == 'PostToolUse' and background
+                                      and (sent.get('harness_payload') or {}).get('tool_name') in ('Agent', 'Task'))):
+            fault(FAULT_EVENT)
+        lane = _lane(paths, session, agent) if isinstance(agent, str) and not is_unrecorded(agent) else None
+        if lane is None or (sent.get('harness_payload') or {}).get('tool_name') not in ('Agent', 'Task'):
+            continue
+        delivered = transcripts.delivered_handbacks(lane, handbacks, by_return(lane, back.get('returned_at')))
+        if delivered and answer and hashlib.sha256(delivered[-1].encode('utf-8')).hexdigest() != answer:
+            fault(FAULT_HANDBACK)
+        resumed = back.get('call_id') in continued or agent in messaged
+        unfinished = isinstance(back.get('harness_payload'), dict) and 'wait' in back['harness_payload']
+        if not resumed and not unfinished and isinstance(back.get('tokens'), dict):
+            whole = transcripts.read(lane).get('tokens')
+            if isinstance(whole, dict) and any(whole.get(k) != back['tokens'].get(k)
+                                               for k in ('input', 'cache_write', 'cache_read', 'output')):
+                fault(FAULT_TOKENS)
+    return faults
+
+
+def _runs(record):
+    """The check runs a witness line or a return carries: (its call id, its result ids, the run)."""
+    out = []
+    found = record.get('check_results')
+    for run in found if isinstance(found, list) else []:
+        if not isinstance(run, dict) or not isinstance(run.get('checks'), list):
+            continue
+        key = run.get('key') if isinstance(run.get('key'), dict) else {}
+        call = key.get('call_id')
+        if not isinstance(call, str) or is_unrecorded(call):
+            # A run whose key names no call is known by its agent, as the return check's own reader knows it.
+            agent = key.get('agent_id')
+            agent = agent if isinstance(agent, str) and agent and not is_unrecorded(agent) else record.get('agent_id')
+            call = record.get('call_id') if record.get('record') == 'return' else 'agent:%s' % agent
+        ids = tuple(c.get('id') for c in run['checks'] if isinstance(c, dict))
+        out.append((call, ids, run))
+    return out
+
+
+def _committed_after(repository, path, since):
+    """Whether git shows a commit after `since` that changes `path`; None where git cannot say."""
+    import subprocess
+    try:
+        done = subprocess.run(['git', '-C', str(repository), 'log', '--format=%cI', '--', str(path)],
+                              capture_output=True, text=True, timeout=GIT_SECONDS)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode != 0:
+        return None
+    for line in done.stdout.split():
+        when = parse_time(line)
+        if when is not None and since is not None and when > since:
+            return True
+    return False
+
+
+def by_hand_ids(record):
+    """The result ids a disposition made by hand may name: those its `by_hand` says the check's output carried, where
+    that output was for the disposition's own call. An empty set for a hooked disposition, and for one whose output was
+    for another call, so each id it names counts as one its call does not carry."""
+    found = record.get('by_hand')
+    if not isinstance(found, dict) or found.get('call_id') != record.get('call_id'):
+        return set()
+    return set(i for i in found.get('result_ids') or [] if isinstance(i, str))
+
+
+def decision_faults(records):
+    """{fault: count} from the check results the witness lines and returns carry and the disposition lines; {} when
+    none. A `fail` stands until a disposition on its own call names its id; a check run that could not finish carries
+    no result to settle."""
+    faults = {}
+
+    def fault(name, count=1):
+        if count:
+            faults[name] = faults.get(name, 0) + count
+    returns = dict((r.get('call_id'), r) for r in records if r.get('record') == 'return')
+    resumed = set(r.get('continues_call_id') for r in records if r.get('record') == 'dispatch')
+    carried, fails = {}, {}
+    for record in records:
+        if record.get('record') not in ('witness', 'return'):
+            continue
+        for call, ids, run in _runs(record):
+            for found in run['checks']:
+                if isinstance(found, dict) and isinstance(found.get('id'), str):
+                    carried.setdefault(call, set()).add(found['id'])
+                    if found.get('result') == 'fail':
+                        fails.setdefault((call, found['id']), True)
+    settled = set()
+    for record in records:
+        if record.get('record') != 'disposition':
+            continue
+        call = record.get('call_id')
+        named = [i for i in record.get('result_ids') or [] if isinstance(i, str)]
+        known = carried.get(call, set()) | by_hand_ids(record)
+        fault(FAULT_UNKNOWN_RESULT, sum(1 for i in named if i not in known))
+        settled.update((call, i) for i in named)
+        if record.get('kind') == 'repaired':
+            repository = record.get('repository')
+            since = parse_time(record.get('decided_at'))
+            for path in record.get('paths') or []:
+                if not isinstance(repository, str) or is_unrecorded(repository) \
+                        or not _committed_after(repository, path, since):
+                    fault(FAULT_UNREPAIRED)
+    fault(FAULT_UNDECIDED, sum(1 for key in fails if key not in settled))
+    # A resumption is written as a dispatch and a return of its own, continuing the call it resumes, while its runs
+    # stay keyed to the member's first call. A witness run is looked for on the return of the call it names and on
+    # the return of each call continuing that one, in turn.
+    continuing = {}
+    for record in records:
+        if record.get('record') == 'dispatch' and not is_unrecorded(record.get('continues_call_id')):
+            continuing.setdefault(record['continues_call_id'], []).append(record.get('call_id'))
+
+    def chain(call):
+        out, todo = [], [call]
+        while todo:
+            found = todo.pop(0)
+            if found not in out:
+                out.append(found)
+                todo.extend(continuing.get(found, []))
+        return out
+    for record in records:
+        if record.get('record') != 'witness':
+            continue
+        for call, ids, run in _runs(record):
+            backs = [returns[c] for c in chain(call) if c in returns]
+            if not backs:
+                continue
+            on_return = [r for back in backs for c, i, r in _runs(back) if i == ids]
+            if not on_return or [c.get('result') for c in on_return[0]['checks']] != \
+                    [c.get('result') for c in run['checks']] or on_return[0].get('sha256') != run.get('sha256'):
+                fault(FAULT_WITNESS_DIFFERS)
+            back = returns.get(call)
+            if back is None:
+                continue
+            written, returned = parse_time(record.get('at')), parse_time(back.get('returned_at'))
+            if written and returned and written > returned and call not in resumed:
+                fault(FAULT_LATE_WITNESS)
+    stops = {}
+    for record in records:
+        if record.get('record') == 'witness' and record.get('event') == 'SubagentStop':
+            for call, ids, run in _runs(record):
+                stops[call] = run
+    for record in records:
+        if record.get('record') != 'dispatch' or record.get('call_id') in returns:
+            continue
+        last = stops.get(record.get('call_id'))
+        if isinstance(last, dict) and last.get('report_reached_parent') is False:
+            fault(FAULT_NO_HANDBACK)
+    return faults
 
 
 # ---------------------------------------------------------------------------
@@ -1120,7 +1456,7 @@ def main(argv=None):
             raise CannotRun('the record schema is missing: %s' % SCHEMA_FILE)
         folder = Path(ledger.ledger_folder(args.ledger))
         if not folder.is_dir():
-            raise CannotRun('the ledger folder is missing: %s' % folder)
+            raise CannotRun('the ledger folder is missing: %s%s' % (folder, '' if args.ledger else LEFT_OUT))
     except CannotRun as exc:
         print('calls: cannot run: %s' % exc, file=sys.stderr)
         return 2
@@ -1138,7 +1474,7 @@ def main(argv=None):
         records, bad = jsonl(path)
     else:
         records, bad = [], []
-        declared = 'no ledger file for session %s under %s' % (session, folder)
+        declared = 'no ledger file for session %s under %s%s' % (session, folder, '' if args.ledger else LEFT_OUT)
     out = listing(session, folder, records, bad, error_lines(folder), unattributed_lines(folder),
                   pending_joins(folder, session), parse_time(args.since), parse_time(args.until))
     code = 3 if declared else 0
@@ -1152,6 +1488,10 @@ def main(argv=None):
         except CannotRun as exc:
             print('calls: cannot run: %s' % exc, file=sys.stderr)
             return 2
+        if isinstance(check, dict):
+            check['faults'] = return_faults(records, session, args.transcript, handback_tools(args.harness))
+            for name, count in decision_faults(records).items():
+                check['faults'][name] = check['faults'].get(name, 0) + count
         out['count_check'] = check
         out['absences'].extend(more)
         out['received_messages'] = received_messages(args.transcript, folder, parse_time(args.since),
@@ -1159,6 +1499,8 @@ def main(argv=None):
     out = grouped(out)
     if args.count_check:
         if code == 0 and isinstance(check, dict) and isinstance(check['difference'], int) and check['difference']:
+            code = 4
+        elif code == 0 and isinstance(check, dict) and check.get('faults'):
             code = 4
         elif code == 0 and isinstance(check, dict) and isinstance(check['difference'], str):
             code = 3

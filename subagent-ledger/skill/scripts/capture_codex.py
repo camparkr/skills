@@ -153,7 +153,7 @@ def main(argv=None):
         del argv[at:at + 2]
     event = argv[0] if argv else None
     try:
-        text = sys.stdin.read()
+        text = ledger.read_stdin_text()
     except Exception as exc:  # standard input itself could not be read
         text = None
         Held(event, None).error(folder, 'payload', 'standard input could not be read: %s' % exc)
@@ -223,12 +223,12 @@ def mcp_event(event, payload, folder, held):
     them: `tool_input` the brief, `tool_response` the MCP result, `{content: [parts], isError}` in a live Codex-app
     session (a bare list of parts is read too). The server is
     the payload's `mcp_server.name`, else the tool name's part after `mcp__`. A server config.json's mcp_not_calls
-    lists writes nothing. Codex sends no failure event; a response that is not a list of parts is failed, class
-    unreadable, with an error line."""
+    lists, by the name its tool name carries (shared.listed_name()), writes nothing. Codex sends no failure event; a
+    response that is not a list of parts is failed, class unreadable, with an error line."""
     tool = payload.get('tool_name')
-    server = shared.mcp_server_of(HARNESS, tool, payload.get('mcp_server'))
-    if shared.not_a_call(folder, server[0]):
+    if shared.not_a_call(folder, shared.listed_name(HARNESS, tool)):
         return None
+    server = shared.mcp_server_of(HARNESS, tool, payload.get('mcp_server'))
     given = payload.get('tool_input') if isinstance(payload.get('tool_input'), dict) else {}
     if event == 'PreToolUse':
         return shared.outside_call_dispatch(folder, held, HARNESS, 'mcp', given, dict(payload), 'tool_input',

@@ -506,8 +506,9 @@ class SchemaAgainstFixtures(unittest.TestCase):
     def test_the_selectable_fields_match_the_writer(self):
         names = ledger.load_schema()['$defs']['selectableName']['enum']
         self.assertEqual(list(ledger.SELECTABLE), names)
-        self.assertEqual(len(names), 44)  # 0.2.7 adds answer_source; U2a adds fourteen; harness_assigned and
-        # sender add two; kind_paired_grouping is retired
+        self.assertEqual(len(names), 49)  # 0.2.7 adds answer_source; U2a adds fourteen; harness_assigned and
+        # sender add two; kind_paired_grouping is retired; amendment 5's custodians, custody_binds, kept_or_sent,
+        # kept_or_sent_by and plan_request add five
         self.assertEqual(list(ledger.DEFAULT_FIELDS),
                          ['model_requested', 'model', 'tokens', 'cost', 'outcome_reason'])
 

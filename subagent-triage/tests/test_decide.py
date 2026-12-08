@@ -15,7 +15,9 @@ The stand-in answers from marks in the fixtures, never from the live service:
 - the adequacy Noul gives 0.9 when the persona's goal carries MARK-ADEQUATE, and 0.1 otherwise;
 - the harness and model Choices read the option whose text carries MARK-PICK, else the first; on a MARK-OFFLIST part
   they answer `rogue`, a label the question never offered;
-- the effort Choice reads `medium` at 0.6 where it is offered, else the first level offered.
+- the effort Choice reads `medium` at 0.6 where it is offered, else the first level offered;
+- the keep-or-send Noul gives 0.2 for `send` when the part carries MARK-KEEP, and 0.8 otherwise;
+- the act Choice reads `user-decision` when the part carries MARK-USER.
 
 The fixtures name no real persona, group or path. The pending file is checked against the ledger's
 pending.schema.json where SUBAGENT_LEDGER_PENDING_SCHEMA names it or it sits beside ledger.py; otherwise that one check
@@ -57,6 +59,13 @@ KEYS = ['--rows-key', 'rows', '--name-key', 'name', '--group-key', 'group', '--f
         '--ratified-key', 'meta.declaration-ratified', '--user', 'the-user']
 
 
+def script_env(url):
+    """The environment a script runs in under these tests: the stand-in's address and the key it takes."""
+    env = dict(os.environ, JEV_API_KEY='stand-in-key', SUBAGENT_TRIAGE_JEV_URL=url, SUBAGENT_TRIAGE_RETRY_WAIT='0')
+    env.pop('SUBAGENT_LEDGER_SCRIPTS', None)
+    return env
+
+
 class StandIn:
     """A stand-in for Jev on a local port. `fail` names question types answered with HTTP 500; `fail_effort` fails the
     effort Choice alone. Each request is kept in `seen` with the time it arrived in `arrived`."""
@@ -93,13 +102,16 @@ class StandIn:
                     rest = (1.0 - weight) / max(len(criteria) - 1, 1)
                     return dict((label, weight if label == best else rest) for label in criteria)
 
-                if effort:
+                if qid == 'send':
+                    answer = {'type': 'noul', 'noul': 0.2 if 'MARK-KEEP' in part else 0.8}
+                elif effort:
                     best = 'medium' if 'medium' in criteria else list(criteria)[0]
                     probs = spread(best, 0.6)
                     answer = {'type': 'choice', 'choice': best, 'confidence': 0.6, 'probabilities': probs}
                 elif qid == 'kind':
                     best = 'none'
-                    for mark, label in (('MARK-TWO', 'two-or-more'), ('MARK-CANON', 'setting-right'),
+                    for mark, label in (('MARK-TWO', 'two-or-more'), ('MARK-USER', 'user-decision'),
+                                        ('MARK-CANON', 'setting-right'),
                                         ('MARK-REVIEW', 'verdict-or-review'), ('MARK-BUILD', 'build')):
                         if mark in part and label in criteria:
                             best = label
@@ -176,11 +188,8 @@ class DecideTests(unittest.TestCase):
         self.jev.stop()
 
     def run_script(self, arguments, script=SCRIPT):
-        env = dict(os.environ, JEV_API_KEY='stand-in-key', SUBAGENT_TRIAGE_JEV_URL=self.jev.url,
-                   SUBAGENT_TRIAGE_RETRY_WAIT='0')
-        env.pop('SUBAGENT_LEDGER_SCRIPTS', None)
-        done = subprocess.run([sys.executable, str(script)] + arguments, capture_output=True, text=True, env=env,
-                              timeout=120)
+        done = subprocess.run([sys.executable, str(script)] + arguments, capture_output=True, text=True,
+                              env=script_env(self.jev.url), timeout=120)
         try:
             out = json.loads(done.stdout)
         except ValueError:
@@ -266,11 +275,12 @@ class DecideTests(unittest.TestCase):
         self.assertEqual(out['persona']['adequacy'], 0.9)
         self.assertFalse(out['persona']['below_line'])
         self.check_records(out)
-        # Fourteen requests: nine Nouls, the act Choice, the form Choice, the persona Choice, the adequacy Noul and
-        # the effort Choice. With no reachable list, the harness and the model are the parent's, and Jev is not asked.
-        self.assertEqual(len(out['jev_calls']), 14)
+        # Fifteen requests: nine Nouls, the act Choice, the form Choice, the persona Choice, the adequacy Noul, the
+        # effort Choice and the keep-or-send Noul. With no reachable list, the harness and the model are the parent's,
+        # and Jev is not asked.
+        self.assertEqual(len(out['jev_calls']), 15)
         records = self.records()
-        self.assertEqual(len(self.jev.seen), 14)
+        self.assertEqual(len(self.jev.seen), 15)
         ids = [call['call_id'] for call in out['jev_calls']]
         for call_id in ids:
             pair = [r for r in records if r.get('call_id') == call_id]
@@ -283,7 +293,7 @@ class DecideTests(unittest.TestCase):
         self.assertEqual(data['chosen_by']['value'], 'the planning skill')
         self.assertNotIn('below_line', data)
         self.assertEqual([r['question'] for r in data['decision_records']['value']],
-                         ['d1-act', 'd5-form', 'd3-figure', 'd6-harness', 'd7-model', 'd4-effort'])
+                         ['d1-act', 'd5-form', 'd3-figure', 'd6-harness', 'd7-model', 'd4-effort', 'd8-keep'])
         for value in data.values():
             self.assertRegex(value['stamped_at'], r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d')
         self.check_schema(data)
@@ -362,12 +372,14 @@ class DecideTests(unittest.TestCase):
         # Before the effort request reached Jev, before the ledger recorded its dispatch, and before the record.
         effort_call = [c for c in out['jev_calls'] if c['item'] == 'd4-effort choice']
         self.assertEqual(len(effort_call), 1)
-        self.assertLess(unaided, self.jev.arrived[-1])
+        asked = [list(body['questions'])[0] for body in self.jev.seen]
+        self.assertLess(unaided, self.jev.arrived[asked.index('effort')])
         dispatch = [r for r in self.records() if r.get('call_id') == effort_call[0]['call_id']
                     and r.get('dispatched_at')][0]
         self.assertLess(unaided, when(dispatch['dispatched_at']))
         self.assertLess(unaided, when(data['decision_records']['stamped_at']))
-        self.assertEqual(data['decision_records']['value'][-1]['answer'], 'medium')
+        self.assertEqual([r for r in data['decision_records']['value'] if r['question'] == 'd4-effort'][-1]['answer'],
+                         'medium')
         self.check_schema(data)
 
     def test_a_failed_effort_request_gives_unrecorded_and_keeps_the_unaided_level(self):
@@ -383,7 +395,8 @@ class DecideTests(unittest.TestCase):
         data = self.pending(member='m4')
         self.assertEqual(data['effort_unaided']['value'], 'low')
         self.assertIn('effort decision', data['triage_failure']['value'])
-        self.assertEqual(data['decision_records']['value'][-1]['answer'], out['effort']['answer'])
+        self.assertEqual([r for r in data['decision_records']['value'] if r['question'] == 'd4-effort'][-1]['answer'],
+                         out['effort']['answer'])
         self.check_schema(data)
 
     def test_the_effort_facts_count_named_inputs_and_the_write_set(self):
@@ -563,7 +576,7 @@ class DecideTests(unittest.TestCase):
         self.assertNotIn('triage_persona', data)
         self.assertEqual(data['chosen_by']['value'], 'the dispatching agent')
         for key in before:
-            if key not in ('triage_persona', 'chosen_by'):
+            if key not in ('triage_persona', 'chosen_by', 'kept_or_sent', 'kept_or_sent_by'):
                 self.assertEqual(data[key], before[key], key)
         self.check_schema(data)
 
@@ -689,8 +702,9 @@ class DecideTests(unittest.TestCase):
 
 
     # -- The custodian rule (d3-figure's third eligibility rule) -----------------------------------------------------
+    # Custody reaches only a writer, so each part here carries a write set; test_custody.py tests the write set's reach.
 
-    CUSTODIAN_RULE = 'the part names a unit the register records against other personas only'
+    CUSTODIAN_RULE = 'the part works on a unit the register records against other personas only'
 
     def test_custodian_a_part_naming_a_unit_reaches_only_its_custodian(self):
         # The builder's goal carries MARK-ADEQUATE, so without the rule the Choice would give it the part.
@@ -739,7 +753,10 @@ class DecideTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(out['persona']['eligible'], [])
         self.assertTrue(out['persona']['answer'].startswith('none adequate ('), out['persona']['answer'])
-        self.assertIn(self.CUSTODIAN_RULE, out['persona']['answer'])
+        # No persona is a custodian of both, so the part goes back as a finding naming the units and their custodians.
+        for text in ('shelves/catalogue/entry.md, kept by cataloguer', 'shelves/workshop/bench.md, kept by builder'):
+            self.assertIn(text, out['persona']['answer'])
+        self.assertIn(self.CUSTODIAN_RULE, out['persona']['excluded']['cataloguer'])
         self.assertEqual(sorted(out['persona']['units_named']),
                          ['shelves/catalogue/entry.md', 'shelves/workshop/bench.md'])
 
@@ -1067,7 +1084,7 @@ class DecideTests(unittest.TestCase):
         self.assertEqual(data['harness_assigned']['value'], out['harness']['pass'])
         self.assertEqual(data['sender']['value'], 'cataloguer')
         self.assertEqual([r['question'] for r in data['decision_records']['value']],
-                         ['d1-act', 'd5-form', 'd3-figure', 'd6-harness', 'd7-model', 'd4-effort'])
+                         ['d1-act', 'd5-form', 'd3-figure', 'd6-harness', 'd7-model', 'd4-effort', 'd8-keep'])
         model = [r for r in data['decision_records']['value'] if r['question'] == 'd7-model'][0]
         self.assertEqual(model['answer'], out['model']['pass'])
         self.check_records(out)
@@ -1156,8 +1173,12 @@ class DecideTests(unittest.TestCase):
     # -- A part of a planned delegation: its piece's unaided effort, from the file planner.py writes ----------------
 
     def plan_efforts(self, *pieces):
-        code, out = self.run_script(['--ledger', str(self.ledger), '--session', SESSION]
-                                    + [x for piece in pieces for x in ('--effort', piece)], script=PLANNER)
+        # Each piece's kind beside its effort; a history folder holding no plan, so the planner runs.
+        code, out = self.run_script(['--ledger', str(self.ledger), '--session', SESSION,
+                                     '--history', str(self.ledger.parent / 'plans')]
+                                    + [x for piece in pieces for x in ('--effort', piece, '--kind',
+                                                                       '%s=build' % piece.partition('=')[0])],
+                                    script=PLANNER)
         self.assertEqual(code, 0, out)
         return out
 
@@ -1209,7 +1230,7 @@ class DecideTests(unittest.TestCase):
         self.assertIsNone(out['act'])
         self.assertIsNone(out['form'])
         self.assertEqual([r['question'] for r in out['decision_records']],
-                         ['d3-figure', 'd6-harness', 'd7-model', 'd4-effort'])
+                         ['d3-figure', 'd6-harness', 'd7-model', 'd4-effort', 'd8-keep'])
         record = self.d(out, 'd3-figure')
         self.assertEqual(record['answer'], 'builder')
         self.assertEqual(record['uncertainty_basis']['fixed_by'], '/build')

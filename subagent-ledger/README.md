@@ -24,6 +24,7 @@ This README uses a few working terms:
 - **harness**: the program the agent runs in, such as Claude Code, Codex or OpenCode;
 - **capture**: the script a hook runs, which writes the records;
 - **dispatch record** and **return record**: the two lines for one call, written as it goes out and as it comes back;
+- **kept record**: the record of a part the agent kept and did itself instead of sending, which is no call;
 - **absence**: a call the ledger cannot show in full, listed with its reason; and
 - **label line**: a line beside a call that marks its conduct against a list of failure modes.
 
@@ -53,6 +54,12 @@ gone.
 
 A message to another running session is a call of its own. It makes that session answer, and the answer costs tokens.
 The record names the receiving session and leaves the tokens to that session's own count, so they are counted once.
+
+A part the agent keeps and does itself is no call, so it gets a kept record, a record kind of its own with no call ID
+and no return. The capture writes it at the PostToolUse of the shell call that records the keep, from the part's
+pending triage file, which the keep script marked kept, and removes the file. Where that shell call fails, nothing is
+written then. The record is written at the next shell call that succeeds, and with none before the close the file is
+reported as a pending file with no record.
 
 The capture also finds a model call inside a loop, a here-document or a script the command runs. A call that slips
 past the record shows up as an absence with its reason, such as a call with no return. It does not disappear.
@@ -225,6 +232,7 @@ these, with `<skill>` standing for the full path to this folder's `skill/`:
   "PreToolUse":         [{"matcher": "Agent|Task|Bash|SendMessage|TaskStop|WebSearch|WebFetch|mcp__.*", "hooks": [{"type": "command", "command": "python3 \"<skill>/scripts/capture_claude_code.py\" PreToolUse"}]}],
   "PostToolUse":        [{"matcher": "Agent|Task|Bash|SendMessage|TaskStop|WebSearch|WebFetch|mcp__.*", "hooks": [{"type": "command", "command": "python3 \"<skill>/scripts/capture_claude_code.py\" PostToolUse"}]}],
   "PostToolUseFailure": [{"matcher": "Agent|Task|Bash|SendMessage|WebSearch|WebFetch|mcp__.*", "hooks": [{"type": "command", "command": "python3 \"<skill>/scripts/capture_claude_code.py\" PostToolUseFailure"}]}],
+  "SessionStart":       [{"hooks": [{"type": "command", "command": "python3 \"<skill>/scripts/capture_claude_code.py\" SessionStart"}]}],
   "SubagentStart":      [{"hooks": [{"type": "command", "command": "python3 \"<skill>/scripts/capture_claude_code.py\" SubagentStart"}]}],
   "SubagentStop":       [{"hooks": [{"type": "command", "command": "python3 \"<skill>/scripts/capture_claude_code.py\" SubagentStop"}]}]
 }
@@ -278,6 +286,19 @@ names a gone copy and holds no fingerprint for it.
 The prune prints one JSON object. It ends with exit code 0 when it pruned or had nothing to prune, and 1 when it
 refused its input. Code 2 means it could not run, and 3 that the session has no ledger. Code 5 means it refused to
 prune, and 6 that it did not finish. Afterwards the reader lists each copy as `removed`, with its fingerprint.
+
+With `--count-check`, kept records are counted apart from calls, as `kept`. The check reports a kept part's pending
+file with no record, and two faults, each of which exits 4:
+
+- `a part answered keep was sent with no override of the answer`: a dispatch whose record carries the answer `keep` and
+  no override. It passes over a part that custody sent, whose record shows `custody_binds` true and a `sender` not
+  among its `custodians`.
+- `a kept part was sent` (also `kept_sent`): a dispatch whose session, member and attempt match a kept record's.
+
+The default setting leaves the values these read off a dispatch record. Turn on `decision_records` and `overrides`,
+and `sender`, `custodians` and `custody_binds`, for the first, and `member` and `attempt` for the second, in
+`config.json`'s `fields`. Where a dispatch lacks them, the check prints an `unrecorded` note naming them and leaves
+the exit as the rest of the check gives it.
 
 The reader also lists the messages this session received, apart from its calls. It names each sender's session where
 the sender's ledger shows it.

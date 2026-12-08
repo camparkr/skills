@@ -2,7 +2,7 @@
 """Write the plan file from the proposal the parent approved, before the first dispatch.
 
     python3 plan.py --proposal <file> --out <plan file> [--plan-request <id>] [--history <folder> ...]
-                    [--main <folder>]
+                    [--main <folder>] [--ledger <folder>]
 
 It writes the plan file from the proposal the parent approved, a JSON object with these keys and no others:
 `task`, `members`, `parallel`, `synthesiser`, and optionally `plan_request`, `hops`, `changes` and `restore`. Each
@@ -13,6 +13,15 @@ no effort, decision value, override or check result. The plan file has the field
 (the set of its parts' kinds, sorted), `members`, `parallel`, `synthesiser`, `hops` (each with `cited` null) and
 `changes`. With no `hops`, each member's return to the parent is a hop, `synthesis` for a member that writes the
 synthesis and `return` for the rest.
+
+The planner's hop. Where a plan request is given (--plan-request, or the proposal's), the script reads its unaided
+effort file, `unaided-<plan request>.effort`, from the pending folder of the ledger (--ledger, else as the ledger skill
+finds it) in whichever session holds it. Where the file does not mark the planner left out, the planner ran: the plan
+lists his hop first, from the plan request to the parent, of kind `plan`, and where the file records a restore, a
+change records it as restored, with its reason. Where the file marks him left out (planner.py's `left_out`), the plan
+lists no such hop, and a change records it left out, naming the plan that marked his hop not cited. With no plan
+request given, the planner did not run, and the plan lists no hop of his. A proposal's own hops never take the kind
+`plan`, and the planner's hop is neither left out nor restored by the proposal: the effort file decides it.
 
 A plan written in a worktree. --main names the checkout the plan's files come home to, the top folder of a git working
 tree. Where it is given, each brief that lies in another working tree of the same repository, such as the worktree
@@ -26,17 +35,22 @@ ledger's kinds.json; a brief that is not an existing file by absolute path; a wr
 list of relative paths, or whose repository is `none` (or a read-only member's that is not); a parallel order that
 does not hold each member once; a synthesiser that is neither `parent` nor a member; a hop naming no member; a change
 lacking its part, what was proposed, what was chosen or why; an out path that already exists; a --main that is not a
-git working tree's top folder; and a brief in a working tree of another repository than --main's.
+git working tree's top folder; a brief in a working tree of another repository than --main's; a plan request
+given for which the ledger holds no unaided effort file, or whose file cannot be read; and a member the parent kept
+under the plan request given, by a kept record naming it or a pending triage file marked kept that names it, in the
+session that holds the request's effort file: a kept part is no member of the plan.
 
 The next plan of a pattern: the most recent plan, by `closed_at`, found as a JSON file under the --history folders
 (by default the out path's folder), that carries the same `pattern` and has been closed. Each hop that plan marked
 `cited: false` is matched by its kind and the kinds of its two ends (`parent` for the parent); a hop of the new plan
 that matches one is left out, and a change records it, unless the proposal's `restore` names it (`from`, `to`, `kind`)
 with a reason, when it stays and a change records the restoring. A restore naming no hop that would be left out is
-refused.
+refused. A closed plan's planner's hop matches no member's hop.
 
-Output: one JSON object. Exit codes: 0 written; 1 refused; 2 cannot run (the ledger skill's scripts not found).
---help prints this text and exits 0; an argument it cannot read exits 1.
+Output: one JSON object, {"plan_file", "plan_request", "pattern", "left_out", "history_plan", "planner_hop",
+"planner"}: `planner_hop` is the planner's hop the plan lists, or null, and `planner` says why. Exit codes: 0
+written; 1 refused; 2 cannot run (the ledger skill's scripts not found). --help prints this text and exits 0; an
+argument it cannot read exits 1.
 """
 
 import json
@@ -63,11 +77,6 @@ PARENT = 'parent'
 
 class Refused(Exception):
     pass
-
-
-def kinds():
-    scripts = common.ledger_scripts()
-    return [entry['name'] for entry in common.read_json(scripts / 'kinds.json')['kinds']]
 
 
 def check_member(entry, known_kinds):
@@ -202,25 +211,6 @@ def check_changes(changes):
     return list(changes)
 
 
-def last_closed(folders, pattern, out):
-    """(the path and plan of the most recent closed plan with this pattern under `folders`, or (None, None))."""
-    found = []
-    for folder in folders:
-        for path in sorted(Path(folder).rglob('*.json')):
-            if path.resolve() == Path(out).resolve():
-                continue
-            try:
-                data = json.loads(path.read_text(encoding='utf-8'))
-            except (OSError, ValueError):
-                continue
-            if common.is_plan(data) and isinstance(data.get('closed_at'), str) and data.get('pattern') == pattern:
-                found.append((data['closed_at'], str(path), data))
-    if not found:
-        return None, None
-    found.sort(key=lambda item: (item[0], item[1]))
-    return found[-1][1], found[-1][2]
-
-
 def end_kind(plan_members, member):
     if member == PARENT:
         return PARENT
@@ -270,6 +260,67 @@ def leave_out(hops, members, history, restore):
     return kept, left, changes
 
 
+def planners_hop(request, ledger_folder):
+    """(the planner's hop or None, why, the changes it makes) for the plan request `request`, from its unaided effort
+    file. Raises Refused where the ledger holds no such file, or it cannot be read."""
+    import ledger
+    folder = ledger.ledger_folder(ledger_folder)
+    try:
+        path = common.find_effort_file(folder, request)
+        data = common.read_effort_file(path) if path is not None else None
+    except ValueError as exc:
+        raise Refused(str(exc))
+    if data is None:
+        raise Refused('the ledger %s holds no unaided effort file for the plan request %s, so whether the planner '
+                      'ran cannot be read: name the ledger with --ledger, or give the plan request planner.py issued'
+                      % (folder, request))
+    left, restore = data.get('left_out'), data.get('restore')
+    if isinstance(left, dict):
+        because = 'marked not cited when plan %s closed at %s (%s)' % (left.get('plan_request'),
+                                                                       left.get('closed_at'), left.get('plan_file'))
+        return None, 'left out: the effort file %s marks the planner left out, %s' % (path, because), [
+            {'part': request, 'proposed': "the planner's hop to the parent (%s)" % common.PLAN_HOP,
+             'chosen': 'left out', 'reason': because}]
+    hop = {'from': request, 'to': PARENT, 'kind': common.PLAN_HOP, 'cited': None}
+    if isinstance(restore, dict):
+        if not common.text(restore.get('reason')):
+            raise Refused('the effort file %s records a restore with no reason' % path)
+        because = 'marked not cited when plan %s closed at %s (%s)' % (restore.get('plan_request'),
+                                                                       restore.get('closed_at'),
+                                                                       restore.get('plan_file'))
+        return hop, 'restored: the effort file %s records a restore' % path, [
+            {'part': request, 'proposed': "left out: the planner's hop, %s" % because, 'chosen': 'restored',
+             'reason': restore.get('reason')}]
+    return hop, 'ran: the effort file %s does not mark the planner left out' % path, []
+
+
+def kept_members(request, ledger_folder, members):
+    """The member entries of `members` the parent has kept under the plan request `request`, each 'member, attempt n':
+    a kept record naming the request, or a pending triage file marked kept that names it, in the session whose
+    pending folder holds the request's unaided effort file. A kept part is no member of the plan."""
+    import ledger
+    folder = ledger.ledger_folder(ledger_folder)
+    try:
+        path = common.find_effort_file(folder, request)
+    except ValueError as exc:
+        raise Refused(str(exc))
+    if path is None:
+        return []
+    kept = set((row.get('member'), row.get('attempt')) for row in common.ledger_rows(folder, path.parent.name)
+               if row.get('record') == 'kept' and common.named_request(row) == request)
+    found = []
+    for entry in members:
+        pair = (entry['member'], entry.get('attempt', 1))
+        pending = path.parent / ('%s.json' % ledger.pending_name('triage-%s-%s' % pair))
+        try:
+            data = json.loads(pending.read_text(encoding='utf-8')) if pending.is_file() else None
+        except (OSError, ValueError):
+            data = None
+        if pair in kept or (isinstance(data, dict) and 'kept' in data and common.named_request(data) == request):
+            found.append('%s, attempt %s' % pair)
+    return found
+
+
 def write(args):
     try:
         proposal = json.loads(Path(args.proposal).read_text(encoding='utf-8'))
@@ -288,7 +339,7 @@ def write(args):
     members = proposal.get('members')
     if not isinstance(members, list) or not members:
         raise Refused('the proposal lists no member')
-    known = kinds()
+    known = common.act_kinds()
     for entry in members:
         check_member(entry, known)
     ids = check_attempts(members)
@@ -302,18 +353,26 @@ def write(args):
     changes = check_changes(proposal.get('changes', []))
     pattern = sorted(set(entry['act_kind'] for entry in members))
     folders = args.history or [str(out.parent)]
-    history = last_closed([f for f in folders if Path(f).is_dir()], pattern, out)
+    history = common.last_closed(folders, pattern, exclude=out)
     hops, left, made = leave_out(hops, members, history, proposal.get('restore'))
+    given = args.plan_request or proposal.get('plan_request')
+    kept = kept_members(request, args.ledger, members) if given else []
+    if kept:
+        raise Refused('the plan lists %s, which the parent kept under the plan request %s: a kept part is no member '
+                      'of the plan' % ('; '.join(kept), request))
+    mine, why, noted = planners_hop(request, args.ledger) if given else (
+        None, 'none: no plan request was given, so the planner did not run', [])
+    hops = ([mine] if mine else []) + hops
     plan = {'plan_request': request, 'task': proposal['task'], 'written_at': common.stamp(), 'pattern': pattern,
             'members': [dict((key, entry[key]) for key in MEMBER_KEYS if key in entry) for entry in members],
             'parallel': proposal['parallel'], 'synthesiser': proposal['synthesiser'], 'hops': hops,
-            'changes': changes + made}
+            'changes': changes + made + noted}
     try:
         common.write_json(out, plan, exclusive=True)
     except FileExistsError:
         raise Refused('the plan file %s already exists' % out)
     return {'plan_file': str(out), 'plan_request': request, 'pattern': pattern, 'left_out': left,
-            'history_plan': history[0]}
+            'history_plan': history[0], 'planner_hop': mine, 'planner': why}
 
 
 def main(argv=None):
@@ -324,6 +383,7 @@ def main(argv=None):
     parser.add_argument('--plan-request')
     parser.add_argument('--history', action='append')
     parser.add_argument('--main')
+    parser.add_argument('--ledger')
     args, code = common.read_arguments(parser, argv)
     if args is None:
         return code

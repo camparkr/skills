@@ -42,9 +42,11 @@ What each event does:
     `triage-<member>-<attempt>.json` (pending.schema.json; read by pending.py), has each value copied onto the
     record with its stamp, and is removed once the record is written; where it carries `kind`, no triage runs and
     `harness_payload.triage_source` names the file. A malformed file writes an error line at stage `pending`, each
-    value reads unrecorded, and the record is still written. A brief with no member id that names the plan request
-    of a `planner-<id>.json` pending file is the planning skill's own dispatch: `member` and `attempt` say so and
-    name the request, and the file is removed. `session_effort` is the payload's `effort.level`. A writer, whose
+    value reads unrecorded, and the record is still written. A file the keep script has marked kept is left for the
+    kept record its parent's next shell call writes: each value reads `unrecorded (the part's pending triage file is
+    marked kept)`, the triage runs as for no file, and no error line is written. A brief with no member id that names
+    the plan request of a `planner-<id>.json` pending file is the planning skill's own dispatch: `member` and
+    `attempt` say so and name the request, and the file is removed. `session_effort` is the payload's `effort.level`. A writer, whose
     brief's `## Write set` names a path, gets `baseline`: the working folder's HEAD, which its worktree branches
     from. The planning skill's own dispatch is a writer where its brief names a write set too. Nothing is removed
     outside <ledger>/.pending/<session>/, and no path a pending file names is followed.
@@ -123,7 +125,13 @@ hand-back has no return; the count check reports it.
 
 PostToolUse on the parent's shell tool: each pending disposition file (pending.py, take_dispositions), written by the
 return check's disposition script, becomes a disposition line naming this shell call in `recorded_at_call`, and is
-removed. A file that does not validate writes an error line at stage `pending` and is removed.
+removed. A file that does not validate writes an error line at stage `pending` and is removed. At the same
+PostToolUse, each kept part's file (pending.py, take_kept), the part's own pending triage file that the planning
+skill's keep script marked as kept in that shell call, becomes a kept record naming this shell call in
+`recorded_at_call`, and is removed. The kept record is no call: it carries no call id, agent or return, and every
+value the file holds with its stamp. A kept file that does not validate writes an error line at stage `pending`,
+record `kept`, and is removed. A triage file with no kept mark is left for its dispatch. A member's own shell call
+writes neither.
 
 The brief's frontmatter gives `persona-name`, `act_kind`, `user_answer` and `task`, each at the key of
 the same name unless `config.json`'s `frontmatter` map names another; a map replaces a default key by
@@ -389,6 +397,7 @@ def _route(event, payload, folder, held):
     if event in ('PostToolUse', 'PostToolUseFailure') and tool in shell_tools(HARNESS):
         if event == 'PostToolUse':
             write_dispositions(payload, folder, held)
+            write_kept(payload, folder, held)
         return post_shell(event, payload, folder, held)
     route = outside_route(HARNESS, tool) if event in OUTSIDE_EVENTS else None
     if route == 'mcp' and not_a_call(folder, listed_name(HARNESS, tool)):
@@ -572,6 +581,26 @@ def write_dispositions(payload, folder, held):
                 fields = dict({'agent_id': None, 'member': None, 'attempt': None}, **data)
                 written = ledger.disposition(ledger=folder, session=held.session, recorded_at_call=held.call_id,
                                              **fields)
+                if not getattr(written, 'ok', False):
+                    continue  # the writer has written its error line; the file stays for the next shell call
+            pending.remove_paths(directory, [path])
+
+
+def write_kept(payload, folder, held):
+    """At the parent's shell PostToolUse: each kept part's pending triage file becomes a kept record, then is
+    removed. A file with no kept mark waits for its dispatch."""
+    if payload.get('agent_id'):
+        return
+    directory = pending_dir(folder, held.session)
+    if not directory.is_dir():
+        return
+    with pending_lock(folder, held.session):
+        for path, values, problem in pending.take_kept(directory, ledger.validate):
+            if problem:
+                held.error(folder, 'pending', "the kept part's pending file %s is malformed: %s" % (path.name, problem),
+                           record='kept')
+            else:
+                written = ledger.kept(ledger=folder, session=held.session, recorded_at_call=held.call_id, **values)
                 if not getattr(written, 'ok', False):
                     continue  # the writer has written its error line; the file stays for the next shell call
             pending.remove_paths(directory, [path])

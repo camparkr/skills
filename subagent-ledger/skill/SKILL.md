@@ -9,6 +9,13 @@ Hooks in the harness write a dispatch record when a call goes out and a return r
 script that writes them is the capture. You do not write either record, and you never edit the ledger. What you do
 before the call decides whether the records are correct.
 
+A part you keep and do yourself, instead of sending, gets a kept record. It is a record kind of its own and no call:
+it has no call ID and no return, and no count of calls includes it. The capture writes it at the PostToolUse of the
+shell call that records the keep, from the part's pending triage file, which the keep script marked kept, and then
+removes the file. Where that shell call fails, the capture writes nothing then. It writes the record at your next
+shell call that succeeds. If none comes before the close, the count check reports the file as a pending file with no
+record.
+
 In the commands below, `<skill>` is this skill's folder, the one holding this file.
 
 ## Before each call
@@ -107,6 +114,23 @@ python3 <skill>/scripts/calls.py --session <id> --count-check --harness claude-c
 
 If the counts differ (exit 4), report the difference to the user. Exit 3 here usually means a transcript path was
 wrong.
+
+The count check also reports these, each apart from the calls:
+
+- `kept`: the number of kept records, zero included. A kept record is never counted as a call.
+- A kept part's pending file the capture has not written as a record, listed in `absences` as a pending file with no
+  record.
+- The fault `a part answered keep was sent with no override of the answer`, for each dispatch whose record carries the
+  answer `keep` and no override of it. It passes over a part that custody sent: a dispatch whose record shows
+  `custody_binds` true and a `sender` not among its `custodians`.
+- The fault `a kept part was sent`, also printed as `kept_sent`, for each dispatch whose session, member and attempt
+  match a kept record's, whichever came first. A resumption is not counted again.
+
+Both faults read values the default setting leaves off a dispatch record. For the first, select `decision_records`
+and `overrides`, and `sender`, `custodians` and `custody_binds` for a part answered `keep`. For the second, select
+`member` and `attempt`. Name them in `config.json`'s `fields`, or set `"fields": "all"`. Where a dispatch in the
+window lacks them, the check prints an `unrecorded` note naming them in place of a count, and leaves the exit as the
+rest of the check gives it. Any fault with a count exits 4.
 
 ## At session close
 

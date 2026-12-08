@@ -185,7 +185,8 @@ each part's decisions', 'Write each brief' and 'Write the plan file'.
 
 Plan request: <plan request id>
 Session: <session id>
-Ledger folder: <ledger folder>
+Ledger folder: <ledger folder>. Give it plan.py as --ledger: it reads the unaided effort file there from your
+worktree.
 
 The delegation: <the delegation, with each piece under the name you gave planner.py>
 
@@ -196,7 +197,8 @@ Main checkout: <folder>. Give it brief.py as --repository for each writer's brie
 Plan history: <the folder that holds every plan folder>. Give it plan.py as --history.
 Files the members read: <each by its absolute path in the main checkout, not in its own worktree>
 
-Stop before any dispatch. Return the plan file, each part's pending file and brief, and each part you send back.
+Stop before any dispatch. Return the plan file, each part's pending file and brief, each part you send back, and each
+part answered `keep`, which you leave out of the plan's members and name among the parts you leave to the parent.
 
 ## Write set
 
@@ -207,6 +209,10 @@ Stop before any dispatch. Return the plan file, each part's pending file and bri
 map names for it: a key with a dot in it is a path, so write it as nested keys, as 'Front matter' shows. A key the
 capture cannot read leaves its value unrecorded on the record. With no `act_kind`, the ledger's own triage reads the
 kind, where its settings name one. Give the brief no member key.
+
+**The ledger folder** goes to `plan.py` as `--ledger`. The Triage Subagent writes the plan in its worktree, where the
+default ledger folder is the worktree's own, which holds no effort file, so without `--ledger` the script refuses the
+plan request.
 
 **The plan request id** stands alone in the brief, as the template's line gives it. The dispatch check lets the
 Triage Subagent's dispatch through on that id, and its dispatch record says it is the planner's and names the plan

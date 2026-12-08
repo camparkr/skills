@@ -1,0 +1,92 @@
+{
+  "description": "Whether the parent keeps a part and does it itself, or sends it to the model brought in. Asked last, after the effort decision, for a part that has a persona, a part on a registered unit included: whether the parent may keep it is read at the keep. One Noul on a single proposition: sending does the work better. Its line is 0.5, version 0, provisional, until calibration replaces it. At or above the line the answer is send; below it, keep.",
+  "id": "d8-keep",
+  "question": "Does sending this part to the model brought in do the work better than the parent doing it itself?",
+  "definition_version": 0,
+  "provisional": true,
+  "basis": "The line of 0.5 is a starting value with no measured basis, as the persona decision's adequacy line is. Calibration on a labelled set, which is not the set the keep-or-send key is read on, replaces it.",
+  "engine": {"name": "Jev", "model": "jev-1.13.0", "question_types": ["noul"]},
+  "decision_point_classification": "mixed",
+  "subject": "the part, with its kind, the stage and what is assigned to it",
+  "exact_facts": {
+    "asked_only_where": [
+      "the act decision read one kind, and that kind is not user-decision",
+      "the form decision, where asked, did not read both",
+      "a persona is chosen for the part, and the part is not a stage of a ratified pipeline: a stage is never asked",
+      "custody does not settle whether it is asked: a part on a registered unit is asked, and whether the parent may keep it, as one of its custodians, is read at the keep, never by this decision"
+    ],
+    "sent_way": {
+      "state": [
+        "the part's kind",
+        "the task's stage",
+        "the persona chosen for the part",
+        "the harness assigned",
+        "the model assigned",
+        "the effort assigned",
+        "the delegation's length in words",
+        "how many of the absolute paths it names outside its write set are files, and their total size in bytes",
+        "the number of paths in its write set, or none",
+        "the persona's figure file size in bytes, and its memory index size in bytes, which the model brought in must read before its first act"
+      ]
+    },
+    "kept_way": {
+      "state": [
+        "the parent's own harness, or unrecorded",
+        "the parent's own model, or unrecorded",
+        "what the part would add to the parent's context: the part's own length in words and the size in bytes of the inputs it names, which the parent would read itself"
+      ]
+    },
+    "never_facts": [
+      "the sender's persona or its group: the pending file records the sender, and no decision reads it",
+      "the persona's group, or any group a kind is paired with",
+      "the parent's harness and model as the sender's: they are the kept way's facts only"
+    ],
+    "withheld_for_control": ["the task's stage"]
+  },
+  "composition": {
+    "noul": {
+      "type": "noul",
+      "instructions": "This is one part of a piece of delegated work, given as `part`, with facts about the two ways it could be done given as state. Sent: the part goes to a model brought in, with the persona, harness, model and effort named, and that model must first read the persona's figure file and memory index. Kept: the parent, with its own harness and model, does the part itself, and the part adds to the parent's context. Does sending the part do the work better than keeping it? Weigh what the part asks against what each way costs and risks: the work a fresh model with its own focus does better, against the setup it must read first and what the parent already holds. A part short and nearly settled, that the parent can do from what it already holds, is better kept. A part long, separable or in need of a fresh and independent read is better sent. Do not answer yes only because sending is the usual way.",
+      "line": 0.5,
+      "line_version": 0
+    }
+  },
+  "line_rule": "The answer is send when the Noul's probability of yes is at or above the line, and keep when it is below.",
+  "outcomes": [
+    {
+      "when": "the part is a stage of a ratified pipeline",
+      "answer": "not asked (the pipeline <pipeline> fixes the figure)",
+      "route": "the stage is sent, unless the pipeline's figure is the parent's own persona and no independence condition the stage carries excludes the parent's own model or harness, when the parent may keep it with the keep script, keep.py",
+      "lane": "delivered",
+      "delegated_authority": "the ratified pipeline that fixes the stage's figure"
+    },
+    {
+      "when": "the Noul's probability of yes is at or above the line",
+      "answer": "send",
+      "route": "the parent sends the part unless it overrides",
+      "lane": "delivered",
+      "delegated_authority": "the parent, which an override withdraws"
+    },
+    {
+      "when": "the Noul's probability of yes is below the line",
+      "answer": "keep",
+      "route": "the parent keeps the part and does it itself, and records the keep, unless it overrides",
+      "lane": "delivered",
+      "delegated_authority": "the parent, which an override withdraws"
+    },
+    {
+      "when": "the request fails or times out",
+      "answer": "unrecorded (<reason>)",
+      "route": "the part is sent, as it would be without the decision, and the record says why",
+      "lane": "reasoned"
+    }
+  ],
+  "override": {
+    "records": ["this decision's answer and its probability", "the outcome chosen instead, send or keep", "the reason", "the time"]
+  },
+  "calibration": {
+    "measure": "agreement with labels naming, for each part, whether sending or keeping did the work better, on the held-out half",
+    "minimum_held_out": "10 parts that custody leaves open, with both answers labelled in both halves",
+    "revision": "each version tested on a fresh held-out half; the next written from calibration misses only"
+  }
+}

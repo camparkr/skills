@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Ask Jev the decisions for one part of a delegation, and write the part's pending triage file.
-The decisions are the act, form, persona, harness, model and effort, each set out below.
+The decisions are the act, form, persona, harness, model, effort and keep or send, each set out below.
 
     python3 decide.py --delegation <file> --roster <file> --ledger <folder> --session <id> --member <id>
                       (--effort-unaided <level> | --plan-request <id> --piece <name>)
@@ -11,6 +11,7 @@ The decisions are the act, form, persona, harness, model and effort, each set ou
                       [--task <id>] [--build-root <folder> ...] [--ratified-root <folder> ...]
                       [--task-key task_id] [--status-key status]
                       [--register <file>] [--register-rows-key rows] [--unit-key unit] [--custodian-key custodian]
+                      [--register-keys <file>] [--unit-root <folder>] [--repository <folder>]
                       [--work-call <call id>] [--forms <file>] [--forms-key builders]
                       [--reachable <file>] [--reachable-key harnesses] [--parent-harness <name>] [--parent-model <name>]
                       [--parent-persona <name>]
@@ -49,7 +50,12 @@ carries no kind, and its figure is neither chosen nor overridden. The figure mus
 script refuses. Its d3-figure record answers with the figure, its adequacy `not asked (the pipeline <pipeline> fixes
 the figure)`, as the forms map's builder's reads `not asked (the forms map named the builder)`; the pending file
 records the figure as `triage_persona` and `chosen_by` as `fixed by the pipeline <pipeline>`, and carries no `kind`.
-The harness, model and effort decisions are asked as for any part.
+The harness, model and effort decisions are asked as for any part. Custody is read for a stage as for any part (the
+custodian rule below), and its record carries what it read. Where the stage works on a unit the register records and
+the pipeline's figure is not a custodian of every unit it works on, or works on a unit in no git repository, the stage
+goes back to the parent as a finding: the record answers `none adequate (<finding>)`, naming the pipeline, its figure,
+the units and their custodians and saying the register must name the figure; no other figure is chosen, and no
+`triage_persona` is written.
 
 The independence condition. --exclude-harness and --exclude-model, each repeatable, name a harness or model the part
 must not run on, as a pipeline's review stage must not run on the model that did the work. Neither is offered, and
@@ -59,12 +65,29 @@ reads `unrecorded (<reason>)` and the parent passes one the list leaves, by over
 no harness or model the script can assign, it refuses before anything is asked.
 
 The custodian rule. Where --register names a register (a YAML or JSON file whose list at --register-rows-key holds
-rows, each with a unit at --unit-key and a custodian at --custodian-key), a part that names a unit the register lists
-reaches only that unit's custodians: every other persona is excluded with the rule as its reason. A unit is named
-where its text stands whole in the delegation's body, with no path character joining it on either side, so an
-absolute path ending in the unit, or the unit with a suffix, is not it. A part naming several units needs a persona
-recorded against each. A part naming none, or no register given, changes nothing. A register that cannot be read
-stops the script with exit 2.
+rows, each with a unit at --unit-key and a custodian at --custodian-key), a part that works on a unit the register
+lists reaches only that unit's custodians: every other persona is excluded with the rule as its reason, and is listed
+as left out. A part works on a unit where it would change it, so custody reaches only a writer, a part whose
+delegation carries a `## Write set`; a read-only part is never bound. A writer works on a unit where one of its
+write-set paths, read against --repository (by default the git working tree the current folder lies in), lies within
+the unit's reach or holds that reach or any part of it (a write set that names a folder holds each unit in it), or
+where its text names the unit, standing whole, with no path character joining it on either side.
+A unit is read against --unit-root (by default the current folder). Its reach: a `SKILL.md`, the folder that holds it;
+a folder, itself; a Python script, its own file and each module in its own folder it imports, directly or through
+another such module, read from its import lines; any other file, itself alone; a unit that is no path, nothing. Every
+unit and write-set path is compared by its canonical path, links resolved, and under each name the repository-names
+setting gives the folder it lies in: the object at `repositories` in the settings file --register-keys names, mapping
+each name the register uses for a repository to the local folders it stands for, read against --unit-root, so a unit
+that begins with a name is also read in each of its folders. The candidates are the personas recorded against every
+unit the part works on. Where none is eligible, the part goes back as a finding naming the units and their
+custodians. A unit whose every path lies in no git repository cannot be changed by a writer sent to it, so a writer
+working on it goes back as a finding. A build part whose form's builder (the forms map's) is not among its custodians
+goes back as a finding naming the builder, the units and their custodians, and saying the register must name the
+builder as a custodian for the part to go ahead; no other custodian is chosen in its place. The d3-figure record's
+`custody` holds what the rule read: the units, how each was reached, their custodians, whether the part is bound, the
+candidates, who was left out, the units in no repository and, where the builder's or a stage's figure rule sent the
+part back, that rule at `sends_back`; with no register given, no part is bound and it says no
+register was read. A register or settings file that cannot be read stops the script with exit 2.
 
 The review rule. A part read as `verdict-or-review` calls work to account. The persona that did that work is read
 from the work's own dispatch record: the record in the ledger folder whose call id --work-call names, at its
@@ -89,17 +112,18 @@ several, one Choice, each criterion `<name>: <description>`. Where the list name
 fails or answers off the list, the parent's own is passed and the record says why. An answer off the list is never
 assigned. A reachable list that cannot be read, or a harness or model with no name, stops the script with exit 2.
 
-The effort decision (decisions/d4-effort.json), asked last whatever the others read. The parent's unaided level is
-stamped from the clock before Jev is asked anything. For a delegation sent as one part, it is --effort-unaided,
-stamped as the script starts. For a part of a planned delegation, it is the level planner.py stamped for the piece the
-part comes from, read with that stamp from the unaided effort file of the plan request --plan-request names, the
-piece --piece names: <pending-ledger>/.pending/<session>/unaided-<plan request>.effort. Give one or the other: both,
-neither, a file not found or a piece it does not hold is refused before anything is asked. One Choice over the levels the assigned
-harness offers the assigned model (every level, low to max, where the list gives none), with the part and these exact
-facts as state: the kind (or `none`), the persona (or `none`), the stage as stage.py read it, the delegation's length
-in words, how many of the absolute paths it names outside its write set are files and their total size in bytes, the
-number of paths in its `## Write set` (or `none`), and the harness and model assigned. Where the request fails, or no
-level is offered, the level reads `unrecorded (<reason>)` and the output says to pass the unaided level.
+The effort decision (decisions/d4-effort.json), asked whatever the others read, before keep or send. The parent's
+unaided level is stamped from the clock before Jev is asked anything. For a delegation sent as one part, it is
+--effort-unaided, stamped as the script starts. For a part of a planned delegation, it is the level planner.py stamped
+for the piece the part comes from, read with that stamp from the unaided effort file of the plan request --plan-request
+names, the piece --piece names: <pending-ledger>/.pending/<session>/unaided-<plan request>.effort. Give one or the
+other: both, neither, a file not found or a piece it does not hold is refused before anything is asked. One Choice over
+the levels the assigned harness offers the assigned model (every level, low to max, where the list gives none), with the
+part and these exact facts as state: the kind (or `none`), the persona (or `none`), the stage as stage.py read it, the
+delegation's length in words, how many of the absolute paths it names outside its write set are files and their total
+size in bytes, the number of paths in its `## Write set` (or `none`), and the harness and model assigned. Where the
+request fails, or no level is offered, the level reads `unrecorded (<reason>)` and the output says to pass the unaided
+level.
 
 Each decision record's `decided_by` names the definition's engine and model and, beside them, the model Jev says served
 the decision's requests, or that no request was answered. Each Jev request is recorded as its own dispatch and return
@@ -118,6 +142,27 @@ not found, or the roster, register or reachable list unreadable); 3 a decision's
 and the pending file record the failure). An independence condition that leaves nothing to assign, a fixed figure
 not on the roster, or the unaided level given both ways, neither way or not found, is refused with exit 1. --help prints this text and exits 0; an argument it cannot read exits 1.
 
+The keep-or-send decision (decisions/d8-keep.json), asked last, after the effort, of each part the triage gives a
+persona: does sending the part to the model brought in do the work better than the parent doing it itself? One Noul,
+its probability of `send` against the definition's line: at or above it the answer is `send`, below it `keep`. Its
+facts, the record's exact evidence and the request's state with the part: for the sent way, the kind, the stage, the
+persona, harness, model and effort assigned, the delegation's words, the files it names outside its write set and
+their bytes, the write set's paths, the persona file's bytes and its memory index's bytes (the index found as brief.py
+finds it: the path config.json's memory_index in the ledger folder names, read against the persona file's folder, else
+`index.md` there; `unrecorded (<why>)` where none stands); for the kept way, the parent's own harness and model, each
+`unrecorded (<why>)` where not given, the part's words and its inputs' bytes being what it adds to the parent's context.
+It never reads the sender. Where the request fails, the answer reads `unrecorded (<reason>)` and the part is sent. It
+is not asked of a part read as none, split or the user's to decide, of a part with no persona, or of a part custody
+sends back: no keep-or-send record is written for it, and the output's `keep` says why. A stage is not asked: its
+record reads `not asked (the pipeline <pipeline> fixes the figure)`, and the stage is sent. For a part of a planned
+delegation answered `keep`, the output says to leave it out of the plan's members and name it among the parts left to
+the parent. keep.py records a keep; override.py an override of the answer.
+
+The pending file also records, each stamped: `custody_binds`, whether the part works on a unit the register records;
+`custodians`, the personas recorded against every such unit, where a register was read; `kept_or_sent` as `sent`,
+with `kept_or_sent_by` (the planning skill, or for a stage the pipeline), where the answer is `send` or the request
+failed, or for a stage; `plan_request`, where --plan-request is given; and `task`, where --task is given.
+
 The overrides of a decision, and a dispatch sent with no persona, are recorded by override.py.
 
 The key is JEV_API_KEY; --key-from-zsh fills it, when it is not set, from what zsh sets it to on starting. The
@@ -127,7 +172,6 @@ endpoint is SUBAGENT_TRIAGE_JEV_URL where set, for a stand-in, else Jev's own.
 import hashlib
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -141,9 +185,11 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-from common import (ABSOLUTE_PATH, BELOW_LINE, FIXED_CHOSEN, FIXED_BY, LEVELS, MAP_CHOSEN, SKILL, CannotRun,  # noqa: E402,E501
-                    add_register_arguments, dig, effort_file, fail, frontmatter, full_body, ledger_scripts,
-                    piece_effort, read_arguments, read_json, read_register, read_structured, stamped)
+from common import (ABSOLUTE_PATH, BELOW_LINE, BUILDER_RULE, CUSTODIAN_RULE, FIXED_CHOSEN, FIXED_BY,  # noqa: E402
+                    LEVELS, MAP_CHOSEN, PIPELINE_RULE, PLANNING_SKILL, SENT, SKILL, CannotRun,
+                    add_register_arguments, custody, dig, effort_file, fail, frontmatter, full_body, ledger_scripts,
+                    memory_index, piece_effort, read_arguments, read_json, read_register, read_repository_names,
+                    read_structured, split_write_set, stamped, unit_root, write_root)
 from common import parser as make_parser  # noqa: E402
 
 DECISIONS = SKILL / 'decisions'
@@ -168,10 +214,11 @@ NO_ISOLATION = 'unrecorded (a Jev request runs no tools)'
 NO_EFFORT = 'unrecorded (Jev takes no effort level)'
 NO_REQUEST = 'unrecorded (no request was sent)'
 UNCHECKED = 'unchecked: returned by Jev and not checked against anything else'
-CHOSEN_BY = 'the planning skill'
+CHOSEN_BY = PLANNING_SKILL
 SPLIT_LABEL = 'two-or-more'  # the act Choice's answer for a part that asks for two or more kinds
 MAKING_KIND = 'build'  # the kind whose parts the form decision asks of
 REVIEW_KIND = 'verdict-or-review'  # the kind whose candidates lose the group of the work's own persona
+USER_KIND = 'user-decision'  # the kind of a part the user settles: it is not yet a part to send or keep
 FORMS = ('code', 'model')  # the form answers the settings' forms map names a builder for
 NO_SENDER = 'unrecorded (no --parent-persona was given)'
 REVIEW_RULE = 'the persona shares its group (%s) with %s, who performed the work called to account'
@@ -191,21 +238,6 @@ class JevFailure(Exception):
 
 def body_of(text):
     return full_body(text)[:STATE_LIMIT]
-
-
-def split_write_set(body):
-    """(the body less its `## Write set` section, the section's paths or None where it has none or says `none`)."""
-    lines = body.splitlines()
-    for start, line in enumerate(lines):
-        if line.strip().lower() == '## write set':
-            break
-    else:
-        return body, None
-    end = next((i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith('#')), len(lines))
-    paths = [line.strip() for line in lines[start + 1:end]
-             if line.strip() and not line.strip().startswith(('```', '<!--'))]
-    rest = '\n'.join(lines[:start] + lines[end:])
-    return rest, (None if paths == ['none'] or not paths else paths)
 
 
 def named_inputs(body):
@@ -234,21 +266,69 @@ def git_commit(path):
 # The roster
 # ---------------------------------------------------------------------------
 
-CUSTODIAN_RULE = 'the part names a unit the register records against other personas only'
-
-
-def units_named(text, register):
-    """The register's units the text names, in register order. A unit is named where it stands whole: no path
-    character joins it on either side, so an absolute path ending in the unit, or the unit with a suffix, is not it."""
-    return [unit for unit in register or {}
-            if re.search(r'(?<![\w/.~-])' + re.escape(unit) + r'(?![\w/~-])(?!\.\w)', text)]
-
-
-def read_roster(args, text=''):
-    """(eligible, excluded, rows, units, groups): eligible as [{name, group, goal, file}] in roster order; excluded
-    as {name: rule}; the number of rows; the register's units `text` names; and every named row's group."""
+def read_custody(args, text):
+    """What the custodian rule reads for the part whose delegation body is `text`: common.custody() over the register
+    --register names, the part's write set, the unit root, the repository and the repository-names setting."""
     register = read_register(args)
-    units = units_named(text, register)
+    root = unit_root(args)
+    names = read_repository_names(args, root)
+    _, write_set = split_write_set(text)
+    return custody(register, write_set, text, root, write_root(args), names, args.register)
+
+
+def describe_units(held):
+    """Each unit the part works on, with its custodians."""
+    return '; '.join('%s, kept by %s' % (unit, ' and '.join(held['custodians'][unit])) for unit in held['units'])
+
+
+def custody_finding(held, builder, form, eligible, excluded):
+    """Why custody sends the part back to the parent, or None. A writer working on a unit in no git repository; a
+    build part whose form's builder is not a custodian of every unit it works on; a bound part with no eligible
+    custodian."""
+    if not held.get('bound'):
+        return None
+    found = []
+    if held['no_repository']:
+        found.append('the part works on %s, which lies in no git repository, so no writer can be sent to change it '
+                     '(%s)' % (', '.join(held['no_repository']), describe_units(held)))
+    if builder is not None and builder not in held['candidates']:
+        held['sends_back'] = BUILDER_RULE
+        found.append('the forms map names %s for %s, and %s is not a custodian of every unit the part works on (%s): '
+                     'the register must name %s as a custodian of those units for the part to go ahead'
+                     % (builder, form, builder, describe_units(held), builder))
+    if not found and not eligible:
+        found.append('no custodian of the units the part works on is eligible (%s)%s' % (describe_units(held), ''.join(
+            '; %s: %s' % (name, excluded[name]) for name in held['candidates'] if name in excluded)))
+    return '. '.join(found) or None
+
+
+def stage_finding(held, figure, pipeline):
+    """Why custody sends a stage back to the parent, or None: a stage that works on a unit in no git repository, or
+    whose pipeline's figure is not a custodian of every unit it works on. Custody chooses no figure in its place."""
+    if not held.get('bound'):
+        return None
+    found = []
+    if held['no_repository']:
+        found.append('the stage works on %s, which lies in no git repository, so no writer can be sent to change it '
+                     '(%s)' % (', '.join(held['no_repository']), describe_units(held)))
+    if figure not in held['candidates']:
+        held['sends_back'] = PIPELINE_RULE
+        found.append('the pipeline %s fixes %s for the stage, and %s is not a custodian of every unit the stage works '
+                     'on (%s): the register must name %s as a custodian of those units for the stage to go ahead'
+                     % (pipeline, figure, figure, describe_units(held), figure))
+    return '. '.join(found) or None
+
+
+def read_roster(args, text='', held=None):
+    """(eligible, excluded, rows, units, groups): eligible as [{name, group, goal, file}] in roster order; excluded
+    as {name: rule}; the number of rows; the register's units the part's text names, where the part is a writer; and
+    every named row's group. `held` is what the custodian rule read (read_custody()); where it binds the part, each
+    roster persona outside its candidates is excluded with the rule and added to its `left_out`."""
+    held = read_custody(args, text) if held is None else held
+    bound = bool(held.get('bound'))
+    units = [unit for unit in held.get('units') or [] if 'text' in held['reached_by'][unit]]
+    if bound:
+        held['left_out'] = []
     data = read_structured(args.roster)
     rows = data if isinstance(data, list) else dig(data, args.rows_key) if isinstance(data, dict) else None
     if rows is None:
@@ -264,6 +344,8 @@ def read_roster(args, text=''):
             continue
         group = dig(row, args.group_key)
         groups.setdefault(name, group if isinstance(group, str) and group else 'unrecorded (no group)')
+        if bound and name not in held['candidates']:
+            held['left_out'].append(name)
         if name in users:
             excluded[name] = 'the persona is the user'
             continue
@@ -281,7 +363,7 @@ def read_roster(args, text=''):
             excluded[name] = 'its ratified declaration names no goal'
             continue
         does = dig(meta, args.does_key)
-        missing = [unit for unit in units if name not in register[unit]]
+        missing = [unit for unit in held.get('units') or [] if name not in held['custodians'][unit]]
         if missing:
             excluded[name] = '%s (%s)' % (CUSTODIAN_RULE, ', '.join(missing))
             continue
@@ -770,12 +852,22 @@ def persona_decision(jev, definition, part, kind, eligible, excluded, rows, subj
     return section, record(definition, subject, quote, answer, basis, lane_from, decided_by, exact=exact)
 
 
-def fixed_decision(definition, figure, pipeline, eligible, subject, quote, decided_by, stage):
+def fixed_decision(definition, figure, pipeline, eligible, subject, quote, decided_by, stage, custody_read,
+                   finding=None):
     """The persona section and its d3-figure record for a stage of a ratified pipeline: no figure is chosen, and the
-    record names the figure `pipeline` fixes, as fixed by it."""
+    record names the figure `pipeline` fixes, as fixed by it, with what custody read. `finding` is why custody sends
+    the stage back to the parent instead: then no figure goes out."""
     held = dict((p['name'], p) for p in eligible).get(figure) or {}
     adequacy = FIXED_CHOSEN % pipeline
-    exact = {'fixed_figure': figure, 'fixed_by': pipeline, 'eligible_on_roster': bool(held), 'stage': stage}
+    exact = {'fixed_figure': figure, 'fixed_by': pipeline, 'eligible_on_roster': bool(held), 'stage': stage,
+             'custody': custody_read}
+    if finding is not None:
+        answer = 'none adequate (%s)' % finding
+        section = {'persona': None, 'fixed_by': pipeline, 'eligible': [], 'excluded': {}, 'choice': None,
+                   'adequacy': None, 'below_line': None, 'answer': answer, 'finding': finding}
+        basis = {'requests': 'none: custody sends the stage back to the parent', 'fixed_by': pipeline}
+        return section, record(definition, subject, quote, answer, basis, outcome(definition, 'no persona'),
+                               decided_by, exact=exact)
     section = {'persona': figure, 'fixed_by': pipeline, 'group': held.get('group'), 'goal': held.get('goal'),
                'does': held.get('does'), 'eligible': [], 'excluded': {}, 'choice': None, 'adequacy': adequacy,
                'below_line': False, 'answer': figure}
@@ -900,6 +992,87 @@ def effort_decision(jev, definition, part, body, kind, persona, unaided, subject
     return section, record(definition, subject, quote, answer, basis, lane_from, decided_by, exact=exact)
 
 
+KEEP_ASKED = ("the Noul's probability of yes is at or above", "the Noul's probability of yes is below",
+              'the request fails', 'the part is a stage of a ratified pipeline')
+KEEP_SEND, KEEP_KEEP = 'send', 'keep'
+NOT_ASKED = 'not asked (%s)'
+
+
+def keep_facts(args, body, kind, persona, stage, harness, model, effort, persona_file, parent_harness, parent_model):
+    """The keep-or-send decision's exact facts. The sent way: the part's kind, the stage, the persona, harness, model
+    and effort assigned, the part's size and its inputs', and the size of the persona's file and memory index, which
+    the model brought in reads first. The kept way: the parent's own harness and model; what the part adds to the
+    parent's context is its words and its inputs' bytes. Never the sender."""
+    named, resolving, size = named_inputs(body)
+    _, write_set = split_write_set(body)
+    facts = {'kind': kind, 'stage': stage, 'persona': persona, 'harness': harness, 'model': model, 'effort': effort,
+             'words': len(body.split()), 'input_files_resolving': len(resolving), 'input_bytes': size,
+             'write_set_paths': len(write_set) if write_set else NONE_LABEL}
+    if persona_file and Path(persona_file).is_file():
+        facts['persona_file_bytes'] = Path(persona_file).stat().st_size
+        index, found = memory_index(args.ledger, persona_file)
+        facts['persona_memory_index_bytes'] = index.stat().st_size if found else \
+            'unrecorded (no memory index stands at %s)' % index
+    else:
+        facts['persona_file_bytes'] = facts['persona_memory_index_bytes'] = \
+            'unrecorded (the roster names no file for %s that exists)' % persona
+    facts.update(parent_harness=parent_harness, parent_model=parent_model)
+    return facts
+
+
+def keep_decision(jev, definition, part, facts, subject, quote, decided_by, planned):
+    """The keep-or-send section and its decision record: one Noul, the probability that sending the part does the
+    work better than the parent doing it itself, against the definition's line. At or above it, `send`; below it,
+    `keep`. A failed request reads `unrecorded (<reason>)`, and the part is sent. `planned` says the part comes from
+    a plan request, so a kept part is left out of the plan's members."""
+    noul = definition['composition']['noul']
+    line, version = noul['line'], noul['line_version']
+    question = {'type': 'noul', 'instructions': noul['instructions'], 'criteria': {'true': definition['question']}}
+    section = {'asked': True, 'probability': None, 'line': line, 'line_version': version}
+    basis = {'line': line, 'line_version': version, 'definition_version': definition['definition_version'],
+             'provisional': definition['provisional']}
+    try:
+        probability = jev.ask('%s noul' % definition['id'], dict({'part': part}, **facts), KEEP_SEND,
+                              question)['noul']
+    except JevFailure as failure:
+        answer = 'unrecorded (%s)' % failure.reason
+        section.update(answer=answer, failure=failure.reason, outcome=SENT,
+                       next='send the part: the keep-or-send request failed, so the part is sent as it would be '
+                            'without the decision')
+        return section, record(definition, subject, quote, answer, dict(basis, noul=None),
+                               outcome(definition, KEEP_ASKED[2]), decided_by, exact=facts)
+    send = probability >= line
+    answer = KEEP_SEND if send else KEEP_KEEP
+    if send:
+        step = 'send the part, unless you override the answer with override.py'
+    elif planned:
+        step = "leave the part out of the plan's members, and name it among the parts left to the parent; to send " \
+               "it, override the answer with override.py first"
+    else:
+        step = 'do the part yourself, recording the keep with keep.py before you start; to send it, override the ' \
+               'answer with override.py first'
+    section.update(answer=answer, probability=probability, outcome=SENT if send else None, next=step)
+    return section, record(definition, subject, quote, answer, dict(basis, noul=probability),
+                           outcome(definition, KEEP_ASKED[0] if send else KEEP_ASKED[1]), decided_by, exact=facts)
+
+
+def keep_not_asked(definition, why, subject, quote, decided_by, pipeline=None):
+    """The keep-or-send section for a part it is not asked of, and its record where one is kept: a stage's, which
+    reads that the pipeline fixes the figure. Any other part it is not asked of goes back to the parent, and no
+    keep-or-send record is written for it."""
+    if pipeline is not None:
+        answer = FIXED_CHOSEN % pipeline
+        section = {'asked': False, 'answer': answer, 'outcome': SENT,
+                   'next': 'send the stage to the figure the pipeline fixes; where that figure is your own persona '
+                           'and no independence condition excludes your harness or model, you may keep it with '
+                           'keep.py'}
+        basis = {'requests': 'none: the pipeline %s fixes the figure' % pipeline, 'fixed_by': pipeline}
+        return section, record(definition, subject, quote, answer, basis, outcome(definition, KEEP_ASKED[3]),
+                               decided_by)
+    return {'asked': False, 'answer': NOT_ASKED % why, 'outcome': None,
+            'next': 'nothing to keep or send: the part goes back to you'}, None
+
+
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
@@ -1002,7 +1175,11 @@ def main(argv=None):
         d5 = read_json(DECISIONS / 'd5-form.json')
         d6 = read_json(DECISIONS / 'd6-harness.json')
         d7 = read_json(DECISIONS / 'd7-model.json')
-        eligible, excluded, rows, units, groups = read_roster(args, body)
+        d8 = read_json(DECISIONS / 'd8-keep.json')
+        for when in KEEP_ASKED:
+            outcome(d8, when)
+        held = read_custody(args, body)
+        eligible, excluded, rows, units, groups = read_roster(args, body, held)
         harnesses = read_reachable(args)
     except CannotRun as exc:
         return fail(2, str(exc))
@@ -1065,17 +1242,20 @@ def main(argv=None):
 
     failures = []
     persona = None
+    custody_back = False  # whether custody sends the part back to the parent as a finding
     if fixed:
         # A stage of a ratified pipeline: no act, form or persona decision; the figure is the pipeline's.
         act = None
         mark = len(jev.served)
+        sent_back = stage_finding(held, fixed, pipeline)
         persona, persona_record = fixed_decision(d3, fixed, pipeline, eligible, subject, quote, engine(d3),
-                                                 reading['stage'])
+                                                 reading['stage'], held, sent_back)
         kept(d3, mark, persona_record)
-        pending['triage_persona'] = stamped(fixed)
-        pending['persona_facts'] = stamped({'persona': fixed, 'goal': persona['goal'], 'does': persona['does'],
-                                            'fixed_by': pipeline, 'stage': reading['stage']})
-        pending['chosen_by'] = stamped(FIXED_BY % pipeline)
+        if not sent_back:
+            pending['triage_persona'] = stamped(fixed)
+            pending['persona_facts'] = stamped({'persona': fixed, 'goal': persona['goal'], 'does': persona['does'],
+                                                'fixed_by': pipeline, 'stage': reading['stage']})
+            pending['chosen_by'] = stamped(FIXED_BY % pipeline)
     else:
         mark = len(jev.served)
         act, act_record = act_decision(jev, d1, kinds, part, subject, quote, decided_by)
@@ -1102,6 +1282,11 @@ def main(argv=None):
             extra['form'] = form['form']
             if finding is None:
                 builder, finding = form_builder(args, form['form'])
+        extra['custody'] = held
+        found = custody_finding(held, builder, form and form['form'], candidates, ruled_out)
+        custody_back = bool(found)
+        if found:
+            finding = found if finding is None else '%s. %s' % (finding, found)
         mark = len(jev.served)
         persona, persona_record = persona_decision(jev, d3, part, kind, candidates, ruled_out, rows, read_as, quote,
                                                    engine(d3), reading['stage'], units, extra=extra,
@@ -1149,6 +1334,50 @@ def main(argv=None):
     kept(d4, mark, effort_record)
     if effort.get('failure'):
         failures.append('effort decision: %s' % effort['failure'])
+
+    # Keep or send, asked last, after the effort, of each part the triage gives a persona. A stage is not asked: the
+    # pipeline fixes its figure. Nor is a part read as none, split or the user's, or one with no persona.
+    keep_definition = engine(d8)
+    if fixed:
+        why = None if chosen else 'custody sends the stage back to the parent as a finding'
+    elif act is None or act['kind'] is None:
+        why = 'the act decision read no single kind: %s' % (act and act['answer'])
+    elif split:
+        why = 'the part is to be split'
+    elif kind == USER_KIND:
+        why = "the part is the user's to decide"
+    elif not chosen:
+        why = 'custody sends the part back to the parent as a finding' if custody_back else \
+            'no persona was chosen for the part, so it goes back to the parent'
+    else:
+        why = None
+    if fixed and chosen:
+        keep, keep_record = keep_not_asked(d8, None, subject, quote, keep_definition, pipeline=pipeline)
+    elif why:
+        keep, keep_record = keep_not_asked(d8, why, subject, quote, keep_definition)
+    else:
+        persona_file = next((p['file'] for p in eligible if p['name'] == chosen), None)
+        facts = keep_facts(args, body, kind, chosen, reading['stage'], harness['pass'], model['pass'],
+                           effort['pass'], persona_file, parent_harness, parent_model)
+        mark = len(jev.served)
+        keep, keep_record = keep_decision(jev, d8, part, facts, subject, quote, keep_definition, bool(piece))
+        if keep.get('failure'):
+            failures.append('keep-or-send decision: %s' % keep['failure'])
+    if keep_record is not None:
+        if keep['asked']:
+            kept(d8, mark, keep_record)
+        else:
+            records.append(keep_record)
+    if keep['outcome'] == SENT:
+        pending['kept_or_sent'] = stamped(SENT)
+        pending['kept_or_sent_by'] = stamped(FIXED_BY % pipeline if fixed else CHOSEN_BY)
+    if args.register:
+        pending['custodians'] = stamped(list(held.get('candidates') or []))
+    pending['custody_binds'] = stamped(bool(held.get('bound')))
+    if piece:
+        pending['plan_request'] = stamped(piece['plan_request'])
+    if (args.task or '').strip():
+        pending['task'] = stamped(args.task.strip())
     pending['harness_assigned'] = stamped(harness['pass'])
     pending['sender'] = stamped(sender_of(args.parent_persona))
     pending['decision_records'] = stamped(records)
@@ -1174,7 +1403,7 @@ def main(argv=None):
     shown = {'delegation': str(delegation.resolve()), 'session': args.session, 'member': args.member,
              'attempt': args.attempt, 'sender': pending['sender']['value'], 'effort_unaided': pending['effort_unaided'],
              'stage': reading, 'act': act, 'form': form, 'persona': persona, 'harness': harness, 'model': model,
-             'effort': effort, 'decision_records': records, 'jev_calls': jev.calls,
+             'effort': effort, 'keep': keep, 'decision_records': records, 'jev_calls': jev.calls,
              'pending_file': str(path) if path else None}
     if piece:
         shown['effort_unaided_from'] = piece

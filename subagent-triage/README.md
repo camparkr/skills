@@ -120,7 +120,7 @@ the close's counts. A decision that fails is recorded as failed, and the parent 
 ## Decisions for each part
 
 <p align="center">
-  <img src="images/decisions.svg" width="880" alt="How each part is decided. The decisions, in order, each answer recorded with its probability. Act: none goes back to the parent as a finding; two or more kinds, split the part and triage each. Form, for build parts: code or model, the map names its builder; both, split one part per form. Persona: eligible personas ranked and the first judged adequate; none eligible goes back to the parent; below the line it is still sent, and marked so. Harness, then model, from the reachable list within any independence rule; one listed is assigned without asking. Effort, asked last over the levels that model is offered, giving the pending file the dispatch carries. A pipeline stage has its persona fixed by the pipeline and skips act, form and persona.">
+  <img src="images/decisions.svg" width="880" alt="How each part is decided. The decisions, in order, each answer recorded with its probability. Act: none goes back to the parent as a finding; two or more kinds, split the part and triage each. Form, for build parts: code or model, the map names its builder; both, split one part per form. Persona: eligible personas ranked and the first judged adequate; none eligible goes back to the parent; below the line it is still sent, and marked so. Harness, then model, from the reachable list within any independence rule; one listed is assigned without asking. Effort, over the levels that model is offered. Keep or send, asked last, after the effort: a stage is not asked. The pending file the dispatch carries holds every answer. A pipeline stage has its persona fixed by the pipeline and skips act, form and persona.">
 </p>
 
 A part sent back gets no persona and no pending file, so it is never sent as it stands.
@@ -153,9 +153,18 @@ With it, a review stage can be kept off the model that did the work it reviews.
 
 ### Effort
 
-Asked last, over the effort levels the assigned harness offers the assigned model. The answer is set beside the
-parent's unaided effort, stamped earlier, so they can be compared at the close. The member's pending file then
-carries every answer onto its dispatch record.
+Asked after the harness and model, over the effort levels the assigned harness offers the assigned model. The answer
+is set beside the parent's unaided effort, stamped earlier, so they can be compared at the close. The member's pending
+file then carries every answer onto its dispatch record.
+
+### Keep or send
+
+Asked last, after the effort: does sending the part to the model brought in do the work better than the parent doing it
+itself? A stage is not asked. A part custody binds, one that works on a unit the register records, is asked like any
+other, but the answer alone does not settle it. The parent may keep it, or override the answer, only where its own
+persona is among the part's custodians. Otherwise the keep and any override are refused, and the part goes to a
+custodian. Whether the parent is a custodian is read when it keeps or overrides, never by the decision. A planned part
+the parent keeps clears its entry in the plan: the close counts it as kept, not as planned but not dispatched.
 
 ### Pipeline stages
 
@@ -251,9 +260,15 @@ This skill's triage is not the ledger's own `triage_command`, which reads a brie
 - **The lines are provisional.** The act decision reads one kind, none or two or more with a provisional Choice until
   its lines are set. The adequacy and form lines are 0.5, a starting value the skill's specification set, with no
   measured basis. The harness, model and effort decisions are uncalibrated.
+- **The keep-or-send line is provisional.** The keep-or-send decision's line is 0.5, definition version 0, a starting
+  value with no measured basis. It stays there until a labelled set of parts, each run kept and sent, exists to
+  calibrate it on. The answer key that scores it against always sending has a scorer, `skill/scripts/keep_key.py`, but
+  no labelled set to read, so the key has not been read.
 - **The citation rule is a starting value.** A hop counts as cited on a path, a call id or 20 consecutive words
   quoted. The number of words is a starting value the skill's specification set, and no one has measured it. A parent
-  that acts on a hop's output in its own words is marked not cited.
+  that acts on a hop's output in its own words is marked not cited. The Triage Subagent's own hop is cited by a
+  dispatch that names his plan request, or an output that names his plan or a brief, and the next delegation of the
+  same pattern runs without him where it was not.
 - **Eligibility trusts its sources.** A persona's standing comes from its file's ratified declaration, and the skill
   checks only that the mark is there. A register of capabilities narrows the set only where the parent names one.
 - **The dispatch check is evidence, not a lock.** It finds a pending triage file for the member and attempt. A parent

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "subagent-ledger/pending/1",
   "title": "The ledger's pending triage file",
-  "description": "A pending triage file, <ledger>/.pending/<session>/triage-<member>-<attempt>.json, holds the values a planning skill decided for one member's dispatch before the dispatch is issued. Its file name carries the member id and the attempt the brief's frontmatter names. Each value is stamped from the clock as it is written: an object holding the value and the time. The capture copies every value onto that dispatch record with its stamp, then removes the file; where the file carries `kind`, the capture runs no triage of its own and records that kind as the triage's reading. A file that does not validate against this schema gives an error line, and the dispatch record is still written. The capture reads a file only by the name the brief's member and attempt make, inside the session's pending folder, and never follows a path a file names. pending.py reads this schema; no other file defines the pending triage file. The planning skill's own dispatch has a pending file of its own, <ledger>/.pending/<session>/planner-<plan-request-id>.json, whose name is its whole content as far as the capture is concerned: the capture reads no value from it. Where the brief of a dispatch carrying no member id names that plan-request id, standing alone, the capture records the dispatch as the planner's own, naming the plan request in member and attempt, and removes the file once the record is written. A kept check result, <ledger>/.pending/<session>/check-<agent>-<n>.json, is a check's result at one stop or hand-back of that agent, numbered in the order the checks ran (`checkResult`). It names its event and may carry any other key the check writes; the capture copies it onto the call's one return as it finds it, less its own `seen` and `missing` marks, and removes it.",
+  "description": "A pending triage file, <ledger>/.pending/<session>/triage-<member>-<attempt>.json, holds the values a planning skill decided for one member's dispatch before the dispatch is issued. Its file name carries the member id and the attempt the brief's frontmatter names. Each value is stamped from the clock as it is written: an object holding the value and the time. The capture copies every value onto that dispatch record with its stamp, then removes the file; where the file carries `kind`, the capture runs no triage of its own and records that kind as the triage's reading. A file that does not validate against this schema gives an error line, and the dispatch record is still written. The capture reads a file only by the name the brief's member and attempt make, inside the session's pending folder, and never follows a path a file names. pending.py reads this schema; no other file defines the pending triage file. The planning skill's own dispatch has a pending file of its own, <ledger>/.pending/<session>/planner-<plan-request-id>.json, whose name is its whole content as far as the capture is concerned: the capture reads no value from it. Where the brief of a dispatch carrying no member id names that plan-request id, standing alone, the capture records the dispatch as the planner's own, naming the plan request in member and attempt, and removes the file once the record is written. A kept check result, <ledger>/.pending/<session>/check-<agent>-<n>.json, is a check's result at one stop or hand-back of that agent, numbered in the order the checks ran (`checkResult`). It names its event and may carry any other key the check writes; the capture copies it onto the call's one return as it finds it, less its own `seen` and `missing` marks, and removes it. A part the parent keeps, doing it itself rather than sending it, keeps its own pending triage file: the planning skill's keep script stamps its outcome `kept` there, with any override and its reason, and marks the file as kept (`kept`). At the PostToolUse of that shell call the capture writes the file as a kept record, which is no call, and removes it; a file not marked kept waits for its dispatch.",
   "$ref": "#/$defs/triage",
   "$defs": {
     "time": {
@@ -91,6 +91,76 @@
       },
       "additionalProperties": false
     },
+    "stampedNames": {
+      "type": "object",
+      "required": [
+        "value",
+        "stamped_at"
+      ],
+      "properties": {
+        "value": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "stamped_at": {
+          "$ref": "#/$defs/time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "stampedBoolean": {
+      "type": "object",
+      "required": [
+        "value",
+        "stamped_at"
+      ],
+      "properties": {
+        "value": {
+          "type": "boolean"
+        },
+        "stamped_at": {
+          "$ref": "#/$defs/time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "stampedOutcome": {
+      "type": "object",
+      "required": [
+        "value",
+        "stamped_at"
+      ],
+      "properties": {
+        "value": {
+          "enum": [
+            "kept",
+            "sent"
+          ]
+        },
+        "stamped_at": {
+          "$ref": "#/$defs/time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "stampedMark": {
+      "type": "object",
+      "required": [
+        "value",
+        "stamped_at"
+      ],
+      "properties": {
+        "value": {
+          "const": true
+        },
+        "stamped_at": {
+          "$ref": "#/$defs/time"
+        }
+      },
+      "additionalProperties": false
+    },
     "triage": {
       "type": "object",
       "properties": {
@@ -137,6 +207,34 @@
         "sender": {
           "$ref": "#/$defs/stampedText",
           "description": "Who sent the part: the dispatching session's own persona, or unrecorded (<reason>). Recorded as who sent the work; no decision reads it."
+        },
+        "custodians": {
+          "$ref": "#/$defs/stampedNames",
+          "description": "The personas a custodian register records against every capability the part would change, in the register's order, or none where it changes none. Recorded where the planning skill read a register."
+        },
+        "custody_binds": {
+          "$ref": "#/$defs/stampedBoolean",
+          "description": "Whether custody binds the part: true where the part would change a capability the register records, so it goes only to a custodian and is never kept."
+        },
+        "kept_or_sent": {
+          "$ref": "#/$defs/stampedOutcome",
+          "description": "The part's outcome: `kept`, the parent does it itself, or `sent`."
+        },
+        "kept_or_sent_by": {
+          "$ref": "#/$defs/stampedText",
+          "description": "Who chose the outcome: the planning skill's answer, the dispatching agent's override of it, custody or the pipeline that fixes the part's persona."
+        },
+        "plan_request": {
+          "$ref": "#/$defs/stampedText",
+          "description": "The plan request the part was asked under, where it came from one."
+        },
+        "task": {
+          "$ref": "#/$defs/stampedText",
+          "description": "The task the part belongs to, as its brief would name it. A dispatch record takes its task from the brief, so the capture copies this one onto a kept record only."
+        },
+        "kept": {
+          "$ref": "#/$defs/stampedMark",
+          "description": "The keep script's mark: the parent kept the part, at the time stamped. Only a file carrying it becomes a kept record; it is never copied onto a dispatch record."
         }
       },
       "additionalProperties": false

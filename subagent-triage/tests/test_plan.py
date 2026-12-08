@@ -313,7 +313,7 @@ class PlanTests(unittest.TestCase):
 
     def test_the_planner_s_pending_file_is_found_by_the_capture_and_removed(self):
         code, out = self.run_plan('--ledger', self.ledger, '--session', SESSION, '--effort', 'p1=high',
-                                  script=PLANNER)
+                                  '--kind', 'p1=build', '--history', self.tmp / 'plans', script=PLANNER)
         self.assertEqual(code, 0, out)
         request = out['plan_request']
         pending = Path(out['pending_file'])
@@ -342,7 +342,8 @@ class PlanTests(unittest.TestCase):
 
     def test_the_planner_stamps_each_piece_s_unaided_effort_in_a_file_no_capture_pattern_matches(self):
         code, out = self.run_plan('--ledger', self.ledger, '--session', SESSION, '--effort', 'p1=high',
-                                  '--effort', 'p2=low', script=PLANNER)
+                                  '--effort', 'p2=low', '--kind', 'p1=build', '--kind', 'p2=inquiry',
+                                  '--history', self.tmp / 'plans', script=PLANNER)
         self.assertEqual(code, 0, out)
         request = out['plan_request']
         efforts = Path(out['effort_file'])
@@ -363,7 +364,8 @@ class PlanTests(unittest.TestCase):
         for given in ([], ['--effort', 'p1'], ['--effort', 'p1=huge'], ['--effort', 'p1=low', '--effort', 'p1=high'],
                       ['--effort', 'p 1=low']):
             with self.subTest(given=given):
-                code, out = self.run_plan('--ledger', self.ledger, '--session', SESSION, *given, script=PLANNER)
+                code, out = self.run_plan('--ledger', self.ledger, '--session', SESSION, '--history',
+                                          self.tmp / 'plans', *given, script=PLANNER)
                 self.assertEqual(code, 1, out)
                 self.assertIn('error', out)
                 self.assertEqual(list((self.ledger / '.pending').rglob('*')) if (self.ledger / '.pending').exists()
@@ -371,9 +373,10 @@ class PlanTests(unittest.TestCase):
 
     def test_the_plan_takes_the_planner_s_request_id(self):
         code, out = self.run_plan('--ledger', self.ledger, '--session', SESSION, '--effort', 'p1=medium',
-                                  script=PLANNER)
+                                  '--kind', 'p1=build', '--history', self.tmp / 'plans', script=PLANNER)
         self.assertEqual(code, 0, out)
-        code, result, path = self.write(self.team(), extra=['--plan-request', out['plan_request']])
+        code, result, path = self.write(self.team(), extra=['--plan-request', out['plan_request'],
+                                                            '--ledger', self.ledger])
         self.assertEqual(code, 0, result)
         self.assertEqual(json.loads(path.read_text(encoding='utf-8'))['plan_request'], out['plan_request'])
 

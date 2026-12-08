@@ -629,7 +629,7 @@ class ResumptionJoin(Capture):
 
 
 # ---------------------------------------------------------------------------
-# H-14 item 4: the new fields are selectable like the rest
+# The new fields are selectable like the rest
 # ---------------------------------------------------------------------------
 
 NEW_FIELDS = ('member', 'attempt', 'session_effort', 'continues_call_id', 'baseline') + PENDING_VALUES

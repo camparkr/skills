@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 664" width="880" height="664" role="img" aria-labelledby="t d">
-<title id="t">How each part is decided</title><desc id="d">How each part is decided: the decisions, in order, each answer recorded with its probability. A part: from the Triage Subagent, or sent by the parent alone. Act: Which kind of act does it ask for?; none: back to the parent as a finding; two or more: split it, triage each part. Form: Build parts only: code or a model decides?; code or model: the map names its builder; both: split it, one part per form. Persona: Eligible personas ranked; the first judged adequate?; none eligible: back to the parent; below the line: still sent, and marked so. Harness, then model: From the reachable list, within any independence rule; one listed: assigned without asking. Effort: Asked last, over the levels that model is offered; the pending file the dispatch carries. A pipeline stage has its persona fixed by the pipeline and skips the act, form and persona decisions.</desc>
+<title id="t">How each part is decided</title><desc id="d">How each part is decided: the decisions, in order, each answer recorded with its probability. A part: from the Triage Subagent, or sent by the parent alone. Act: Which kind of act does it ask for?; none: back to the parent as a finding; two or more: split it, triage each part. Form: Build parts only: code or a model decides?; code or model: the map names its builder; both: split it, one part per form. Persona: Eligible personas ranked; the first judged adequate?; none eligible: back to the parent; below the line: still sent, and marked so. Harness, then model: From the reachable list, within any independence rule; one listed: assigned without asking. Effort: Over the levels that model is offered. Keep or send: asked last, after the effort; a stage is not asked. The pending file the dispatch carries holds every answer. A pipeline stage has its persona fixed by the pipeline and skips the act, form and persona decisions.</desc>
 <style>
 .bg{fill:#ffffff;stroke:#e5e5e5}.card{fill:#f5f5f5}.fg{fill:#0a0a0a}.mu{fill:#6b6b6b}.ln{stroke:#d4d4d4}
 .acc{fill:#ff4d12}.accs{stroke:#ff4d12}.acct{fill:#ff4d12}.ring{fill:#ffffff;stroke:#d4d4d4}.on{fill:#ffffff}
@@ -54,7 +54,7 @@
 <text class="f fg" x="586" y="487.5" font-size="12.5">one listed: assigned without asking</text>
 <rect class="card" x="170" y="538" width="360" height="62" rx="12"/>
 <text class="f acct" x="188" y="564" font-size="15" font-weight="650">Effort</text>
-<text class="f mu" x="188" y="585" font-size="12.5">Asked last, over the levels that model is offered</text>
+<text class="f mu" x="188" y="585" font-size="12.5">Over that model's levels; keep or send asked last</text>
 <line class="accs" x1="533" y1="569.0" x2="571" y2="569.0" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ar)"/>
 <rect class="ring" x="574" y="555.0" width="286" height="28" rx="8" stroke-width="1.2"/><rect x="574" y="555.0" width="286" height="28" rx="8" fill="none" class="ln" stroke-width="1.2"/>
 <text class="f fg" x="586" y="573.5" font-size="12.5">the pending file the dispatch carries</text>

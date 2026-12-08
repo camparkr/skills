@@ -13,12 +13,17 @@ generated: { by: process:okf-projectdocs }
 
 * [test_brief.py](test_brief.py) - Tests for brief.py: a member's brief, written with its front matter, the opening instruction, the task, the write
 * [test_close.py](test_close.py) - Tests for close.py, which runs mark_hops.py and team_report.py: closing a plan. It marks each hop cited or not
+* [test_close_keep.py](test_close_keep.py) - Tests for what the close reports of a part answered keep and sent with no override.
+* [test_custody.py](test_custody.py) - Tests for custody by write set: which register units a part works on, and so which personas it may go to.
 * [test_decide.py](test_decide.py) - Tests for decide.py: the act, form, persona, harness, model and effort decisions for one part, asked of a stand-in
 * [test_dispatch_check.py](test_dispatch_check.py) - Tests for dispatch_check.py: the check the ledger's wrapper runs at the parent's PreToolUse on Agent and Task. It
 * [test_exits.py](test_exits.py) - Every script with a command line exits alike on --help and on an argument it cannot read (dry runs 18 and 20):
+* [test_keep.py](test_keep.py) - Tests for keep or send: the decision decide.py asks last, after the effort, for each part the triage gives a
+* [test_keep_key.py](test_keep_key.py) - Tests for keep_key.py: the keep-or-send decision's answer key, read on a labelled set of parts, each run once kept
 * [test_paths.py](test_paths.py) - Where the triage skill's scripts find the ledger and return skills with no variable naming them, and the
 * [test_plan.py](test_plan.py) - Tests for plan.py, redispatch.py and planner.py: the plan file, written before the first dispatch; a re-dispatch
 * [test_planner_flow.py](test_planner_flow.py) - The run's flow from the planner to its dispatched members, end to end, with the plan folder inside the repository.
+* [test_planner_hop.py](test_planner_hop.py) - Tests for the planner's own plan as a hop, and for what the close reports of kept parts.
 * [test_stage.py](test_stage.py) - Tests for stage.py: the task's stage, read exactly from named files only.
 * [test_witness.py](test_witness.py) - Tests for witness.py: before a team's first dispatch, the session-start witness line is found in this session's
 * [test_worktree_check.py](test_worktree_check.py) - Tests for worktree_check.py: before a writer's dispatch, each write-set file's state in the main checkout is

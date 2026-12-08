@@ -217,13 +217,13 @@ class PrintedCommand(unittest.TestCase):
         self.assertFalse((folder / '.subagent-ledger').exists(), 'nothing is written beside the parent')
         self.assertIsNone(w.denied(self.write()), 'the stop is lifted')
 
-    def test_h11_6_the_refusals_command_run_as_printed_from_outside_any_repository_lifts_the_stop(self):
+    def test_the_refusals_command_run_as_printed_from_outside_any_repository_lifts_the_stop(self):
         self.lifts(self.refusal_command())
 
-    def test_h11_6_the_contexts_command_run_as_printed_from_outside_any_repository_lifts_the_stop(self):
+    def test_the_contexts_command_run_as_printed_from_outside_any_repository_lifts_the_stop(self):
         self.lifts(self.context_command())
 
-    def test_h11_6_likeness_the_same_command_without_its_ledger_leaves_the_stop_standing(self):
+    def test_likeness_the_same_command_without_its_ledger_leaves_the_stop_standing(self):
         w = self.w
         filled = world.fill(self.refusal_command())
         bare = filled.replace(' --ledger "%s"' % w.ledger, '')

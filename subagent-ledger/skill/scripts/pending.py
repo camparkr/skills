@@ -8,7 +8,8 @@ returns each value with its stamp, for the dispatch record, and the kind where t
 runs no triage of its own. A value the file does not carry is given as `unrecorded (<why>)`, saying the file was copied
 and lacked it. A file that does not validate gives each value as `unrecorded (<why>)` and a problem the
 capture writes as an error line; the dispatch record is still written. Once the record is written the capture calls
-remove(), and no pending file outlives its record.
+remove(), and no pending file outlives its record. A file the keep script has marked kept is not the dispatch's: it is
+left in place for the kept record, and the dispatch gives each value as MARKED_KEPT.
 
 Nothing here follows a path a pending file names, and nothing is removed outside the session's pending folder:
 the file name is made from the member and attempt through ledger.pending_name(), which keeps no separator, and
@@ -30,6 +31,12 @@ Pending disposition files: the return check's disposition script writes <ledger>
 id>.json (pending.schema.json, `disposition`). At the PostToolUse of the parent's shell call the capture takes each
 (take_dispositions), writes it as a disposition line and removes it.
 
+A kept part's file: a part the parent keeps and does itself, rather than send, keeps its own pending triage file, which
+the planning skill's keep script stamps with the outcome `kept` and marks as kept (`kept`). At the PostToolUse of the
+parent's shell call the capture takes each such file (take_kept), writes it as a kept record carrying every value the
+file holds (KEPT), and removes it. A triage file with no kept mark is left for its dispatch. kept_files() names the kept
+files still waiting, for the count check.
+
 continued_call() joins a resumption to the dispatch it continues, by agent id: through the join file a background
 call's PostToolUse writes, or, once that is gone, through the return record that names the agent. It returns the
 call id, member and attempt of that dispatch.
@@ -48,27 +55,32 @@ TRIAGE_PREFIX = 'triage-'
 PLANNER_PREFIX = 'planner-'
 # The values copied onto the dispatch record, in the schema's order. `kind` is not copied: it becomes triage_kind.
 COPIED = ('effort_unaided', 'decision_records', 'triage_persona', 'persona_facts', 'chosen_by', 'overrides',
-          'below_line', 'triage_failure', 'harness_assigned', 'sender')
+          'below_line', 'triage_failure', 'harness_assigned', 'sender', 'custodians', 'custody_binds', 'kept_or_sent',
+          'kept_or_sent_by', 'plan_request')
 KIND = 'kind'
 UNREADABLE = 'unrecorded (the pending triage file %s could not be read: %s)'
 OVERRIDES = 'overrides'
 NO_OVERRIDE = 'unrecorded (the pending triage file records no override)'
 # A field the copied file does not carry: the file was there and was copied, so its reason says the file lacked it.
 NOT_CARRIED = 'unrecorded (the pending triage file was copied and carries no %s)'
+# A dispatch issued for a part whose file is already marked kept: the file is left for the kept record.
+MARKED_KEPT = "unrecorded (the part's pending triage file is marked kept)"
 REASON_LIMIT = 200
 _SCHEMA = {}
 
 
 class Taken(object):
     """What a pending triage file gave a dispatch: `values` for the record, the `kind` or None, the file's `name`,
-    the `problem` an error line names or None, and `path`, the file to remove once the record is written."""
+    the `problem` an error line names or None, and `path`, the file to remove once the record is written, unless
+    `kept` says the file is marked kept and stays for its kept record."""
 
-    def __init__(self, name, path, values=None, kind=None, problem=None):
+    def __init__(self, name, path, values=None, kind=None, problem=None, kept=False):
         self.name = name
         self.path = path
         self.values = values or {}
         self.kind = kind
         self.problem = problem
+        self.kept = kept
 
 
 def load_schema():
@@ -92,7 +104,7 @@ def take_triage(directory, member, attempt, safe, validate):
 
     `safe` names files as the capture does; `validate(instance, schema, ref)` is the ledger's validator. Returns
     None where there is no such file, else a Taken. The file is not removed here: remove() does that once the
-    record is written.
+    record is written. A file marked kept gives each value as MARKED_KEPT, and no kind, and remove() leaves it.
     """
     directory = Path(directory)
     name = triage_file_name(member, attempt, safe)
@@ -104,6 +116,8 @@ def take_triage(directory, member, attempt, safe, validate):
         return Taken(name, path, values=_unreadable(name, problem), problem='%s: %s' % (name, problem))
     try:
         data = json.loads(path.read_text(encoding='utf-8'))
+        if isinstance(data, dict) and KEPT_MARK in data:
+            return Taken(name, path, values=dict((key, MARKED_KEPT) for key in COPIED), kept=True)
         problems = validate(data, load_schema(), ref='#/$defs/triage')
     except (OSError, ValueError) as exc:
         problems = ['%s: %s' % (type(exc).__name__, exc)]
@@ -209,6 +223,12 @@ def unseen_stop_results(directory, agent, safe, validate):
 
 
 DISPOSITION_PREFIX = 'disposition-'
+# A kept part's file is its own pending triage file, carrying the keep script's mark.
+KEPT_MARK = 'kept'
+# The values a kept record carries, each copied with its stamp under the file's own name, in the record's order. A
+# dispatch takes its task from its brief, so `task` is copied onto a kept record only.
+KEPT = (KIND,) + COPIED + ('task', KEPT_MARK)
+TRIAGE_NAME = re.compile(r'^%s(?P<member>.+)-(?P<attempt>[0-9]+)\.json$' % re.escape(TRIAGE_PREFIX))
 
 
 def take_dispositions(directory, validate):
@@ -226,6 +246,46 @@ def take_dispositions(directory, validate):
             found = validate(data, load_schema(), ref='#/$defs/disposition')
             problem = _short('; '.join(found)) if found else None
         out.append((path, None if problem else data, problem))
+    return out
+
+
+def _triage_paths(directory):
+    directory = Path(directory)
+    if not directory.is_dir():
+        return []
+    return sorted(path for path in directory.glob(TRIAGE_PREFIX + '*.json') if path.parent == directory
+                  and not path.is_symlink() and TRIAGE_NAME.match(path.name))
+
+
+def _marked_kept(path):
+    """Whether a triage file carries the keep script's mark. A file that cannot be read is not marked."""
+    data, problem = _read_result(path)
+    return problem is None and isinstance(data, dict) and KEPT_MARK in data
+
+
+def kept_files(directory):
+    """The kept parts' files waiting in `directory`, in name order: the pending triage files marked kept."""
+    return [path for path in _triage_paths(directory) if _marked_kept(path)]
+
+
+def take_kept(directory, validate):
+    """[(path, the kept record's values or None, the problem or None)] for each kept part's file in `directory`, in
+    name order. The values are `member` and `attempt`, read from the file's name, and each name in KEPT: the file's
+    value with its stamp, or `unrecorded (<why>)` where the file carries none. A file with no kept mark is not taken.
+    Nothing is removed here: remove_paths() does that once each record is written."""
+    out = []
+    for path in kept_files(directory):
+        data, problem = _read_result(path)
+        if problem is None:
+            found = validate(data, load_schema(), ref='#/$defs/triage')
+            problem = _short('; '.join(found)) if found else None
+        if problem:
+            out.append((path, None, problem))
+            continue
+        named = TRIAGE_NAME.match(path.name)
+        values = {'member': named.group('member'), 'attempt': int(named.group('attempt'))}
+        values.update((key, data[key]) if key in data else (key, NOT_CARRIED % key) for key in KEPT)
+        out.append((path, values, None))
     return out
 
 
@@ -264,8 +324,9 @@ def _unreadable(name, problem):
 
 
 def remove(directory, taken):
-    """Remove the file `taken` names, only where it sits directly in `directory`. A link is removed, not followed."""
-    if taken is None:
+    """Remove the file `taken` names, only where it sits directly in `directory`. A link is removed, not followed. A
+    file marked kept is left for its kept record."""
+    if taken is None or taken.kept:
         return
     path = Path(taken.path)
     if path.parent != Path(directory):

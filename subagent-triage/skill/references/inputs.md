@@ -105,15 +105,61 @@ form or the builder it names is not eligible.
 
 ```yaml
 rows:
-- unit: report-tables
+- unit: skills/report-tables/SKILL.md
   custodian: builder
-- unit: report-tables
+- unit: skills/report-tables/SKILL.md
   custodian: reviewer
 ```
 
-A unit with more than one row has more than one custodian. A part whose text names a unit, standing whole, goes only
-to that unit's custodians. A unit is not named where a path character joins it, so an absolute path ending in the
-unit, or the unit with a suffix, is not it. A part naming several units needs a persona recorded against each.
+A unit with more than one row has more than one custodian. Custody reads each unit as a path from `--unit-root` (the
+current folder, where it is not given), by exact rule and never by a decision.
 
-A register that cannot be read, or holds no list at `--register-rows-key`, stops the script with exit 2. A row
-without a unit or a custodian is passed over.
+**What binds a part.** Custody reaches a writer, a part whose delegation carries a `## Write set`, and never a
+read-only part. A writer works on a unit, and goes only to its custodians, where either holds:
+
+- one of its write-set paths lies within the unit's reach, or holds that reach or any part of it. A write set that
+  names a folder holds the reach of each unit in it. The paths are read against `--repository`, the repository the
+  write set lies in, by default the git working tree the current folder lies in; or
+- its text names the unit, standing whole. A unit is not named where a path character joins it, so an absolute path
+  ending in the unit, or the unit with a suffix, is not it. This also covers a unit that is not a path.
+
+A unit's **reach** is: for a `SKILL.md`, the folder that holds it, subfolders included; for a folder, that folder; for
+a Python script, its own file and each module in its own folder that it imports, directly or through another such
+module, read from its import lines; for any other file, that file alone. So a write to a script's helper module binds
+the custodians of each script that imports it, and a write to a file beside a unit that nothing imports binds no one.
+
+Every unit and write-set path is compared by its canonical path, with links resolved. A part naming several units
+needs a persona recorded against each: its candidates are the personas recorded against every unit it works on. Where
+none is eligible, the part goes back to you as a finding naming the units and their custodians.
+
+**The repository names.** Where a register names one repository by more than one name, such as a public name and the
+folder it is developed in, the settings file `--register-keys` names says which local folders each name stands for.
+It holds an object at `repositories`, mapping each name the register uses to a list of folders, each read against
+`--unit-root`:
+
+```json
+{"repositories": {"<name>": ["<folder>", "<other folder>"]}}
+```
+
+A folder may stand for more than one name, and a path is compared under each. So a unit written as `<name>/skill/SKILL.md`
+and a write under `<folder>/skill/` name the same capability. With no such file, or no `repositories` object, each
+path is compared as it stands. A settings file that cannot be read, or a `repositories` value that is not names mapped
+to lists of folders, stops the script with exit 2.
+
+**A unit in no repository.** A unit whose every path lies in no git repository cannot be changed by a writer sent to
+it, since a worktree holds only a repository's files. A writer working on it goes back to you as a finding, and no member is sent. You may keep
+it where you are a custodian, unless the builder rule below sent it back too.
+
+**The builder, and a stage's figure.** Where the part builds a capability, custody must include the persona the forms
+map names for its form. Where it does not, the part goes back to you as a finding naming the builder, the units and
+their custodians, and saying the register must name the builder as a custodian of those units for the part to go
+ahead. No other custodian takes its place, and you do not keep the part. A stage goes through custody the same way,
+with the persona its pipeline fixes in the builder's place.
+
+**Where you are a custodian.** A part whose custodians include your own persona, `--parent-persona`, is open: the
+keep-or-send answer stands, you may override it, and a part you send still goes to a custodian. Custody is read for
+this at the keep and at an override, never by a decision.
+
+With no `--register`, no part is bound, and each record says no register was read. A register that cannot be read, or
+holds no list at `--register-rows-key`, stops the script with exit 2. A row without a unit or a custodian is passed
+over.

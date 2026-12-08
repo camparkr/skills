@@ -48,6 +48,13 @@ older ones. A call with no label line reads
   * `record unattributed: <reason>`: a record in unattributed.jsonl, timed inside the session's span.
   * `<n> subagent dispatches in the transcript have no record`, or the reverse, and `<n> searches,
     fetches or MCP reads in the transcript have no record`, or the reverse, from the count check.
+  * `a kept part's pending file has no record: <file>`, from the count check: a part's pending triage file the keep
+    script marked kept, which the capture has not written as a kept record. Its call id reads
+    `unrecorded (a kept part makes no call)`.
+
+A kept part's record (`kept`) is no call, and no row: the count check counts the session's kept records apart, as
+`kept`, zero included, and compares none of them with the transcript. A dispatch that matches one is a fault (see
+`a kept part was sent` below).
 
 The session's span runs from its first ledger line to its last, or across --since and --until where
 given.
@@ -76,8 +83,23 @@ carry, where a disposition made by hand (`by_hand`) may also name a result its c
 was for its own call; each `repaired` disposition with no commit after it changing its paths; each witness line whose
 check run differs from, or is missing on, the returns of its call and of each resumption continuing it, in turn;
 each witness line carrying a result of a call written after that call's return; and each call ended with no hand-back:
-a dispatch with no return whose member's last stop reached the parent with no report. `{}` states none; any fault
-exits 4. It prints counts only, never an id or a tool input. A transcript it cannot read gives its caller's count as
+a dispatch with no return whose member's last stop reached the parent with no report. It counts too each dispatch
+whose record carries the planning skill's keep-or-send answer `keep` (the decision record whose question is
+`d8-keep`) and no override of that decision (keep_faults()), taking only the dispatches inside --since and --until.
+It passes over a dispatch whose own record shows `custody_binds` true and its `sender` not among its `custodians`, an
+unrecorded sender among none: the planning skill refuses that keep, so custody, not the parent, sent the part.
+Where a dispatch in that window lists `decision_records` or `overrides` in its `fields_not_chosen`, that fault reads
+`unrecorded (<n> dispatches do not carry decision_records or overrides under the field setting; turn on
+decision_records and overrides in config.json's fields to read them)`, never a count, and that note never changes the
+exit: the rest of the count check gives it. A dispatch answered `keep` with no override that lists `sender`,
+`custodians` or `custody_binds` there reads the same note, naming those three. It counts too, as
+`a kept part was sent`, each dispatch inside the window whose member and attempt match a kept record's in this
+session, whichever came first, whatever the kept record's answer or override (kept_sent()); a resumption is not
+counted again. The count check prints that number as `kept_sent`, zero included. Where the session holds a kept
+record and a dispatch in the window lists `member` or `attempt` in its `fields_not_chosen`, both read
+`unrecorded (<n> dispatches do not carry member or attempt under the field setting; turn on member and attempt in
+config.json's fields to read them)`, and that note never changes the exit either. `{}` states none; any fault exits 4.
+It prints counts only, never an id or a tool input. A transcript it cannot read gives its caller's count as
 `unrecorded (<why>)`, and the difference as `unrecorded (<n> transcripts could not be read)`, never a
 number made over a count it did not make; where a readable caller still shows a difference, that
 difference is printed and the exit is 4. With --since or --until the count check, and the received messages,
@@ -1167,6 +1189,25 @@ FAULT_UNREPAIRED = 'a repaired disposition with no later commit changing its pat
 FAULT_WITNESS_DIFFERS = "a witness line's check run differs from its call's return"
 FAULT_LATE_WITNESS = "a witness line carries a result written after its call's return"
 FAULT_NO_HANDBACK = 'a call ended with no hand-back'
+FAULT_SENT_AGAINST_KEEP = 'a part answered keep was sent with no override of the answer'
+KEEP_FIELDS = ('decision_records', 'overrides')
+# The custody values a dispatch record copies from the part's pending triage file, which the keep check reads to pass
+# over a part custody sent.
+CUSTODY_FIELDS = ('sender', 'custodians', 'custody_binds')
+KEEP_UNREAD = ('unrecorded (%d dispatches do not carry %s under the field setting; '
+               "turn on %s in config.json's fields to read them)")
+# The planning skill's keep-or-send decision, as its decision records and its overrides name it.
+KEEP_QUESTION = 'd8-keep'
+KEEP_ANSWER = 'keep'
+KEPT_RECORD = 'kept'
+FAULT_KEPT_SENT = 'a kept part was sent'
+KEPT_SENT_FIELDS = ('member', 'attempt')
+KEPT_SENT_UNREAD = ('unrecorded (%d dispatches do not carry member or attempt under the field setting; '
+                    "turn on member and attempt in config.json's fields to read them)")
+# Faults whose `unrecorded (<why>)` note names the fields to turn on and leaves the exit to the rest of the check.
+NOTE_ONLY = (FAULT_SENT_AGAINST_KEEP, FAULT_KEPT_SENT)
+NO_CALL = 'unrecorded (a kept part makes no call)'
+KEPT_UNWRITTEN = "a kept part's pending file has no record: %s"
 GIT_SECONDS = 20
 RETURN_EVENTS = ('SubagentStop', 'PostToolUse', 'PostToolUseFailure', 'PreToolUse')
 
@@ -1404,6 +1445,120 @@ def decision_faults(records):
     return faults
 
 
+def _stamped_list(record, name):
+    """The list a record's stamped value holds at `name`, or [] where it holds none."""
+    held = record.get(name)
+    value = held.get('value') if isinstance(held, dict) else None
+    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
+
+
+def _names(names, last):
+    """`a`, `a <last> b`, or `a, b <last> c`."""
+    return names[0] if len(names) == 1 else '%s %s %s' % (', '.join(names[:-1]), last, names[-1])
+
+
+def _custody_sent(record):
+    """True where the dispatch record's own values show that custody, not the parent, sent the part: `custody_binds`
+    stamped true, `custodians` a stamped list, and `sender` not among them. An unrecorded sender is no custodian, as
+    the planning skill's keep script reads it, so the keep was refused there too."""
+    binds, custodians, sender = (record.get(name) for name in ('custody_binds', 'custodians', 'sender'))
+    if not (isinstance(binds, dict) and binds.get('value') is True):
+        return False
+    if not (isinstance(custodians, dict) and isinstance(custodians.get('value'), list)):
+        return False
+    sender = sender.get('value') if isinstance(sender, dict) else None
+    return not (isinstance(sender, str) and not is_unrecorded(sender) and sender in custodians['value'])
+
+
+def keep_faults(records, since=None, until=None):
+    """{fault: count}: each dispatch inside the window whose record carries the keep-or-send answer `keep` and no
+    override of that decision, unless its record shows that custody sent the part (_custody_sent()): the planning
+    skill's keep script refuses that keep and no override reaches it. A part answered `send`, or
+    `unrecorded (<why>)`, is sent as it would be; an override of another decision does not answer a keep. Where a
+    dispatch in the window does not carry `decision_records` or `overrides` under the field setting, or one answered
+    `keep` with no override does not carry `sender`, `custodians` or `custody_binds`, the fault reads KEEP_UNREAD,
+    never a count: a clean result over dispatches it could not read would be an error. The note names the fields to
+    turn on; main() does not let it change the exit."""
+    count = unread = 0
+    missing = set()
+    for record in records:
+        if record.get('record') != 'dispatch' or not in_window(row_time(record), since, until):
+            continue
+        not_chosen = record.get('fields_not_chosen') or []
+        if any(name in not_chosen for name in KEEP_FIELDS):
+            unread += 1
+            missing.update(KEEP_FIELDS)
+            continue
+        answers = [found.get('answer') for found in _stamped_list(record, 'decision_records')
+                   if found.get('question') == KEEP_QUESTION]
+        overridden = any(found.get('decision') == KEEP_QUESTION for found in _stamped_list(record, 'overrides'))
+        if KEEP_ANSWER not in answers or overridden:
+            continue
+        if any(name in not_chosen for name in CUSTODY_FIELDS):
+            unread += 1
+            missing.update(CUSTODY_FIELDS)
+            continue
+        if not _custody_sent(record):
+            count += 1
+    if unread:
+        names = [name for name in KEEP_FIELDS + CUSTODY_FIELDS if name in missing]
+        return {FAULT_SENT_AGAINST_KEEP: KEEP_UNREAD % (unread, _names(names, 'or'), _names(names, 'and'))}
+    return {FAULT_SENT_AGAINST_KEEP: count} if count else {}
+
+
+def kept_sent(records, since=None, until=None):
+    """The number of dispatches inside the window whose member and attempt match a kept record's in this session's
+    ledger, whichever came first, zero included; or KEPT_SENT_UNREAD where the session holds a kept record and a
+    dispatch in the window does not carry `member` or `attempt` under the field setting. A resumption carries the
+    member and attempt of the dispatch it continues, so it is not counted again. With no kept record nothing can
+    match, and the count is 0."""
+    kept = set((record.get('member'), record.get('attempt')) for record in records
+               if record.get('record') == KEPT_RECORD)
+    if not kept:
+        return 0
+    count = unread = 0
+    for record in records:
+        if record.get('record') != 'dispatch' or not in_window(row_time(record), since, until):
+            continue
+        if not is_unrecorded(record.get('continues_call_id', 'unrecorded (not a resumption)')):
+            continue
+        if any(name in (record.get('fields_not_chosen') or []) for name in KEPT_SENT_FIELDS):
+            unread += 1
+            continue
+        if (record.get('member'), record.get('attempt')) in kept:
+            count += 1
+    return KEPT_SENT_UNREAD % unread if unread else count
+
+
+def unmade(faults):
+    """The checks the count check could not make that change its exit: each fault reading `unrecorded (<why>)`, less
+    the NOTE_ONLY notes, which say which fields to turn on and leave the exit to the rest."""
+    return dict((name, count) for name, count in faults.items()
+                if not isinstance(count, int) and name not in NOTE_ONLY)
+
+
+def kept_count(records, since=None, until=None):
+    """The number of kept records, timed by their kept mark, inside the window. A kept record is no call."""
+    count = 0
+    for record in records:
+        if record.get('record') != KEPT_RECORD:
+            continue
+        mark = record.get('kept')
+        if in_window(mark.get('stamped_at') if isinstance(mark, dict) else None, since, until):
+            count += 1
+    return count
+
+
+def kept_unwritten(folder, session):
+    """An absence for each kept part's pending file the capture has not written as a kept record."""
+    import pending
+    found = []
+    for where in sorted({ledger.pending_name(session), session}):
+        for path in pending.kept_files(Path(folder) / PENDING / where):
+            found.append({'call_id': NO_CALL, 'reason': KEPT_UNWRITTEN % path.name, 'witnesses': []})
+    return found
+
+
 # ---------------------------------------------------------------------------
 # The command
 # ---------------------------------------------------------------------------
@@ -1492,6 +1647,12 @@ def main(argv=None):
             check['faults'] = return_faults(records, session, args.transcript, handback_tools(args.harness))
             for name, count in decision_faults(records).items():
                 check['faults'][name] = check['faults'].get(name, 0) + count
+            check['faults'].update(keep_faults(records, parse_time(args.since), parse_time(args.until)))
+            check['kept'] = kept_count(records, parse_time(args.since), parse_time(args.until))
+            check['kept_sent'] = kept_sent(records, parse_time(args.since), parse_time(args.until))
+            if check['kept_sent']:
+                check['faults'][FAULT_KEPT_SENT] = check['kept_sent']
+            more = more + kept_unwritten(folder, session)
         out['count_check'] = check
         out['absences'].extend(more)
         out['received_messages'] = received_messages(args.transcript, folder, parse_time(args.since),
@@ -1500,8 +1661,13 @@ def main(argv=None):
     if args.count_check:
         if code == 0 and isinstance(check, dict) and isinstance(check['difference'], int) and check['difference']:
             code = 4
-        elif code == 0 and isinstance(check, dict) and check.get('faults'):
+        elif code == 0 and isinstance(check, dict) and any(isinstance(count, int) for count in
+                                                           check.get('faults', {}).values()):
             code = 4
+        elif code == 0 and isinstance(check, dict) and unmade(check.get('faults', {})):
+            code = 3
+            declared = 'the count check could not make every check: %s' % '; '.join(
+                '%s: %s' % (name, count) for name, count in sorted(unmade(check['faults']).items()))
         elif code == 0 and isinstance(check, dict) and isinstance(check['difference'], str):
             code = 3
             declared = 'the count check could not read every transcript: %s' % check['difference']

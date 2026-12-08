@@ -73,7 +73,8 @@ class PlannerFlow(unittest.TestCase):
         w, repo = self.w, self.w.repo
         # -- The parent: the plan request, and the planner's brief committed in its plan folder ----------------------
         code, out, err = self.script('planner.py', '--ledger', w.ledger, '--session', world.SESSION,
-                                     '--effort', 'notes=low', '--effort', 'review=low')
+                                     '--effort', 'notes=low', '--effort', 'review=low', '--kind', 'notes=build',
+                                     '--kind', 'review=build', '--history', repo / 'plans')
         self.assertEqual(code, 0, err)
         request = json.loads(out)['plan_request']
         folder = 'plans/%s' % request
@@ -117,7 +118,8 @@ class PlannerFlow(unittest.TestCase):
         (tree / folder / 'proposal.json').write_text(json.dumps(proposal), encoding='utf-8')
         planner.tool('Write', {'file_path': str(tree / folder / 'proposal.json'), 'content': json.dumps(proposal)})
         planner.shell('%s "%s" --proposal %s/proposal.json --out %s/plan-%s.json --plan-request %s --main "%s" '
-                      '--history plans' % (python, SCRIPTS / 'plan.py', folder, folder, request, request, repo))
+                      '--history plans --ledger "%s"' % (python, SCRIPTS / 'plan.py', folder, folder, request,
+                                                         request, repo, w.ledger))
         written = sorted('%s/%s' % (folder, p.name) for p in (tree / folder).iterdir() if p.name != 'planner-brief.md')
         found = w.handback(planner, report(*written))
         self.assertIsNone(w.denied(found))
@@ -174,6 +176,11 @@ class PlannerFlow(unittest.TestCase):
         self.assertEqual([d['call_id'] for d in closed['dispatches']['planner']], [planner.call_id])
         self.assertEqual(closed['dispatches']['planned'], 2)
         self.assertEqual(closed['dispatches']['dispatched'], 2)
+        # The planner's own hop, listed first and marked. This world's parent rows carry no time, so no output of
+        # the parent's can be read after a return, and no hop here is cited.
+        self.assertEqual(plan['hops'][0], {'from': request, 'to': 'parent', 'kind': 'plan', 'cited': None})
+        his = closed['hops'][0]
+        self.assertEqual((his['from'], his['kind'], his['cited']), (request, 'plan', False))
         self.assertIn(' M %s/plan-%s.json' % (folder, request), git(repo, 'status', '--porcelain'))
         self.commit(repo, '%s/plan-%s.json' % (folder, request))
         again = dict(proposal, members=[dict(m, brief=briefs[m['member']]) for m in proposal['members']])

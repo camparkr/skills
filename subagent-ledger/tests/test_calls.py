@@ -65,8 +65,9 @@ SELECTABLE = (
     'user_answer', 'grouping', 'task', 'failure_modes', 'roster_revision', 'labeller_model', 'triage_kind',
     'member', 'attempt', 'session_effort', 'continues_call_id', 'baseline', 'effort_unaided', 'decision_records',
     'triage_persona', 'persona_facts', 'chosen_by', 'overrides', 'below_line', 'triage_failure', 'harness_assigned',
-    'sender',
-)  # 0.2.7 adds answer_source; U2a adds fourteen; the harness and sender fields add the last two; one is retired
+    'sender', 'custodians', 'custody_binds', 'kept_or_sent', 'kept_or_sent_by', 'plan_request',
+)  # 0.2.7 adds answer_source; U2a adds fourteen; the harness and sender fields add two; one is retired; amendment 5's
+# keep or send adds the last five
 
 
 def load(path, name):

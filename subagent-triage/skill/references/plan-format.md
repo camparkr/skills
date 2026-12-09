@@ -79,7 +79,7 @@ entry holds only the member keys above. A value that belongs on a record, such a
 
 The script refuses the proposal, writing nothing, where a rule above is broken, a brief is not an existing file by
 absolute path, or the parallel order does not hold each member once, or a member is a part the parent kept under the
-plan request given.
+plan request given or, with no plan request, in the session `--session` names, else `CLAUDE_CODE_SESSION_ID`.
 
 ## The Triage Subagent's own pending file
 
@@ -215,8 +215,8 @@ Where the plan's own pattern, as the act decision read it, differs from the kind
   the plan's request. It is counted apart from calls, and is no fault. A kept part with a planned entry is counted
   here, and its entry is cleared from those not dispatched;
 - the keep-or-send answers on the parent's dispatches, in the plan or outside it, as `keep_answers`: how many could be
-  read, how many carry a keep-or-send answer at all (`answered`, 0 where no part was triaged), how many were answered
-  `keep`, those sent against `keep` with no override, those custody sent (a record showing
+  read, how many were answered `keep` or `send` (`answered`, 0 where no part was triaged; a failed request is neither),
+  how many were answered `keep`, those sent against `keep` with no override, those custody sent (a record showing
   custody bound the part and the sender not among its custodians, which is no fault) and those whose record does not
   carry the values the check reads, each with why. A record that does not carry them is no fault and changes no exit;
 - the plan's pattern beside the pattern of the kinds the parent named to `planner.py`, read from the effort file, as

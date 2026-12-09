@@ -24,6 +24,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -245,6 +247,51 @@ class HandbackMember(World):
         back = [r for r in self.records() if r.get('record') == 'return']
         self.assertEqual(len(back), 1)
         self.assertEqual(back[0]['harness_payload']['answer_from'], 'hand-back message')
+
+    def test_a_stop_read_before_the_hand_back_s_result_reaches_the_transcript_writes_the_return(self):
+        # The stop's hook can read the transcript between the hand-back call and its result being written.
+        agent = 'a8000000000000004'
+        call, result = self.handback_rows()
+        path = self.project / SESSION / 'subagents' / ('agent-%s.jsonl' % agent)
+
+        def late():
+            time.sleep(0.6)
+            with path.open('a', encoding='utf-8') as out:
+                out.write(json.dumps(result) + '\n')
+        writer = threading.Thread(target=late)
+        writer.start()
+        try:
+            self.background('toolu_hm_4', agent, 'auto', [call])
+        finally:
+            writer.join()
+        back = [r for r in self.records() if r.get('record') == 'return']
+        self.assertEqual(len(back), 1, self.records())
+        self.assertEqual(back[0]['harness_payload']['answer_from'], 'hand-back message')
+
+    def test_a_stop_read_before_a_refused_hand_back_s_result_reaches_the_transcript_writes_no_return(self):
+        # Without the wait the stop would take the unanswered call as the end and write a return.
+        agent = 'a8000000000000006'
+        call, result = self.handback_rows()
+        result['message']['content'][0]['is_error'] = True
+        path = self.project / SESSION / 'subagents' / ('agent-%s.jsonl' % agent)
+
+        def late():
+            time.sleep(0.6)
+            with path.open('a', encoding='utf-8') as out:
+                out.write(json.dumps(result) + '\n')
+        writer = threading.Thread(target=late)
+        writer.start()
+        try:
+            self.background('toolu_hm_6', agent, 'auto', [call])
+        finally:
+            writer.join()
+        self.assertEqual([r for r in self.records() if r.get('record') == 'return'], [])
+
+    def test_control_a_stop_after_a_refused_hand_back_still_writes_no_return(self):
+        call, result = self.handback_rows()
+        result['message']['content'][0]['is_error'] = True
+        self.background('toolu_hm_5', 'a8000000000000005', 'auto', [call, result])
+        self.assertEqual([r for r in self.records() if r.get('record') == 'return'], [])
 
     def test_likeness_a_member_without_the_hand_back_tool_has_its_return_at_its_stop(self):
         self.background('toolu_hm_3', 'a8000000000000003', 'default', self.closing())

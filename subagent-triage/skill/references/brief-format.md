@@ -107,6 +107,14 @@ No persona was found adequate for this part. You were the closest, at <probabili
 (definition version <version>). If the part asks for work your role does not cover, say so in your report.
 ```
 
+**The assigned settings, where they are given.** Where you give `brief.py` the model and effort you dispatch the
+member at, the body states them in a sentence of its own, so the member can name them in its report:
+
+```markdown
+You run on <model> at <effort> effort, as the triage assigned them. Where your report names a model and effort, give
+these as the ones assigned.
+```
+
 **The write set.** A section headed `## Write set`, one path or folder prefix a line, or the single word `none`
 for a read-only member:
 
@@ -257,7 +265,7 @@ act_kind: <the kind of act, where you name one>
 python3 <skill>/scripts/brief.py --out <brief path> --member <id> --attempt <n> --persona <name> \
   --persona-file <path> --kind <kind> --task <task id> [--source <path>#<section> ...] [--body <task file>] \
   --write-set <path> [--write-set <path> ...] [--repository <folder>] [--ledger <ledger>] [--session <session id>] \
-  [--pending <pending file>]
+  [--pending <pending file>] [--model <model> --effort <effort>]
 ```
 
 - `--repository` names the repository the write set lies in, where it is not the one your shell is in. Each
@@ -265,6 +273,8 @@ python3 <skill>/scripts/brief.py --out <brief path> --member <id> --attempt <n> 
 - `--ledger` and `--session` say where the member's pending triage file is: the script finds it in the session's
   pending folder, the session being `--session` or else `CLAUDE_CODE_SESSION_ID`.
 - `--pending` names the pending triage file. Give it only where the file sits elsewhere.
+- `--model` and `--effort` name the model and effort you dispatch the member at, from the triage's result. Give both
+  or neither; with both, the brief states them.
 
 ## The worktree check
 

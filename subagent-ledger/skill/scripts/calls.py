@@ -98,7 +98,11 @@ session, whichever came first, whatever the kept record's answer or override (ke
 counted again. The count check prints that number as `kept_sent`, zero included. Where the session holds a kept
 record and a dispatch in the window lists `member` or `attempt` in its `fields_not_chosen`, both read
 `unrecorded (<n> dispatches do not carry member or attempt under the field setting; turn on member and attempt in
-config.json's fields to read them)`, and that note never changes the exit either. `{}` states none; any fault exits 4.
+config.json's fields to read them)`, and that note never changes the exit either. It prints as `answered` the number
+of dispatches inside the window whose record carries the keep-or-send answer `keep` or `send`, zero included, as the
+planning skill's close counts it (keep_answered()); a failed request's `unrecorded` answer is neither. A dispatch that
+does not carry `decision_records` or `overrides` makes it the same note as the keep fault's, and that changes no
+exit. `{}` states none; any fault exits 4.
 It prints counts only, never an id or a tool input. A transcript it cannot read gives its caller's count as
 `unrecorded (<why>)`, and the difference as `unrecorded (<n> transcripts could not be read)`, never a
 number made over a count it did not make; where a readable caller still shows a difference, that
@@ -1199,6 +1203,8 @@ KEEP_UNREAD = ('unrecorded (%d dispatches do not carry %s under the field settin
 # The planning skill's keep-or-send decision, as its decision records and its overrides name it.
 KEEP_QUESTION = 'd8-keep'
 KEEP_ANSWER = 'keep'
+# The keep-or-send decision's two answers; a failed request reads `unrecorded (<reason>)`, which is neither.
+KEEP_ANSWERS = (KEEP_ANSWER, 'send')
 KEPT_RECORD = 'kept'
 FAULT_KEPT_SENT = 'a kept part was sent'
 KEPT_SENT_FIELDS = ('member', 'attempt')
@@ -1506,6 +1512,26 @@ def keep_faults(records, since=None, until=None):
     return {FAULT_SENT_AGAINST_KEEP: count} if count else {}
 
 
+def keep_answered(records, since=None, until=None):
+    """The number of dispatches inside the window whose record carries the keep-or-send answer `keep` or `send` (a
+    decision record whose question is `d8-keep`; a failed request's `unrecorded` answer is neither), zero included,
+    as the planning skill's close counts `answered`; or KEEP_UNREAD where a dispatch in the window does not carry
+    `decision_records` or `overrides` under the field setting."""
+    count = unread = 0
+    for record in records:
+        if record.get('record') != 'dispatch' or not in_window(row_time(record), since, until):
+            continue
+        if any(name in (record.get('fields_not_chosen') or []) for name in KEEP_FIELDS):
+            unread += 1
+            continue
+        if any(found.get('question') == KEEP_QUESTION and found.get('answer') in KEEP_ANSWERS
+               for found in _stamped_list(record, 'decision_records')):
+            count += 1
+    if unread:
+        return KEEP_UNREAD % (unread, _names(list(KEEP_FIELDS), 'or'), _names(list(KEEP_FIELDS), 'and'))
+    return count
+
+
 def kept_sent(records, since=None, until=None):
     """The number of dispatches inside the window whose member and attempt match a kept record's in this session's
     ledger, whichever came first, zero included; or KEPT_SENT_UNREAD where the session holds a kept record and a
@@ -1648,6 +1674,7 @@ def main(argv=None):
             for name, count in decision_faults(records).items():
                 check['faults'][name] = check['faults'].get(name, 0) + count
             check['faults'].update(keep_faults(records, parse_time(args.since), parse_time(args.until)))
+            check['answered'] = keep_answered(records, parse_time(args.since), parse_time(args.until))
             check['kept'] = kept_count(records, parse_time(args.since), parse_time(args.until))
             check['kept_sent'] = kept_sent(records, parse_time(args.since), parse_time(args.until))
             if check['kept_sent']:

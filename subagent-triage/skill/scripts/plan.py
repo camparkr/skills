@@ -2,7 +2,7 @@
 """Write the plan file from the proposal the parent approved, before the first dispatch.
 
     python3 plan.py --proposal <file> --out <plan file> [--plan-request <id>] [--history <folder> ...]
-                    [--main <folder>] [--ledger <folder>]
+                    [--main <folder>] [--ledger <folder>] [--session <id>]
 
 It writes the plan file from the proposal the parent approved, a JSON object with these keys and no others:
 `task`, `members`, `parallel`, `synthesiser`, and optionally `plan_request`, `hops`, `changes` and `restore`. Each
@@ -38,7 +38,10 @@ lacking its part, what was proposed, what was chosen or why; an out path that al
 git working tree's top folder; a brief in a working tree of another repository than --main's; a plan request
 given for which the ledger holds no unaided effort file, or whose file cannot be read; and a member the parent kept
 under the plan request given, by a kept record naming it or a pending triage file marked kept that names it, in the
-session that holds the request's effort file: a kept part is no member of the plan.
+session that holds the request's effort file; or, with no plan request, a member the parent kept in the session
+--session names (else CLAUDE_CODE_SESSION_ID), by a kept record or a pending triage file marked kept, whatever request
+it names: a kept part is no member of the plan. The output's `kept_check` says which check was made, or that none was,
+with neither a plan request nor a session.
 
 The next plan of a pattern: the most recent plan, by `closed_at`, found as a JSON file under the --history folders
 (by default the out path's folder), that carries the same `pattern` and has been closed. Each hop that plan marked
@@ -294,29 +297,36 @@ def planners_hop(request, ledger_folder):
     return hop, 'ran: the effort file %s does not mark the planner left out' % path, []
 
 
-def kept_members(request, ledger_folder, members):
-    """The member entries of `members` the parent has kept under the plan request `request`, each 'member, attempt n':
+def kept_members(request, ledger_folder, members, session=None):
+    """The member entries of `members` the parent has kept, each 'member, attempt n'. Under the plan request `request`:
     a kept record naming the request, or a pending triage file marked kept that names it, in the session whose
-    pending folder holds the request's unaided effort file. A kept part is no member of the plan."""
+    pending folder holds the request's unaided effort file. With no request, in the session `session`: a kept record
+    or a pending triage file marked kept, whatever request it names, since a member and attempt name one part in a
+    session. A kept part is no member of the plan."""
     import ledger
     folder = ledger.ledger_folder(ledger_folder)
-    try:
-        path = common.find_effort_file(folder, request)
-    except ValueError as exc:
-        raise Refused(str(exc))
-    if path is None:
-        return []
-    kept = set((row.get('member'), row.get('attempt')) for row in common.ledger_rows(folder, path.parent.name)
-               if row.get('record') == 'kept' and common.named_request(row) == request)
+    if request is not None:
+        try:
+            path = common.find_effort_file(folder, request)
+        except ValueError as exc:
+            raise Refused(str(exc))
+        if path is None:
+            return []
+        pending_folder = path.parent
+    else:
+        pending_folder = Path(folder) / '.pending' / session
+    named = (lambda row: common.named_request(row) == request) if request is not None else (lambda row: True)
+    kept = set((row.get('member'), row.get('attempt')) for row in common.ledger_rows(folder, pending_folder.name)
+               if row.get('record') == 'kept' and named(row))
     found = []
     for entry in members:
         pair = (entry['member'], entry.get('attempt', 1))
-        pending = path.parent / ('%s.json' % ledger.pending_name('triage-%s-%s' % pair))
+        pending = pending_folder / ('%s.json' % ledger.pending_name('triage-%s-%s' % pair))
         try:
             data = json.loads(pending.read_text(encoding='utf-8')) if pending.is_file() else None
         except (OSError, ValueError):
             data = None
-        if pair in kept or (isinstance(data, dict) and 'kept' in data and common.named_request(data) == request):
+        if pair in kept or (isinstance(data, dict) and 'kept' in data and named(data)):
             found.append('%s, attempt %s' % pair)
     return found
 
@@ -360,6 +370,10 @@ def write(args):
     if kept:
         raise Refused('the plan lists %s, which the parent kept under the plan request %s: a kept part is no member '
                       'of the plan' % ('; '.join(kept), request))
+    kept = kept_members(None, args.ledger, members, args.session) if not given and args.session else []
+    if kept:
+        raise Refused('the plan lists %s, which the parent kept in session %s: a kept part is no member of the plan'
+                      % ('; '.join(kept), args.session))
     mine, why, noted = planners_hop(request, args.ledger) if given else (
         None, 'none: no plan request was given, so the planner did not run', [])
     hops = ([mine] if mine else []) + hops
@@ -372,7 +386,9 @@ def write(args):
     except FileExistsError:
         raise Refused('the plan file %s already exists' % out)
     return {'plan_file': str(out), 'plan_request': request, 'pattern': pattern, 'left_out': left,
-            'history_plan': history[0], 'planner_hop': mine, 'planner': why}
+            'history_plan': history[0], 'planner_hop': mine, 'planner': why,
+            'kept_check': ('under the plan request %s' % request if given else 'in session %s' % args.session
+                           if args.session else 'not made: no plan request and no session')}
 
 
 def main(argv=None):
@@ -384,9 +400,11 @@ def main(argv=None):
     parser.add_argument('--history', action='append')
     parser.add_argument('--main')
     parser.add_argument('--ledger')
+    parser.add_argument('--session')
     args, code = common.read_arguments(parser, argv)
     if args is None:
         return code
+    args.session = args.session or os.environ.get('CLAUDE_CODE_SESSION_ID')
     try:
         result = write(args)
     except Refused as exc:

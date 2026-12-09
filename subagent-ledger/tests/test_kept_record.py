@@ -538,7 +538,7 @@ class CustodySentIt(World):
         """A part's dispatch record carrying its keep-or-send answer and its custody values, each stamped."""
         data = triage_file(answer=answer)
         data['sender'] = stamped(sender, LATER)
-        data['custodians'] = stamped(list(custodians), LATER)
+        data['custodians'] = stamped(list(custodians) if isinstance(custodians, (list, tuple)) else custodians, LATER)
         data['custody_binds'] = stamped(binds, LATER)
         self.one_call(call_id, **dict((name, data[name]) for name in
                                       ('decision_records', 'overrides', 'sender', 'custodians', 'custody_binds')))
@@ -564,6 +564,17 @@ class CustodySentIt(World):
         self.sent('toolu_cu_4', sender='unrecorded (the session gave no persona)', custodians=['reviewer'])
         code, out = self.count_check(['toolu_cu_4'])
         self.assertEqual((code, out['count_check']['faults']), (0, {}), out['count_check'])
+
+    def test_a_bound_part_whose_custodians_are_unrecorded_answered_keep_and_sent_is_the_fault(self):
+        # With no list of custodians the record cannot show that custody, not the parent, sent the part.
+        self.sent('toolu_cu_nl_1', sender='lead', custodians='unrecorded (the register names no custodian)')
+        code, out = self.count_check(['toolu_cu_nl_1'])
+        self.assertEqual((code, out['count_check']['faults']), (4, {FAULT_SENT_AGAINST_KEEP: 1}), out['count_check'])
+
+    def test_a_bound_part_whose_custodians_are_a_single_name_not_a_list_answered_keep_and_sent_is_the_fault(self):
+        self.sent('toolu_cu_nl_2', sender='lead', custodians='reviewer')
+        code, out = self.count_check(['toolu_cu_nl_2'])
+        self.assertEqual((code, out['count_check']['faults']), (4, {FAULT_SENT_AGAINST_KEEP: 1}), out['count_check'])
 
     def test_custody_passes_over_only_its_own_dispatch_and_an_unbound_one_beside_it_is_the_fault(self):
         self.sent('toolu_cu_5', sender='lead', custodians=['reviewer'])
@@ -642,6 +653,29 @@ class KeptPartSent(World):
         self.assertEqual(out['count_check'].get('kept_sent'), 0, 'zero kept parts sent is reported, never left out')
         self.assertNotIn(FAULT_KEPT_SENT, out['count_check']['faults'])
         self.assertEqual(code, 0, out)
+
+    def test_empty_a_session_with_no_part_triaged_reports_zero_keep_or_send_answers(self):
+        self.one_call('toolu_ka_1', member='m-a', attempt=1)
+        code, out = self.count_check(['toolu_ka_1'])
+        self.assertEqual(out['count_check'].get('answered'), 0, 'zero answers is reported, never left out')
+        self.assertEqual(code, 0, out)
+
+    def test_control_two_parts_answered_send_report_two_keep_or_send_answers(self):
+        self.plant('m-b1', 1, triage_file(answer='send'))
+        self.dispatch('m-b1', 1, 'toolu_ka_2')
+        self.plant('m-b2', 1, triage_file(answer='send'))
+        self.dispatch('m-b2', 1, 'toolu_ka_3')
+        code, out = self.count_check(['toolu_ka_2', 'toolu_ka_3'])
+        self.assertEqual(out['count_check'].get('answered'), 2, out['count_check'])
+        self.assertEqual(code, 0, out)
+
+    def test_a_failed_keep_or_send_request_is_no_answer(self):
+        self.plant('m-f1', 1, triage_file(answer='unrecorded (the request failed: timed out)'))
+        self.dispatch('m-f1', 1, 'toolu_ka_4')
+        self.plant('m-f2', 1, triage_file(answer='unrecorded (the request failed: timed out)'))
+        self.dispatch('m-f2', 1, 'toolu_ka_5')
+        code, out = self.count_check(['toolu_ka_4', 'toolu_ka_5'])
+        self.assertEqual(out['count_check'].get('answered'), 0, out['count_check'])
 
     def test_a_part_kept_with_the_keep_script_then_dispatched_under_its_member_and_attempt_is_a_fault(self):
         self.keep('m-k', 1, 'toolu_bash_keep_k')

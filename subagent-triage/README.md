@@ -358,7 +358,7 @@ or other file the part comes from as the brief's task. `--body` then holds only 
 | `SUBAGENT_LEDGER_DIR` | the ledger folder, where `--ledger` is not given |
 | `SUBAGENT_LEDGER_SESSION` | the session the dispatch check reads, where the payload names none. The ledger's wrapper sets it |
 | `SUBAGENT_LEDGER_CALL_ID` | the dispatch whose triage `decide.py`'s requests to Jev serve, recorded on each request |
-| `CLAUDE_CODE_SESSION_ID` | the session id, where `--session` is not given to `witness.py` or `brief.py`. `decide.py` reads it, or `CODEX_THREAD_ID`, to name your harness where `--parent-harness` is not given |
+| `CLAUDE_CODE_SESSION_ID` | the session id, where `--session` is not given to `witness.py`, `brief.py` or `plan.py`. `decide.py` reads it, or `CODEX_THREAD_ID`, to name your harness where `--parent-harness` is not given |
 
 **The ledger's `config.json`.** The brief writer reads the ledger's `frontmatter` map for the keys it writes, its
 `kind_names` map for how it spells each kind and the return check's `validator` and `markdown` for the brief's

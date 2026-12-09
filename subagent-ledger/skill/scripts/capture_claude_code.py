@@ -120,8 +120,10 @@ witness line carrying the hand-back's result (handback_witness), before the repo
 A hand-back member, whose stop payload carries `permission_mode` `auto` (the mode in which Claude Code gives a
 subagent its hand-back tool), has no report at a stop with no delivered hand-back before it: Claude Code refuses that
 stop itself until the member hands back. Such a stop writes its witness line and no return, and a background call's
-return waits for the first stop after a delivered hand-back. A background hand-back member that ends with no delivered
-hand-back has no return; the count check reports it.
+return waits for the first stop after a delivered hand-back. A stop whose last hand-back call has no result in the
+transcript yet waits up to HANDBACK_RESULT_SECONDS for it, since the result can reach the file after the stop's hook
+reads it (before_handback()). A background hand-back member that ends with no delivered hand-back has no return; the
+count check reports it.
 
 PostToolUse on the parent's shell tool: each pending disposition file (pending.py, take_dispositions), written by the
 return check's disposition script, becomes a disposition line naming this shell call in `recorded_at_call`, and is
@@ -265,6 +267,8 @@ ABSENT_FROM_BRIEF = {
 # limit on that wait: the harness's own time-out on hooks is the only bound. This is how often it
 # re-reads.
 REREAD_SECONDS = 0.1
+# How long a stop read before its hand-back's result reached the transcript waits for that result.
+HANDBACK_RESULT_SECONDS = 5
 # A subagent its caller stops (TaskStop) mid-tool ends its transcript in that tool call: the wait above ends on a
 # `stopped-<agent>` pending file, written at PreToolUse on the stop tool. A test switches this off.
 READ_STOPS = True
@@ -554,16 +558,44 @@ def handback_witness(payload, folder, result=None):
 def before_handback(payload):
     """Whether this stop is a hand-back member's with no delivered hand-back before it: its payload carries
     `permission_mode` `auto` and its transcript shows no hand-back delivered. An unreadable transcript is not read as
-    one, so the return is written as before."""
+    one, so the return is written as before. Where the transcript's last hand-back call has no result yet, the stop
+    may have been read before the result reached the file: it is read again until the result stands, for up to
+    HANDBACK_RESULT_SECONDS. A result that is not an error is a delivered hand-back. Where none comes in that time the
+    stop followed a hand-back call, so the run has ended and the return is written."""
     if payload.get('permission_mode') != 'auto':
         return False
     path = payload.get('agent_transcript_path')
     if not isinstance(path, str) or not path or not Path(path).is_file():
         return False
-    try:
-        return not transcripts.delivered_handbacks(path, handback_tools(HARNESS))
-    except (OSError, ValueError):
-        return False
+    tools = handback_tools(HARNESS)
+    began = time.monotonic()
+    while True:
+        try:
+            rows = transcripts.rows_of(path)
+            if transcripts.delivered_handbacks(path, tools, rows):
+                return False
+        except (OSError, ValueError):
+            return False
+        if not handback_unanswered(rows, tools):
+            return True
+        if time.monotonic() - began >= HANDBACK_RESULT_SECONDS:
+            return False
+        time.sleep(REREAD_SECONDS)
+
+
+def handback_unanswered(rows, tools):
+    """True where the transcript's last call to a hand-back tool has no result in it yet."""
+    last, answered = None, set()
+    for row in rows:
+        content = (row.get('message') or {}).get('content') if isinstance(row.get('message'), dict) else None
+        for part in content if isinstance(content, list) else []:
+            if not isinstance(part, dict):
+                continue
+            if part.get('type') == 'tool_use' and part.get('name') in tools:
+                last = part.get('id')
+            elif part.get('type') == 'tool_result':
+                answered.add(part.get('tool_use_id'))
+    return last is not None and last not in answered
 
 
 def write_dispositions(payload, folder, held):

@@ -287,7 +287,8 @@ The prune prints one JSON object. It ends with exit code 0 when it pruned or had
 refused its input. Code 2 means it could not run, and 3 that the session has no ledger. Code 5 means it refused to
 prune, and 6 that it did not finish. Afterwards the reader lists each copy as `removed`, with its fingerprint.
 
-With `--count-check`, kept records are counted apart from calls, as `kept`. The check reports a kept part's pending
+With `--count-check`, kept records are counted apart from calls, as `kept`. It counts as `answered` the dispatches
+whose record carries a keep-or-send answer, either answer, zero included. The check reports a kept part's pending
 file with no record, and two faults, each of which exits 4:
 
 - `a part answered keep was sent with no override of the answer`: a dispatch whose record carries the answer `keep` and

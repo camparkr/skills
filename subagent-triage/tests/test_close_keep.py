@@ -215,6 +215,14 @@ class CloseKeep(unittest.TestCase):
         code, out = self.close(path)
         self.assertEqual(out['keep_answers']['answered'], 2, out)
 
+    def test_a_failed_keep_or_send_request_is_no_answer(self):
+        path = self.plan()
+        self.dispatch('toolu_m1', 'm1', answer='unrecorded (the request failed: timed out)')
+        self.dispatch('toolu_m2', 'm2', answer='unrecorded (the request failed: timed out)')
+        code, out = self.close(path)
+        self.assertEqual(out['keep_answers']['answered'], 0, out)
+        self.assertEqual(out['keep_answers']['read'], 2, out)
+
     # -- Records that do not carry the values, and a kept part sent ---------------------------------------------------
 
     def test_a_part_answered_keep_whose_record_does_not_carry_the_custody_values_reads_unrecorded_and_no_exit(self):

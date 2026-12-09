@@ -346,11 +346,12 @@ every brief it writes, so write this member's brief by hand, as
 ```bash
 python3 <skill>/scripts/brief.py --out <brief path> --member <id> --attempt <n> --persona <name> \
   --persona-file <path> --kind <kind> --task <task id> [--source <path>#<section> ...] [--body <task file>] \
-  --write-set <path> [--write-set <path> ...]
+  --write-set <path> [--write-set <path> ...] [--model <model> --effort <effort>]
 ```
 
 Give `--write-set none` for a read-only member, and each write-set path relative to the repository's root. `--kind`
-takes one of the kinds [`references/decisions.md`](references/decisions.md) lists.
+takes one of the kinds [`references/decisions.md`](references/decisions.md) lists. Give `--model` and `--effort` the
+model and effort the triage assigned the part, so the brief states them and the member can report them.
 [`references/brief-format.md`](references/brief-format.md) sets out the brief: load it when the writer refuses one or
 before you write one by hand, and its 'The options `brief.py` takes' before you give another option, such as for
 another repository or a pending file kept elsewhere.
@@ -375,7 +376,7 @@ Write the plan file before the first dispatch, in the plan folder beside the bri
 with each member's kind, persona and brief as the steps above settled them, and run:
 
 ```bash
-python3 <skill>/scripts/plan.py --proposal <proposal file> --out <plan file> [--plan-request <id>] [--history <folder> ...] [--main <folder>] [--ledger <ledger>]
+python3 <skill>/scripts/plan.py --proposal <proposal file> --out <plan file> [--plan-request <id>] [--history <folder> ...] [--main <folder>] [--ledger <ledger>] [--session <id>]
 ```
 
 Give `--plan-request` the plan request id `planner.py` issued, whether the Triage Subagent ran or was left out, and
@@ -389,6 +390,10 @@ main checkout: the plan records each brief at the same path under the main check
 is merged.
 [`references/plan-format.md`](references/plan-format.md) gives the proposal's keys and the plan's: load it when you
 write the proposal.
+
+Where no plan request was issued, give `--session` your session's id instead, so the script refuses a part you kept in
+this session. Where you give neither, the script takes your harness's session id, and its output's `kept_check` says
+which check it made.
 
 Give `--history` the folder that holds every plan folder: the script leaves out each hop the last closed plan of the
 same pattern marked not cited, and a new plan folder holds no earlier plan ('The next plan' in that file). To keep a

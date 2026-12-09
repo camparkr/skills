@@ -5,4 +5,4 @@ description: 'A test fixture for decide.py, a part that sets a governing text ri
 tags: [fixture]
 ---
 
-Set the wording of the project's rules right, as the owner has already ruled. MARK-CANON
+Set the wording of the project's rules right, as the owner has already ruled. MARK-SETTING-RIGHT

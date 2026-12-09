@@ -34,7 +34,8 @@ INSTRUCTION = briefs.common.return_scripts().parent / 'references' / 'brief-inst
 SESSION = '0e0e0e0e-1111-4222-8333-555555555555'
 PERSONA = BRIEF_FIXTURES / 'personas' / 'builder' / 'builder.md'
 SPEC = BRIEF_FIXTURES / 'spec.md'  # a stand-in specification for --source
-PLACEHOLDERS = ('<absolute path>', '<validator>', '<kinds>', '<probability>', '<line>', '<version>')
+PLACEHOLDERS = ('<absolute path>', '<validator>', '<kinds>', '<probability>', '<line>', '<version>', '<model>',
+                '<effort>')
 # A stand-in front-matter validator that, like the one the brief_frontmatter setting serves, fails a file whose front
 # matter carries no `type`.
 VALIDATOR = FIXTURES / 'validator.py'
@@ -82,7 +83,7 @@ class BriefTests(unittest.TestCase):
 
     def write(self, out=None, member='m1', attempt='1', persona='builder', persona_file=PERSONA, kind='build',
               task_id='2026-01-15-report-refresh', body='task-plain.md', write_set=('src/export.py', 'tests/'),
-              repository=None, pending=None, ledger=None, session=None, env=None, sources=()):
+              repository=None, pending=None, ledger=None, session=None, env=None, sources=(), more=()):
         out = out or self.tmp / 'briefs' / ('%s-%s.md' % (member, attempt))
         arguments = ['--out', str(out), '--member', member, '--attempt', attempt, '--persona', persona,
                      '--persona-file', str(persona_file), '--kind', kind, '--task', task_id,
@@ -99,6 +100,7 @@ class BriefTests(unittest.TestCase):
             arguments += ['--pending', str(BRIEF_FIXTURES / pending)]
         if session:
             arguments += ['--session', session]
+        arguments += list(more)
         done = subprocess.run([sys.executable, str(SCRIPT)] + arguments, capture_output=True, text=True,
                               env=env or clean_env(), timeout=60)
         try:
@@ -174,6 +176,31 @@ class BriefTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertNotIn('No persona was found adequate', path.read_text(encoding='utf-8'))
         self.assertIsNone(out['below_line'])
+
+    def test_the_assigned_model_and_effort_are_stated_before_the_write_set(self):
+        code, out, path = self.write(more=('--model', 'opus', '--effort', 'high'))
+        self.assertEqual(code, 0, out)
+        text = path.read_text(encoding='utf-8')
+        self.assertIn('You run on opus at high effort, as the triage assigned them.', text)
+        self.assertLess(text.index('You run on opus'), text.index('## Write set'))
+        self.assertEqual(out['assigned'], {'model': 'opus', 'effort': 'high'})
+        for placeholder in PLACEHOLDERS:
+            self.assertNotIn(placeholder, text)
+
+    def test_a_model_with_no_effort_or_an_effort_with_no_model_is_refused_and_nothing_written(self):
+        for more in (('--model', 'opus'), ('--effort', 'high'), ('--model', 'opus', '--effort', ' ')):
+            with self.subTest(more=more):
+                code, out, path = self.write(out=self.tmp / 'briefs' / ('m-%d.md' % len(more[1])), more=more)
+                self.assertEqual(code, 1, out)
+                self.assertRegex(out.get('error', ''), 'give --model and --effort together|model is empty|'
+                                 'effort is empty')
+                self.assertFalse(path.exists())
+
+    def test_control_with_neither_the_brief_states_no_assigned_settings(self):
+        code, out, path = self.write()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn('You run on', path.read_text(encoding='utf-8'))
+        self.assertIsNone(out['assigned'])
 
     # -- The brief on the record --------------------------------------------------------------------------------------
 

@@ -118,6 +118,8 @@ wrong.
 The count check also reports these, each apart from the calls:
 
 - `kept`: the number of kept records, zero included. A kept record is never counted as a call.
+- `answered`: the number of dispatches whose record carries a keep-or-send answer, `keep` or `send`, zero included.
+  With no part triaged it reads 0.
 - A kept part's pending file the capture has not written as a record, listed in `absences` as a pending file with no
   record.
 - The fault `a part answered keep was sent with no override of the answer`, for each dispatch whose record carries the

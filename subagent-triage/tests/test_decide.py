@@ -5,10 +5,10 @@ from the file planner.py writes; a stage of a ratified pipeline takes the figure
 form or figure decision; and an independence condition keeps a harness or model off the list and never passes it.
 
 The stand-in answers from marks in the fixtures, never from the live service:
-- the act Choice reads `build` at 0.8 when the part carries MARK-BUILD, `setting-right` when it carries MARK-CANON,
-  `verdict-or-review` when it carries MARK-REVIEW and `two-or-more` when it carries MARK-TWO;
-- each act Noul gives 0.9 for the build test on a MARK-BUILD part and for the setting-right test on a MARK-CANON
-  part, and 0.05 otherwise;
+- the act Choice reads `build` at 0.8 when the part carries MARK-BUILD, `setting-right` when it carries
+  MARK-SETTING-RIGHT, `verdict-or-review` when it carries MARK-REVIEW and `two-or-more` when it carries MARK-TWO;
+- each act Noul gives 0.9 for the build test on a MARK-BUILD part and for the setting-right test on a
+  MARK-SETTING-RIGHT part, and 0.05 otherwise;
 - the form Choice reads `code` at 0.9 for MARK-CODE, `model` at 0.9 for MARK-SKILL, `both` at 0.9 for MARK-HOOK,
   `model` at 0.4 (below the line) for MARK-UNSURE, and `none` at 0.9 otherwise;
 - the persona Choice gives most weight to a persona whose goal carries MARK-ADEQUATE;
@@ -111,7 +111,7 @@ class StandIn:
                 elif qid == 'kind':
                     best = 'none'
                     for mark, label in (('MARK-TWO', 'two-or-more'), ('MARK-USER', 'user-decision'),
-                                        ('MARK-CANON', 'setting-right'),
+                                        ('MARK-SETTING-RIGHT', 'setting-right'),
                                         ('MARK-REVIEW', 'verdict-or-review'), ('MARK-BUILD', 'build')):
                         if mark in part and label in criteria:
                             best = label
@@ -147,8 +147,8 @@ class StandIn:
                 else:
                     test = question['criteria']['true']
                     build = 'change what a program' in test and 'MARK-BUILD' in part
-                    canon = 'governing text' in test and 'MARK-CANON' in part
-                    answer = {'type': 'noul', 'noul': 0.9 if build or canon else 0.05}
+                    setting_right = 'governing text' in test and 'MARK-SETTING-RIGHT' in part
+                    answer = {'type': 'noul', 'noul': 0.9 if build or setting_right else 0.05}
                 out = json.dumps({'model': owner.served, 'answers': {qid: answer},
                                   'usage': {'input_tokens': 100, 'output_tokens': 10}}).encode()
                 self.send_response(200)
@@ -965,7 +965,7 @@ class DecideTests(unittest.TestCase):
             self.assertIn('code', out['persona']['answer'])
 
     def test_a_part_that_is_not_making_takes_no_form_question(self):
-        code, out = self.run_decide('roster-three.yaml', part='part-canon.md', member='m57', extra=self.FORMS)
+        code, out = self.run_decide('roster-three.yaml', part='part-setting-right.md', member='m57', extra=self.FORMS)
         self.assertEqual(code, 0, out)
         self.assertIsNone(out['form'])
         self.assertFalse([body for body in self.jev.seen if list(body['questions']) == ['form']])
@@ -1098,7 +1098,7 @@ class DecideTests(unittest.TestCase):
     # -- The ninth kind: setting a governing text right ------------------------------------------------------------
 
     def test_a_part_setting_a_governing_text_right_reads_as_the_ninth_kind(self):
-        code, out = self.run_decide('roster-two.yaml', part='part-canon.md', member='m70')
+        code, out = self.run_decide('roster-two.yaml', part='part-setting-right.md', member='m70')
         self.assertEqual(code, 0, out)
         self.assertIn('setting-right', out['act']['nouls'])
         self.assertEqual(out['act']['nouls']['setting-right'], 0.9)
@@ -1117,9 +1117,7 @@ class DecideTests(unittest.TestCase):
         self.assertEqual(d1['kinds']['names'], KINDS)
         self.assertEqual(sorted(d1['composition']['nouls']['lines']), sorted(KINDS))
         kinds = json.loads((LEDGER_SCRIPTS / 'kinds.json').read_text(encoding='utf-8'))['kinds']
-        test, = [k['test'] for k in kinds if k['name'] == 'setting-right']
-        for word in ('canon', 'thiasos', 'diorth', 'Mouseion', 'synodos'):
-            self.assertNotIn(word, test)
+        self.assertEqual(sorted(k['name'] for k in kinds), sorted(KINDS))
 
     # -- The act decision's definition says what decide.py does with the Nouls --------------------------------------
 

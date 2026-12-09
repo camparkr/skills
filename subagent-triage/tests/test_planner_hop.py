@@ -64,7 +64,7 @@ def later(stamp, seconds):
 
 def clean_env():
     env = dict(os.environ)
-    for name in ('SUBAGENT_LEDGER_DIR', 'SUBAGENT_LEDGER_SCRIPTS'):
+    for name in ('SUBAGENT_LEDGER_DIR', 'SUBAGENT_LEDGER_SCRIPTS', 'CLAUDE_CODE_SESSION_ID'):
         env.pop(name, None)
     return env
 
@@ -93,9 +93,9 @@ class PlannerHop(unittest.TestCase):
 
     # -- Running the scripts ------------------------------------------------------------------------------------------
 
-    def run_script(self, script, *arguments):
+    def run_script(self, script, *arguments, env=None):
         done = subprocess.run([sys.executable, str(script)] + [str(a) for a in arguments], capture_output=True,
-                              text=True, env=clean_env(), timeout=60)
+                              text=True, env=dict(clean_env(), **(env or {})), timeout=60)
         try:
             out = json.loads(done.stdout)
         except ValueError:
@@ -111,7 +111,7 @@ class PlannerHop(unittest.TestCase):
             arguments += ['--restore', restore]
         return self.run_script(PLANNER, *arguments)
 
-    def write_plan(self, members, request=None, out=None):
+    def write_plan(self, members, request=None, out=None, session=None, env=None):
         """plan.py for `members`, each (member, kind)."""
         proposal = {'task': '2026-01-15-report', 'synthesiser': 'parent', 'parallel': [[m for m, _ in members]],
                     'members': [{'member': m, 'part': 'Part %s.' % m, 'act_kind': k, 'persona': 'builder',
@@ -123,7 +123,9 @@ class PlannerHop(unittest.TestCase):
         arguments = ['--proposal', path, '--out', out, '--ledger', self.ledger, '--history', self.history]
         if request:
             arguments += ['--plan-request', request]
-        code, result = self.run_script(PLAN, *arguments)
+        if session:
+            arguments += ['--session', session]
+        code, result = self.run_script(PLAN, *arguments, env=env)
         return code, result, Path(out)
 
     def close(self, *arguments):
@@ -561,6 +563,50 @@ class PlannerHop(unittest.TestCase):
         self.kept('m2', request='plan-other')
         self.kept('k9', request=made['plan_request'])
         code, out, path = self.write_plan([('m1', 'build'), ('m2', 'build')], made['plan_request'])
+        self.assertEqual(code, 0, out)
+        self.assertTrue(path.exists())
+
+    def test_with_no_plan_request_a_plan_listing_a_part_kept_in_its_session_is_refused_and_nothing_written(self):
+        self.kept('m2')
+        code, out, path = self.write_plan([('m1', 'build'), ('m2', 'build')], session=SESSION)
+        self.assertEqual(code, 1, out)
+        self.assertIn('m2', out['error'])
+        self.assertFalse(path.exists())
+
+    def test_with_no_plan_request_a_part_whose_pending_file_is_still_marked_kept_is_refused(self):
+        folder = self.ledger / '.pending' / SESSION
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / ('%s.json' % ledger.pending_name('triage-m2-1'))).write_text(json.dumps(
+            {'plan_request': 'unrecorded (no plan request)', 'kept': stamped(True, at(1))}), encoding='utf-8')
+        code, out, path = self.write_plan([('m1', 'build'), ('m2', 'build')], session=SESSION)
+        self.assertEqual(code, 1, out)
+        self.assertIn('m2', out['error'])
+        self.assertFalse(path.exists())
+
+    def test_with_no_plan_request_or_session_the_session_comes_from_the_harness_and_a_kept_part_is_refused(self):
+        self.kept('m2')
+        code, out, path = self.write_plan([('m1', 'build'), ('m2', 'build')], env={'CLAUDE_CODE_SESSION_ID': SESSION})
+        self.assertEqual(code, 1, out)
+        self.assertIn('m2', out['error'])
+        self.assertFalse(path.exists())
+
+    def test_with_no_plan_request_and_no_session_the_plan_says_no_kept_check_was_made(self):
+        self.kept('m2')
+        code, out, path = self.write_plan([('m1', 'build'), ('m2', 'build')])
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out['kept_check'], 'not made: no plan request and no session')
+
+    def test_control_with_no_plan_request_a_part_kept_in_another_session_or_another_attempt_does_not_stop_it(self):
+        values = dict((name, 'unrecorded (the pending triage file carries no %s)' % name) for name in (
+            'kind', 'effort_unaided', 'decision_records', 'triage_persona', 'persona_facts', 'chosen_by',
+            'overrides', 'below_line', 'triage_failure', 'harness_assigned', 'sender', 'custodians',
+            'custody_binds', 'kept_or_sent_by', 'task', 'plan_request'))
+        values.update(kept_or_sent=stamped('kept', at(2)), kept=stamped(True, at(2)))
+        written = ledger.kept(ledger=str(self.ledger), session='0e0e0e0e-1111-4222-8333-444444444444', member='m2',
+                              attempt=1, recorded_at_call='toolu_bash_m2', **values)
+        self.assertTrue(written.ok, written)
+        self.kept('m1', attempt=2)
+        code, out, path = self.write_plan([('m1', 'build'), ('m2', 'build')], session=SESSION)
         self.assertEqual(code, 0, out)
         self.assertTrue(path.exists())
 

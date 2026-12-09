@@ -8,6 +8,7 @@ instruction, in that order. A path that does not resolve stops the brief, save t
                      --kind <kind> --task <id> [--body <file>] [--source <path>#<section> ...]
                      --write-set <path> [--write-set <path> ...]
                      [--repository <folder>] [--pending <pending triage file>] [--ledger <folder>] [--session <id>]
+                     [--model <model> --effort <effort>]
 
     --write-set none                  for a read-only member
 
@@ -53,7 +54,10 @@ quoted text is the task's like the rest: a path it names must resolve.
 The member's pending triage file is --pending, or, where
 that is not given, the file the ledger capture names for the member and attempt in the session's pending folder, the
 session being --session or else CLAUDE_CODE_SESSION_ID; where no such file stands, there is none. The below-the-line
-sentence is written where that file carries `below_line`, from its probability, line and version. A pending file
+sentence is written where that file carries `below_line`, from its probability, line and version. The assigned
+settings, the model and effort the parent dispatches the member at, are written where --model and --effort are given,
+from the fenced block under 'The assigned settings' in references/brief-format.md, after the below-the-line sentence
+and before the write set, so the member can report what it was run at. A pending file
 whose persona or kind differs from --persona or --kind stops the brief: record the override first. So does one that
 records the member as sent with no persona, by override, and names no persona since: the brief would put --persona on
 the dispatch's record.
@@ -71,6 +75,7 @@ What stops the brief, each with the reason and exit 1, writing nothing:
   * the task holds a `## Write set` section of its own, which the capture would read as the write set;
   * the member id holds a character a pending file's name cannot keep, or the attempt is not a whole number from 1;
   * the out path already exists: a brief is never overwritten;
+  * --model is given without --effort, or --effort without --model, or either is empty or holds a line break;
   * the settings name no front-matter validator, so the instruction's `<validator>` cannot be filled;
   * the settings' `brief_frontmatter` is not an object of keys and one-line values, or a key of it is, sits under or
     holds a front matter key the capture reads, or another of its own keys.
@@ -102,6 +107,7 @@ FORMAT = common.SKILL / 'references' / 'brief-format.md'
 OPENING_LABEL = 'The opening instruction'
 BELOW_LABEL = 'Below the line'
 NO_INDEX_LABEL = 'No memory index'
+ASSIGNED_LABEL = 'The assigned settings'
 PART_MARK = re.compile(r'^(?:#+[ \t]+|\*\*)(?:\d+\.[ \t]*)?')
 MEMORY_INDEX_KEY = 'memory_index'
 FIXED_FIELDS_KEY = 'brief_frontmatter'  # config.json: the front-matter fields every brief carries as they are
@@ -325,6 +331,11 @@ def compose(args, capture, output_section, call_context):
     attempt = int(args.attempt)
     if not args.persona.strip() or '\n' in args.persona:
         raise Refused('the persona name is empty or holds a line break')
+    if bool(args.model) != bool(args.effort):
+        raise Refused('give --model and --effort together, or neither: the brief states both or none')
+    for name, given in (('model', args.model), ('effort', args.effort)):
+        if given is not None and (not given.strip() or '\n' in given):
+            raise Refused('the %s is empty or holds a line break' % name)
     out = Path(args.out)
     if out.exists() or out.is_symlink():
         raise Refused('the brief %s already exists: a brief is never overwritten' % out)
@@ -434,6 +445,9 @@ def compose(args, capture, output_section, call_context):
                             ('<version>', below['line_version'])):
             sentence = sentence.replace(slot, str(value))
         parts.append(sentence)
+    if args.model:
+        parts.append(fenced_block(FORMAT, ASSIGNED_LABEL).replace('<model>', args.model)
+                     .replace('<effort>', args.effort))
     parts.append('%s\n\n%s' % (capture.WRITE_SET_HEADING, '\n'.join(write_set)))
     parts.append(instruction)
     text = parts[0] + '\n' + '\n\n'.join(parts[1:]) + '\n'
@@ -445,7 +459,7 @@ def compose(args, capture, output_section, call_context):
                                % (args.member, attempt))
     if capture.write_set_of(text) != write_set:
         raise common.CannotRun('the brief\'s write set does not read back as %s' % write_set)
-    for slot in (PERSONA_SLOT, '<validator>', '<kinds>', '<probability>', '<line>', '<version>'):
+    for slot in (PERSONA_SLOT, '<validator>', '<kinds>', '<probability>', '<line>', '<version>', '<model>', '<effort>'):
         if slot in text:
             raise common.CannotRun('the brief still holds the placeholder %s' % slot)
     report = {'brief': str(out), 'member': args.member, 'attempt': attempt, 'persona': args.persona,
@@ -454,6 +468,7 @@ def compose(args, capture, output_section, call_context):
               'persona_file': str(persona_file), 'memory_index': str(memory_index) if memory_index else None,
               'inputs': [path for path, _ in named], 'write_set': write_set, 'repository': repository,
               'below_line': below, 'pending_file': pending_path,
+              'assigned': {'model': args.model, 'effort': args.effort} if args.model else None,
               'sources': [{'path': str(path), 'section': section, 'lines': len(lines)}
                           for path, section, lines in sources]}
     if memory_index is None:
@@ -472,6 +487,8 @@ def main(argv=None):
     parser.add_argument('--pending')
     parser.add_argument('--ledger')
     parser.add_argument('--session')
+    parser.add_argument('--model')
+    parser.add_argument('--effort')
     args, code = common.read_arguments(parser, sys.argv[1:] if argv is None else argv)
     if args is None:
         return code

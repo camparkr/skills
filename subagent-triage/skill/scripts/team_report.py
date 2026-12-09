@@ -76,17 +76,17 @@ gives no reason, stay dispatches the plan does not list (common.sort_dispatches(
     and each part's member, attempt, plan request and time. A kept part is no call: it is counted apart from the
     plan's members and dispatches, and is no fault;
   * `keep_answers`: the keep-or-send answers on the parent's dispatches, in or outside the plan, read as the ledger's
-    count check reads them: `read`, the dispatches whose answer could be read, zero included; `answered`, those
-    whose record carries a keep-or-send answer at all, zero included, so a session with no part triaged reads 0 and
-    is not taken for one whose parts were all answered `send`; `answered_keep`, those
-    answered `keep` (the decision record whose question is `d8-keep`), zero included; `sent_against_keep`, those
-    answered `keep` with no override of that decision, each also a fault, zero included; `custody_sent`, each such
-    dispatch passed over because its record shows `custody_binds` true and its `sender` not among its `custodians`,
-    an unrecorded sender among none, since custody, not the parent, sent the part; and `unrecorded`, each dispatch
-    whose record does not carry `decision_records` or `overrides`, or, answered `keep` with no override, `sender`,
-    `custodians` or `custody_binds`, under the ledger's field setting, with why. An unrecorded dispatch is no fault
-    and changes no exit. A dispatch whose member and attempt match a kept record's is `a kept part was sent` alone:
-    it counts among `answered_keep` where it carries `keep`, and is not reported under both.
+    count check reads them: `read`, the dispatches whose answer could be read, zero included; `answered`, those whose
+    record carries the answer `keep` or `send`, zero included, so a session with no part triaged reads 0 and is not
+    taken for one whose parts were all answered `send`, and a failed request's `unrecorded` answer is none;
+    `answered_keep`, those answered `keep` (the decision record whose question is `d8-keep`), zero included;
+    `sent_against_keep`, those answered `keep` with no override of that decision, each also a fault, zero included;
+    `custody_sent`, each such dispatch passed over because its record shows `custody_binds` true and its `sender` not
+    among its `custodians`, an unrecorded sender among none, since custody, not the parent, sent the part; and
+    `unrecorded`, each dispatch whose record does not carry `decision_records` or `overrides`, or, answered `keep` with
+    no override, `sender`, `custodians` or `custody_binds`, under the ledger's field setting, with why. An unrecorded
+    dispatch is no fault and changes no exit. A dispatch whose member and attempt match a kept record's is `a kept part
+    was sent` alone: it counts among `answered_keep` where it carries `keep`, and is not reported under both.
 
 Kept records are read from the session's ledger file as dispatch records are, by the ledger skill's scripts, under
 the names its count check uses.
@@ -119,6 +119,8 @@ import common  # noqa: E402
 PERSONA, EFFORT = 'd3-figure', 'd4-effort'
 HARNESS, MODEL = common.HARNESS_DECISION, common.MODEL_DECISION
 KEEP, KEEP_ANSWER = common.KEEP_DECISION, 'keep'
+# The keep-or-send decision's two answers; a failed request reads `unrecorded (<reason>)`, which is neither.
+ANSWERS = (KEEP_ANSWER, 'send')
 # The values the keep check reads on a dispatch record, as the ledger's count check reads them.
 KEEP_FIELDS = ('decision_records', 'overrides')
 CUSTODY_FIELDS = ('sender', 'custodians', 'custody_binds')
@@ -431,7 +433,7 @@ def sent_against_keep(sent, kept_faults):
         out['read'] += 1
         answers = [r.get('answer') for r in common.value_of(row, 'decision_records') or []
                    if isinstance(r, dict) and r.get('question') == KEEP]
-        if answers:
+        if any(answer in ANSWERS for answer in answers):
             out['answered'] += 1
         if KEEP_ANSWER not in answers:
             continue

@@ -293,7 +293,28 @@ worktree yourself, use the second form: the check reads the commit the worktree 
 
 Where the user has placed it, the dispatch check runs before each of your Agent and Task calls. It finds the brief as
 the capture does, the first readable file the prompt names, and reads its member and attempt. It refuses, with the
-reason, a call that has no pending triage file for its member and attempt and is not the Triage Subagent's. Where the
-brief names its member, the refusal prints the no-persona override's command for it. The check never refuses a call
-whose triage was attempted and failed, a call recorded with no persona or a member's own dispatch. A check that errors
-refuses nothing.
+reason:
+
+- a call that has no pending triage file for its member and attempt and is not the Triage Subagent's. Where the brief
+  names its member, the refusal prints the no-persona override's command for it; and
+- a call whose effort is absent or is not the level its pending triage file records. That level is the last effort
+  override's, else the effort decision's. The refusal gives the effort passed and the level recorded, and prints the
+  effort override's command. Send the call again with the recorded level, or first record another level and your reason
+  with that command.
+
+The second rule holds even where the file records that another decision failed, or that the part goes with no persona.
+At the recorded level, both calls go through. The check never holds these to an effort:
+
+- the Triage Subagent's dispatch;
+- a call whose pending triage file records no level, because the effort decision failed, the model is offered no level
+  or no triage ran before the no-persona override;
+- a call whose pending triage file cannot be read;
+- a call whose tool takes no effort;
+- a message to a running member, which never reaches the check; and
+- a member's own dispatch, which the check never refuses.
+
+Where the triage ran but the file records no level, your unaided effort is the one to pass. The check lets a call
+without it through, and `close` still reports that call as a fault.
+
+A call refused for its effort, or by the `subagent-return` skill's gate, keeps its pending triage file, so the corrected
+call needs no new triage. A check that errors refuses nothing.

@@ -363,6 +363,75 @@ class RefusedDispatch(World):
         self.assertIn('refused_by_check', classes)
 
 
+# ---------------------------------------------------------------------------
+# A refused call keeps its pending triage or planner's file, for the corrected call
+# ---------------------------------------------------------------------------
+
+class RefusedCallKeepsItsFile(World):
+
+    def planted(self, folder, name, data):
+        path = folder / '.pending' / SESSION / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data), encoding='utf-8')
+        return path
+
+    def triaged(self, folder, call_id):
+        """(a payload whose brief names member m-one, that member's planted triage file)."""
+        stamp = '2026-01-15T00:00:00.000Z'
+        path = self.planted(folder, 'triage-m-one-1.json', {'effort_unaided': {'value': 'medium', 'stamped_at': stamp},
+                                                            'kind': {'value': 'build', 'stamped_at': stamp}})
+        return self.briefed(call_id, '---\nmember: m-one\nattempt: 1\n---\n\nDo the work.\n'), path
+
+    def briefed(self, call_id, text):
+        brief = self.work / 'brief.md'
+        brief.write_text(text, encoding='utf-8')
+        payload = self.dispatch_payload(call_id)
+        payload['tool_input'] = {'prompt': 'Read %s and do it.' % brief}
+        return payload
+
+    def left(self, folder):
+        return sorted(p.name for p in (folder / '.pending' / SESSION).glob('*.json'))
+
+    def assert_kept_after_a_refusal(self, folder, call_id):
+        payload, path = self.triaged(folder, call_id)
+        before = path.read_bytes()
+        self.assertIsNotNone(self.deny(self.wrapped('PreToolUse', payload, folder)))
+        self.assertEqual(self.left(folder), ['triage-m-one-1.json'],
+                         'the triage file stays, and the call\'s own pending file goes')
+        self.assertEqual(path.read_bytes(), before)
+
+    def assert_removed(self, folder, call_id):
+        payload, path = self.triaged(folder, call_id)
+        self.assertIsNone(self.deny(self.wrapped('PreToolUse', payload, folder)))
+        self.assertFalse(path.exists(), 'no triage file outlives the record of a call that went out')
+        sent, = self.records(folder)
+        self.assertEqual(sent['effort_unaided']['value'], 'medium')
+
+    def test_l1_a_call_the_dispatch_check_refuses_keeps_its_triage_file(self):
+        self.assert_kept_after_a_refusal(self.ledger(checks={'dispatch': 'refuse'}), 'toolu_t_0501')
+
+    def test_l2_a_call_the_gate_refuses_keeps_its_triage_file(self):
+        self.assert_kept_after_a_refusal(self.ledger(checks={'gate': 'refuse'}), 'toolu_t_0502')
+
+    def test_l3_the_planner_s_own_dispatch_the_gate_refuses_keeps_its_file_for_the_next_call(self):
+        folder = self.ledger(checks={'gate': 'refuse'})
+        path = self.planted(folder, 'planner-plan-7a7a.json', {})
+        text = 'Plan the team for plan request plan-7a7a.\n'
+        self.assertIsNotNone(self.deny(self.wrapped('PreToolUse', self.briefed('toolu_t_0503', text), folder)))
+        self.assertEqual(self.left(folder), ['planner-plan-7a7a.json'])
+        self.ledger()  # the gate off
+        self.assertIsNone(self.deny(self.wrapped('PreToolUse', self.briefed('toolu_t_0504', text), folder)))
+        self.assertFalse(path.exists())
+        sent = [r for r in self.records(folder) if r.get('call_id') == 'toolu_t_0504']
+        self.assertEqual([r['record'] for r in sent], ['dispatch'])
+        self.assertIn('plan request plan-7a7a', sent[0]['member'])
+
+    def test_l4_a_call_the_check_passes_loses_its_triage_file(self):
+        self.assert_removed(self.ledger(checks={'dispatch': 'pass'}), 'toolu_t_0505')
+
+    def test_l5_a_call_whose_check_errors_goes_out_and_loses_its_triage_file(self):
+        self.assert_removed(self.ledger(checks={'dispatch': 'error'}), 'toolu_t_0506')
+
 
 # ---------------------------------------------------------------------------
 # The hook's time limit, set explicitly above the capture's longest wait (written after wrapper.py)

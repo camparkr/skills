@@ -102,7 +102,9 @@ config.json's fields to read them)`, and that note never changes the exit either
 of dispatches inside the window whose record carries the keep-or-send answer `keep` or `send`, zero included, as the
 planning skill's close counts it (keep_answered()); a failed request's `unrecorded` answer is neither. A dispatch that
 does not carry `decision_records` or `overrides` makes it the same note as the keep fault's, and that changes no
-exit. `{}` states none; any fault exits 4.
+exit. These three, the keep fault, `kept_sent` and `answered`, leave out each dispatch a check or the gate refused
+(its return's class is `refused_by_check`), as the planning skill's close does: it sent no part (not_refused()). `{}`
+states none; any fault exits 4.
 It prints counts only, never an id or a tool input. A transcript it cannot read gives its caller's count as
 `unrecorded (<why>)`, and the difference as `unrecorded (<n> transcripts could not be read)`, never a
 number made over a count it did not make; where a readable caller still shows a difference, that
@@ -1206,6 +1208,8 @@ KEEP_ANSWER = 'keep'
 # The keep-or-send decision's two answers; a failed request reads `unrecorded (<reason>)`, which is neither.
 KEEP_ANSWERS = (KEEP_ANSWER, 'send')
 KEPT_RECORD = 'kept'
+# The class of a refused dispatch's return, as the capture writes it.
+REFUSED_CLASS = 'refused_by_check'
 FAULT_KEPT_SENT = 'a kept part was sent'
 KEPT_SENT_FIELDS = ('member', 'attempt')
 KEPT_SENT_UNREAD = ('unrecorded (%d dispatches do not carry member or attempt under the field setting; '
@@ -1476,6 +1480,16 @@ def _custody_sent(record):
     return not (isinstance(sender, str) and not is_unrecorded(sender) and sender in custodians['value'])
 
 
+def not_refused(records):
+    """`records` less each dispatch whose return's class is REFUSED_CLASS: a check or the gate refused the call before
+    it ran, so it sent no part. Every other record stays."""
+    refused = set(record.get('call_id') for record in records if record.get('record') == 'return'
+                  and isinstance(record.get('outcome_reason'), dict)
+                  and record['outcome_reason'].get('class') == REFUSED_CLASS)
+    return [record for record in records
+            if record.get('record') != 'dispatch' or record.get('call_id') not in refused]
+
+
 def keep_faults(records, since=None, until=None):
     """{fault: count}: each dispatch inside the window whose record carries the keep-or-send answer `keep` and no
     override of that decision, unless its record shows that custody sent the part (_custody_sent()): the planning
@@ -1673,10 +1687,11 @@ def main(argv=None):
             check['faults'] = return_faults(records, session, args.transcript, handback_tools(args.harness))
             for name, count in decision_faults(records).items():
                 check['faults'][name] = check['faults'].get(name, 0) + count
-            check['faults'].update(keep_faults(records, parse_time(args.since), parse_time(args.until)))
-            check['answered'] = keep_answered(records, parse_time(args.since), parse_time(args.until))
+            sent = not_refused(records)
+            check['faults'].update(keep_faults(sent, parse_time(args.since), parse_time(args.until)))
+            check['answered'] = keep_answered(sent, parse_time(args.since), parse_time(args.until))
             check['kept'] = kept_count(records, parse_time(args.since), parse_time(args.until))
-            check['kept_sent'] = kept_sent(records, parse_time(args.since), parse_time(args.until))
+            check['kept_sent'] = kept_sent(sent, parse_time(args.since), parse_time(args.until))
             if check['kept_sent']:
                 check['faults'][FAULT_KEPT_SENT] = check['kept_sent']
             more = more + kept_unwritten(folder, session)

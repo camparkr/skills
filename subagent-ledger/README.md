@@ -1,7 +1,7 @@
 # subagent-ledger
 
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](../LICENSE)
-![Version](https://img.shields.io/badge/version-0.2.8-green.svg)
+![Version](https://img.shields.io/badge/version-0.2.9-green.svg)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)
 ![OS](https://img.shields.io/badge/OS-macOS%20%7C%20Linux-lightgrey.svg)
 ![Platforms](https://img.shields.io/badge/platforms-Claude%20Code%20%7C%20Codex%20%7C%20OpenCode%20%7C%20Gemini%20CLI%20%7C%20Cursor-lightgrey.svg)
@@ -295,6 +295,8 @@ file with no record, and two faults, each of which exits 4:
   no override. It passes over a part that custody sent, whose record shows `custody_binds` true and a `sender` not
   among its `custodians`.
 - `a kept part was sent` (also `kept_sent`): a dispatch whose session, member and attempt match a kept record's.
+
+`answered` and both faults leave out a dispatch that a check or the gate refused, since it sent no part.
 
 The default setting leaves the values these read off a dispatch record. Turn on `decision_records` and `overrides`,
 and `sender`, `custodians` and `custody_binds`, for the first, and `member` and `attempt` for the second, in

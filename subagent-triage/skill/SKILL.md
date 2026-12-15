@@ -32,7 +32,7 @@ Its decisions are written for Jev, TypeSafe's decision engine, at model `jev-1.1
 - **the ledger**: the record of each session's calls that the `subagent-ledger` skill keeps. Its **capture** is the
   hook that writes it.
 - **pending triage file**: the file this skill writes for a member before its dispatch. The capture copies it onto
-  the dispatch record and removes it.
+  the dispatch record and removes it, unless a check refused the call.
 - **line**: the probability at or above which a decision's answer counts. An answer **below the line** is still
   used, and its record marks it.
 - **the Triage Subagent**: the subagent you dispatch once for a delegation that divides, briefed with this skill to
@@ -50,11 +50,12 @@ Its decisions are written for Jev, TypeSafe's decision engine, at model `jev-1.1
 
 Every Agent or Task call is a dispatch, whether or not you planned to use the skill. A search or a page fetch sent as
 an Agent call is a dispatch like any other: the dispatch check, where the user has placed it, refuses any call with no
-triage, and the ledger must hold every dispatch to be checked. Where no persona on the roster fits such a call, the
-no-persona path ('Which path') is the lighter one: it asks no decision, records your reason in the member's pending
-triage file, and the dispatch check lets the call through. Your own search, fetch and MCP tools send no subagent: they
-are not dispatches, and the ledger records each as a call of its own. A resumption, or a message to a running member,
-continues an earlier dispatch and does not go through again.
+triage and any call not at the effort its triage recorded ('Dispatch'), and the ledger must hold every dispatch to be
+checked. Where no persona on the roster fits such a call, the no-persona path ('Which path') is the lighter one: it
+asks no decision, records your reason in the member's pending triage file, and the dispatch check lets the call
+through. Your own search, fetch and MCP tools send no subagent: they are not dispatches, and the ledger records each as
+a call of its own. A resumption, or a message to a running member, continues an earlier dispatch and does not go
+through again.
 
 ## Commands
 
@@ -260,8 +261,10 @@ Read the output:
   Otherwise it goes to a custodian. Whether you are one is read when you keep or override, never by the decision,
   which never reads who sent the part.
 
-Where a request to Jev failed, exiting 3, the output and the pending file record the failure and its reason, and the
-dispatch check still lets the dispatch through.
+Where a request to Jev failed, exiting 3, the output and the pending file record the failure and its reason. The
+dispatch check still lets the dispatch through, provided the call carries the effort decided, or your override's. Where
+the file records neither, your own unaided effort is the one to pass: the check lets a call without it through, but
+`close` reports that call as a fault.
 
 After a failed decision, choose as the decision would have: the kind from what the part's text asks for; the persona
 whose declared goal fits; your own unaided effort, which the script passes anyway.
@@ -288,7 +291,7 @@ python3 <skill>/scripts/override.py --pending <pending file> --decision <decisio
   in the plan folder in the main checkout. Commit it by path and dispatch with it. The plan's entry keeps the brief
   and persona the Triage Subagent wrote.
 - `d4-effort`, `d6-harness` and `d7-model`: `--level <level>`, `--harness <name>` and `--model <name>`. Override any
-  of them any time before the dispatch.
+  of them any time before the dispatch, or after the check refuses it for its effort: the pending file is still there.
 - `d8-keep`, the keep-or-send answer: `--outcome kept` or `--outcome sent`, the other way from the answer. Override it
   before you keep or send the part. A reason is required. For a part of a plan, an override to `sent` sends it as one
   part outside the plan. A planned part you keep clears its plan entry: its kept record, which names the plan request, is
@@ -326,7 +329,8 @@ A kept part that you then dispatch is a fault, `a kept part was sent`, which the
 too. To send a part you answered `keep`, override the answer to `sent` first.
 
 **No persona.** A dispatch you send with no persona still goes through the triage, as an override with your reason.
-Record it before you send it, and the dispatch check lets it through:
+Record it before you send it, and the dispatch check lets it through, at the recorded effort where the triage decided
+one:
 
 ```bash
 python3 <skill>/scripts/override.py --decision no-persona --pending <pending file> --reason "<why>"
@@ -461,15 +465,24 @@ Dispatch each member as the plan's parallel order says:
 - the `effort` input carries `effort.pass`, or your effort override's level; and
 - a writer runs in its own worktree (in Claude Code, the Agent tool's `isolation: "worktree"`).
 
-A member whose pending file records no model and no effort, as for the Triage Subagent and a dispatch with no persona,
-goes with neither. 'Leave these alone' forbids passing a value the file does not record, and `close` checks neither.
+A member whose pending file records no model and no effort goes with neither: the Triage Subagent, and a dispatch with
+no persona where no triage ran. 'Leave these alone' forbids passing a value the file does not record, and `close`
+checks neither. A part you triaged and then send with no persona carries the model and effort its file records.
 
 The tool asks for `effort` only when you are told to give it, and this is that instruction. `close` checks each
-value you pass against the one recorded.
+value you pass against the one recorded. The dispatch check, where the user has placed it, checks the effort before the
+call goes.
 
-The dispatch check, where the user has placed it, refuses a call with no pending triage file for its member and
-attempt, unless it is the Triage Subagent's. [`references/brief-format.md`](references/brief-format.md), 'The
-dispatch check', gives its full rules: load it when it refuses a dispatch.
+That check refuses:
+
+- a call with no pending triage file for its member and attempt, unless it is the Triage Subagent's; and
+- a call whose `effort` is absent or is not the recorded one: your last effort override's level, else the effort
+  decision's. Send the call again with the level the refusal names. To pass another level, first record an effort
+  override with the command the refusal prints. The refused call keeps its pending file, so it needs neither a new
+  triage nor the no-persona path.
+
+[`references/brief-format.md`](references/brief-format.md), 'The dispatch check', gives its full rules: load it when it
+refuses a dispatch.
 
 **Where a check on a return failed,** the `subagent-return` skill's gate refuses these scripts and your dispatches
 until you record your decision. Record it first.

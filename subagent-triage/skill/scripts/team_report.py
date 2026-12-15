@@ -248,16 +248,15 @@ def effort_faults(row):
     if unaided is None:
         return []
     out = []
-    level = decision(row, EFFORT)
-    level = level.get('answer') if isinstance(level, dict) else None
     passed = row.get('effort_assigned')
-    chosen = [o for o in overrides_of(row) if o.get('decision') == EFFORT]
-    if chosen:
-        expected, why = chosen[-1].get('level_passed'), 'the effort override records %s' % chosen[-1].get(
-            'level_passed')
-    elif level in common.LEVELS:
-        expected, why = level, 'the effort decision\'s level is %s and no override is recorded' % level
+    expected, source = common.recorded_level(row)
+    if source == common.BY_OVERRIDE:
+        why = 'the effort override records %s' % expected
+    elif source == common.BY_DECISION:
+        why = 'the effort decision\'s level is %s and no override is recorded' % expected
     else:
+        level = decision(row, EFFORT)
+        level = level.get('answer') if isinstance(level, dict) else None
         expected, why = unaided, 'the effort decision gave no level (%s), so the unaided level %s is the one to ' \
                                  'pass' % (level, unaided)
     if passed != expected:

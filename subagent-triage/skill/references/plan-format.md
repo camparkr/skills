@@ -88,8 +88,8 @@ Triage Subagent's pending file, `<ledger>/.pending/<session>/planner-<plan reque
 and the time. Where the last closed plan of the delegation's pattern marked his hop not cited, and the parent gives no
 restore, it writes no such file ('The next plan' below). The ledger's capture reads no value from it: its name is the evidence. Where the Triage Subagent's
 brief carries no member key and names that plan request id, standing alone, the capture records the dispatch as the
-planner's own, naming the plan request, and removes the file. Give the same id to `plan.py`, so the plan names it
-too.
+planner's own, naming the plan request, and removes the file, unless the gate refused the call. Give the same id to
+`plan.py`, so the plan names it too.
 
 Beside it, the script writes the parent's unaided effort for each piece of the delegation,
 `<ledger>/.pending/<session>/unaided-<plan request>.effort`, each level stamped from the clock. Its name ends in

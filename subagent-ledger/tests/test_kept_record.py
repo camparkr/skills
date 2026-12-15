@@ -832,5 +832,62 @@ class KeptPartSent(World):
         self.assertEqual(out['count_check']['kept'], 0)
 
 
+# ---------------------------------------------------------------------------
+# A dispatch a check refused sent no part: the count check leaves it out of the three figures, as the close does
+# ---------------------------------------------------------------------------
+
+REFUSING = "import json, sys; sys.stdin.read(); print(json.dumps({'refuse': True, 'reason': 'held by the check'}))"
+
+
+class RefusedDispatchSentNoPart(World):
+
+    def agent_call(self, member, call_id, refused=False):
+        """The member's call through the wrapper, with a stand-in dispatch check that refuses it or with none."""
+        config = {'fields': 'all'}
+        if refused:
+            check = self.tmp / 'refusing.py'
+            check.write_text(REFUSING + '\n', encoding='utf-8')
+            config['checks'] = {'dispatch': '"%s" "%s"' % (sys.executable, check)}
+        (self.ledger / 'config.json').write_text(json.dumps(config), encoding='utf-8')
+        brief = self.work / ('brief-%s.md' % member)
+        brief.write_text('---\nmember: %s\nattempt: 1\n---\nDo the work.\n' % member, encoding='utf-8')
+        payload = {'session_id': SESSION, 'transcript_path': str(self.tmp / 'none.jsonl'), 'cwd': str(self.work),
+                   'hook_event_name': 'PreToolUse', 'tool_name': 'Agent', 'tool_use_id': call_id,
+                   'tool_input': {'description': 'a part', 'prompt': 'Read %s.' % brief}}
+        done = subprocess.run([sys.executable, str(SCRIPTS / 'wrapper.py'), 'PreToolUse', '--ledger',
+                               str(self.ledger)], input=json.dumps(payload), capture_output=True, text=True,
+                              env=self.env(), cwd=str(self.work), timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual('"deny"' in done.stdout, refused, done.stdout)
+
+    def test_c1_a_part_answered_send_refused_then_sent_is_one_answer(self):
+        self.plant('m-ra', 1, triage_file(answer='send'))
+        self.agent_call('m-ra', 'toolu_rd_1', refused=True)
+        self.agent_call('m-ra', 'toolu_rd_2')
+        code, out = self.count_check(['toolu_rd_1', 'toolu_rd_2'])
+        check = out['count_check']
+        self.assertEqual(check['answered'], 1, check)
+        self.assertEqual((check['difference'], check['faults'], code), (0, {}, 0))
+
+    def test_c2_a_part_answered_keep_whose_only_dispatch_was_refused_is_no_fault(self):
+        self.plant('m-rb', 1, triage_file(answer='keep'))
+        self.agent_call('m-rb', 'toolu_rd_3', refused=True)
+        code, out = self.count_check(['toolu_rd_3'])
+        check = out['count_check']
+        self.assertEqual((check['faults'], code), ({}, 0), check)
+        self.assertEqual((check['difference'], check['answered']), (0, 0))
+
+    def test_c3_a_part_refused_and_then_kept_is_no_fault(self):
+        planted = self.plant('m-rc', 1, triage_file(answer='keep'))
+        self.agent_call('m-rc', 'toolu_rd_4', refused=True)
+        self.assertTrue(planted.exists(), 'the refusal leaves the file the keep needs')
+        self.plant('m-rc', 1, kept_file())
+        self.shell_post()
+        code, out = self.count_check(['toolu_rd_4'])
+        check = out['count_check']
+        self.assertEqual((check['faults'], code), ({}, 0), check)
+        self.assertEqual((check['kept'], check['kept_sent'], check['difference']), (1, 0, 0))
+
+
 if __name__ == '__main__':
     unittest.main()

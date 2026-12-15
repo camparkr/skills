@@ -64,7 +64,8 @@ since no persona goes out, sets `chosen_by` to the dispatching agent and stamps 
 `kept_or_sent_by` as the dispatching agent, each restamped; any decision record is left as it was. Where no triage ran,
 the first form writes the member's pending triage file, <ledger>/.pending/<session>/triage-<member>-<attempt>.json,
 holding the override alone; the dispatch's brief names that member and attempt as any brief does. The second form
-takes a pending file that exists. The dispatch check lets the dispatch through and says why.
+takes a pending file that exists. The dispatch check lets the dispatch through and says why; where a triage decided a
+level, it does so only at the recorded effort.
 
 Custody comes first. A part custody binds, one that works on a unit the register records, is never sent with no
 persona, whether or not its custodians include the parent: it goes to a custodian. Custody is read from the file's own

@@ -7,8 +7,8 @@ dispatched, unless the last closed plan of the pattern those kinds make marked t
 
 It writes the planner's own pending file, <ledger>/.pending/<session>/planner-<plan-request-id>.json, before the
 planner is dispatched, and prints the new plan-request id. The planner's brief names that id, standing alone; the
-ledger's capture then records the dispatch as the planner's own and removes the file. Its name is its whole content
-to the capture; it holds the id and the time it was written.
+ledger's capture then records the dispatch as the planner's own and removes the file, unless the gate refused the call.
+Its name is its whole content to the capture; it holds the id and the time it was written.
 
 Beside it, it writes the parent's unaided effort file, <ledger>/.pending/<session>/unaided-<plan-request-id>.effort:
 for each piece of the delegation --effort names, the level the parent would give it unaided, each stamped from the

@@ -128,6 +128,8 @@ The count check also reports these, each apart from the calls:
 - The fault `a kept part was sent`, also printed as `kept_sent`, for each dispatch whose session, member and attempt
   match a kept record's, whichever came first. A resumption is not counted again.
 
+`answered` and both faults leave out a dispatch that a check or the gate refused, since it sent no part.
+
 Both faults read values the default setting leaves off a dispatch record. For the first, select `decision_records`
 and `overrides`, and `sender`, `custodians` and `custody_binds` for a part answered `keep`. For the second, select
 `member` and `attempt`. Name them in `config.json`'s `fields`, or set `"fields": "all"`. Where a dispatch in the

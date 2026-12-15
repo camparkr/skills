@@ -3,7 +3,7 @@
 **Every dispatch decided before being sent.**
 
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](../LICENSE)
-![Version](https://img.shields.io/badge/version-0.1.0%20(pre--release)-lightgrey.svg)
+![Version](https://img.shields.io/badge/version-0.1.1%20(pre--release)-lightgrey.svg)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)
 ![Platforms](https://img.shields.io/badge/platforms-Claude%20Code-lightgrey.svg)
 ![Jev](https://img.shields.io/badge/Jev-1.13.0-blue.svg)
@@ -271,8 +271,8 @@ This skill's triage is not the ledger's own `triage_command`, which reads a brie
   same pattern runs without him where it was not.
 - **Eligibility trusts its sources.** A persona's standing comes from its file's ratified declaration, and the skill
   checks only that the mark is there. A register of capabilities narrows the set only where the parent names one.
-- **The dispatch check is evidence, not a lock.** It finds a pending triage file for the member and attempt. A parent
-  that writes one by hand gets past it.
+- **The dispatch check is evidence, not a lock.** It finds a pending triage file for the member and attempt, and
+  compares the effort passed with the level that file records. A parent that writes that file by hand gets past it.
 - **Claude Code only.** Other harnesses wait on probes of whether they take a per-call effort and carry a brief's
   front matter to the record.
 - **Jev is required** for the decisions, which are written for model `jev-1.13.0`. Without it, every decision

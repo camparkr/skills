@@ -27,10 +27,11 @@ What each part does:
     and the wrapper has it write the witness line carrying the hand-back's result, refused or not, before the call
     goes on and so before its report can reach the parent.
   * The gate runs before anything else at the parent's PreToolUse. Where it refuses, the call is refused: an Agent or
-    Task call gets its dispatch record and one `failed` return, class refused_by_check, as a refused dispatch does;
-    for any other tool the capture is not run, since the call never runs. A gate that errors or overruns refuses
-    nothing, and a witness line records its result, `not_checkable (...)`, under `check_results`. A member's tool
-    call never meets the gate; where no check and no capture route applies to it, the wrapper exits at once.
+    Task call gets its dispatch record and one `failed` return, class refused_by_check, as a refused dispatch does,
+    and its pending triage or planner's file stays for the corrected call; for any other tool the capture is not run,
+    since the call never runs. A gate that errors or overruns refuses nothing, and a witness line records its result,
+    `not_checkable (...)`, under `check_results`. A member's tool call never meets the gate; where no check and no
+    capture route applies to it, the wrapper exits at once.
   * The context step runs after the capture, so a foreground call's return is on the record when it reads. Its text
     is printed as hookSpecificOutput additionalContext, at PostToolUse and at UserPromptSubmit alike.
   * At PostToolUse on a hand-back tool the kept result is marked delivered, with the SHA-256 of the message
@@ -40,7 +41,8 @@ What each part does:
     `wrapper`: `check_seconds`, `result`, `refused` and `reason`, the reason the check gave for letting the call
     through or refusing it (null where the check gave none, as one that errors or overruns does). Where it
     refused, the capture writes the dispatch record and then one `failed` return, class refused_by_check, with the
-    refusal's text, both at this PreToolUse, and no pending file is left.
+    refusal's text, both at this PreToolUse. The call's own pending file is removed; its pending triage or planner's
+    file stays, so the corrected call carries the same values.
   * The capture runs on every path. The wrapper refuses only where a check that ran decided to: never because the
     capture failed or the check failed. A refusal is printed in the form the event takes: at PreToolUse,
     hookSpecificOutput with permissionDecision `deny` and the reason; at SubagentStop, {"decision": "block",
@@ -286,7 +288,7 @@ def handle(event, text, folder_named):
     tool = payload.get('tool_name')
     with contextlib.redirect_stdout(io.StringIO()):
         if not gated or tool in DISPATCH_TOOLS:
-            capture.handle(event, text, folder_named)
+            capture.handle(event, text, folder_named, refused=decision is not None)
         if decision is not None and (which == 'dispatch' or (gated and tool in DISPATCH_TOOLS)):
             capture.refused_dispatch(payload, folder_named, decision)
         if which == 'handback' and kept is not None:

@@ -757,7 +757,7 @@ def sort_dispatches(plan, rows):
 
 
 # ---------------------------------------------------------------------------
-# A part's pending triage file, as the keep and its overrides read it
+# A part's pending triage file, as the keep, its overrides, the dispatch check and the close read it
 # ---------------------------------------------------------------------------
 
 def records_of(data, question):
@@ -765,6 +765,25 @@ def records_of(data, question):
     held = data.get('decision_records')
     return [r for r in (held.get('value') if isinstance(held, dict) else None) or []
             if isinstance(r, dict) and r.get('question') == question]
+
+
+BY_OVERRIDE, BY_DECISION = 'override', 'decision'
+
+
+def recorded_level(held):
+    """(level, source): the effort level recorded for a part, and whether an override or the decision gave it. `held` is
+    a pending triage file's data or a dispatch record, which hold the two values alike. The level is the last effort
+    override's, as written; else the effort decision's, where that is a level; else None, with no source. The dispatch
+    check and the close both read it here, so the two agree."""
+    if not isinstance(held, dict):
+        return None, None
+    chosen = [o for o in value_of(held, 'overrides') or [] if isinstance(o, dict)
+              and o.get('decision') == EFFORT_DECISION]
+    if chosen:
+        return chosen[-1].get('level_passed'), BY_OVERRIDE
+    found = records_of(held, EFFORT_DECISION)
+    answer = found[-1].get('answer') if found else None
+    return (answer, BY_DECISION) if answer in LEVELS else (None, None)
 
 
 def custody_record(data):

@@ -40,16 +40,17 @@ What each event does:
     `unrecorded (the first file the prompt names is not a brief: <path>)`, and `harness_payload.kinds_read_from`
     says act_kind and triage_kind were read from that file. A member's pending triage file,
     `triage-<member>-<attempt>.json` (pending.schema.json; read by pending.py), has each value copied onto the
-    record with its stamp, and is removed once the record is written; where it carries `kind`, no triage runs and
-    `harness_payload.triage_source` names the file. A malformed file writes an error line at stage `pending`, each
-    value reads unrecorded, and the record is still written. A file the keep script has marked kept is left for the
-    kept record its parent's next shell call writes: each value reads `unrecorded (the part's pending triage file is
-    marked kept)`, the triage runs as for no file, and no error line is written. A brief with no member id that names
-    the plan request of a `planner-<id>.json` pending file is the planning skill's own dispatch: `member` and
-    `attempt` say so and name the request, and the file is removed. `session_effort` is the payload's `effort.level`. A writer, whose
-    brief's `## Write set` names a path, gets `baseline`: the working folder's HEAD, which its worktree branches
-    from. The planning skill's own dispatch is a writer where its brief names a write set too. Nothing is removed
-    outside <ledger>/.pending/<session>/, and no path a pending file names is followed.
+    record with its stamp, and is removed once the record is written, unless the wrapper refused the call; where it
+    carries `kind`, no triage runs and `harness_payload.triage_source` names the file. A malformed file writes an
+    error line at stage `pending`, each value reads unrecorded, and the record is still written. A file the keep
+    script has marked kept is left for the kept record its parent's next shell call writes: each value reads
+    `unrecorded (the part's pending triage file is marked kept)`, the triage runs as for no file, and no error line
+    is written. A brief with no member id that names the plan request of a `planner-<id>.json` pending file is the
+    planning skill's own dispatch: `member` and `attempt` say so and name the request, and the file is removed, unless
+    the wrapper refused the call. `session_effort` is the payload's `effort.level`. A writer, whose brief's
+    `## Write set` names a path, gets `baseline`: the working folder's HEAD, which its worktree branches from. The
+    planning skill's own dispatch is a writer where its brief names a write set too. Nothing is removed outside
+    <ledger>/.pending/<session>/, and no path a pending file names is followed.
   * PreToolUse on SendMessage to an agent this ledger holds: `continues_call_id`, `member` and `attempt` of the
     dispatch it continues, joined by agent id through the join file or the return record; and `session_effort`.
   * SubagentStart: a witness line, and a pending file keyed by the agent id. Each message still
@@ -320,6 +321,7 @@ class Held:
         agent = payload.get('agent_id') or response.get('agentId')
         self.agent_id = _text(agent, 'unrecorded (no agent id in %s)' % self.event)
         self.keys = sorted(str(key) for key in payload)
+        self.refused = False
 
     def error(self, folder, stage, reason, record='unknown'):
         ledger.error(ledger=folder, stage=stage, reason=reason, session=self.session,
@@ -354,8 +356,9 @@ def main(argv=None):
     return 0
 
 
-def handle(event, text, folder=None):
-    """Handle one hook event's payload text. Never raises; every failure is an error line."""
+def handle(event, text, folder=None, refused=False):
+    """Handle one hook event's payload text. Never raises; every failure is an error line. `refused` is true where the
+    wrapper refused the call: its pending triage or planner's file then stays for the corrected call."""
     _ARRIVAL['at'] = time.monotonic()
     try:
         payload = json.loads(text)
@@ -367,6 +370,7 @@ def handle(event, text, folder=None):
                                 % (shown, exc))
         return
     held = Held(event, payload)
+    held.refused = refused
     try:
         folder = ledger.ledger_folder(folder)
         _route(event, payload, folder, held)
@@ -512,14 +516,15 @@ def pre_agent(payload, folder, held):
         })
     written = ledger.dispatch(ledger=folder, brief=brief or None, prompt=prompt if source and prompt else None,
                               **fields)
-    if taken is not None and getattr(written, 'ok', False):
+    if taken is not None and getattr(written, 'ok', False) and not held.refused:
         with pending_lock(folder, held.session):
             pending.remove(pending_dir(folder, held.session), taken)
 
 
 def refused_dispatch(payload, folder, text):
     """The return of a dispatch the wrapper's PreToolUse check refused: `failed`, class refused_by_check, the
-    refusal's text, written at that PreToolUse after its dispatch record; no pending file is left. Never raises."""
+    refusal's text, written at that PreToolUse after its dispatch record. The call's own pending file is removed; its
+    pending triage or planner's file stays for the corrected call. Never raises."""
     held = Held('PreToolUse', payload)
     try:
         folder = ledger.ledger_folder(folder)

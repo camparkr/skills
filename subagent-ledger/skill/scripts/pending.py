@@ -8,15 +8,17 @@ returns each value with its stamp, for the dispatch record, and the kind where t
 runs no triage of its own. A value the file does not carry is given as `unrecorded (<why>)`, saying the file was copied
 and lacked it. A file that does not validate gives each value as `unrecorded (<why>)` and a problem the
 capture writes as an error line; the dispatch record is still written. Once the record is written the capture calls
-remove(), and no pending file outlives its record. A file the keep script has marked kept is not the dispatch's: it is
-left in place for the kept record, and the dispatch gives each value as MARKED_KEPT.
+remove(), so no pending file outlives the record of a call that went out. Where the wrapper refused the call, the
+capture does not call it, and the file stays for the corrected call. A file the keep script has marked kept is not the
+dispatch's: it is left in place for the kept record, and the dispatch gives each value as MARKED_KEPT.
 
 Nothing here follows a path a pending file names, and nothing is removed outside the session's pending folder:
 the file name is made from the member and attempt through ledger.pending_name(), which keeps no separator, and
 the file's own folder must be that folder.
 
 take_planner() finds the planning skill's own pending file, planner-<plan-request-id>.json, whose id the brief of a
-dispatch carrying no member names. The capture records that dispatch as the planner's own and removes the file.
+dispatch carrying no member names. The capture records that dispatch as the planner's own and removes the file, unless
+the wrapper refused the call.
 
 Kept check results: a check the wrapper runs at a stop or a hand-back leaves its result in
 <ledger>/.pending/<session>/check-<agent>-<n>.json, numbered in the order the checks ran (pending.schema.json,
@@ -71,8 +73,8 @@ _SCHEMA = {}
 
 class Taken(object):
     """What a pending triage file gave a dispatch: `values` for the record, the `kind` or None, the file's `name`,
-    the `problem` an error line names or None, and `path`, the file to remove once the record is written, unless
-    `kept` says the file is marked kept and stays for its kept record."""
+    the `problem` an error line names or None, and `path`, the file to remove once the record is written, unless the
+    wrapper refused the call, or `kept` says the file is marked kept and stays for its kept record."""
 
     def __init__(self, name, path, values=None, kind=None, problem=None, kept=False):
         self.name = name
@@ -103,8 +105,9 @@ def take_triage(directory, member, attempt, safe, validate):
     """Read the pending triage file for this member and attempt in `directory`, the session's pending folder.
 
     `safe` names files as the capture does; `validate(instance, schema, ref)` is the ledger's validator. Returns
-    None where there is no such file, else a Taken. The file is not removed here: remove() does that once the
-    record is written. A file marked kept gives each value as MARKED_KEPT, and no kind, and remove() leaves it.
+    None where there is no such file, else a Taken. The file is not removed here: the capture calls remove() once the
+    record is written, unless the wrapper refused the call. A file marked kept gives each value as MARKED_KEPT, and no
+    kind, and remove() leaves it.
     """
     directory = Path(directory)
     name = triage_file_name(member, attempt, safe)
@@ -134,7 +137,8 @@ def take_planner(directory, text):
     """The planning skill's own pending file whose plan-request id `text` names, as a Taken with `request_id`, or
     None. The id must stand alone in the text: one that only begins or ends with it is another id.
 
-    The file's content is not read: its name is the evidence. It is removed by remove() once the record is written.
+    The file's content is not read: its name is the evidence. It is removed by remove() once the record is written,
+    unless the wrapper refused the call.
     """
     directory = Path(directory)
     if not isinstance(text, str) or not text or not directory.is_dir():

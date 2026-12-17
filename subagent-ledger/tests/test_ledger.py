@@ -225,6 +225,31 @@ class NewShapes(Folder):
                 self.assertNotEqual(ledger._scrub(text, [], shapes)[0], text)
 
 
+class CorrectedShapes(unittest.TestCase):
+    """An address followed by an email address, a password in quotes, and a value after `PASSWD=`."""
+
+    def left(self, text):
+        return ledger._scrub(text, [], ledger._shapes())
+
+    def test_compact_json_with_an_address_then_an_email_stays_unchanged(self):
+        for text in ('{"url":"http://localhost:8080","email":"reader@mail.example"}',
+                     "{'url':'http://localhost:8080','email':'reader@mail.example'}",
+                     '{"url":"https://docs.example","email":"reader@mail.example"}'):
+            with self.subTest(text):
+                self.assertEqual(self.left(text), (text, 0))
+
+    def test_a_password_in_quotes_is_withheld_whole(self):
+        for name, quoted in (('double', '"INVENTED pass;one"'), ('single', "'INVENTED pass;one'"),
+                             ('JSON-escaped', '\\"INVENTED pass;one\\"')):
+            for given in ('password=', '--password '):
+                with self.subTest(quotes=name, given=given):
+                    self.assertEqual(self.left('run %s%s -h db' % (given, quoted)),
+                                     ('run %s[withheld] -h db' % given, 1))
+
+    def test_a_value_after_passwd_is_withheld(self):
+        self.assertEqual(self.left('PASSWD=INVENTEDpass next'), ('PASSWD=[withheld] next', 1))
+
+
 class PasswordNames(Folder):
     """An environment value named by PASSWORD or PASSWD is a credential; PWD names the working folder."""
 
@@ -266,6 +291,9 @@ class ShapeSpeed(unittest.TestCase):
             'one address, colons': fill('://', ':'),
             'passwords with no value': fill('', 'password=&'),
             'options with no value': fill('', '--password ;'),
+            'one password, a quote never closed': fill('password="', 'a'),
+            'passwords, each quote cut by a line end': fill('', 'password="a\n'),
+            'passwords, a backslash and no quote': fill('', 'passwd=\\&'),
         }
 
     def test_every_shape_is_under_a_second(self):

@@ -75,7 +75,7 @@ REASON_LIMIT = 400
 # An environment value shorter than this is not treated as a credential: a short value such as
 # `1` or `true` would otherwise be replaced wherever it appears in a record.
 SHORTEST_SECRET = 8
-SECRET_NAME_PARTS = ('KEY', 'TOKEN', 'SECRET')
+SECRET_NAME_PARTS = ('KEY', 'TOKEN', 'SECRET', 'PASSWORD', 'PASSWD')
 
 FRAME = ('call_id', 'agent_id', 'session', 'dispatched_at', 'returned_at', 'outcome')
 STRUCTURAL = ('schema', 'record', 'fields_on', 'fields_not_chosen', 'withheld')

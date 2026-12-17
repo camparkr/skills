@@ -23,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -176,6 +177,109 @@ class CredentialScrub(Folder):
         self.assertEqual(self.grep(), '')
         text = (self.folder / 's-0001.jsonl').read_text(encoding='utf-8')
         self.assertNotIn(shaped, text)
+
+
+KEY_BEGIN = '-----BEGIN RSA ' + 'PRIVATE KEY-----'
+KEY_END = '-----END RSA ' + 'PRIVATE KEY-----'
+KEY_BODY = '\nINVENTEDa1b2\nINVENTEDc3d4\n'
+
+
+class NewShapes(Folder):
+    """A whole private key, a user and password in an address, and a password given with `=` or as an option."""
+
+    WITHHELD = {
+        'a whole private key': ('key: ' + KEY_BEGIN + KEY_BODY + KEY_END + ' after', 'key: [withheld] after'),
+        'a private key with no end line': ('key: ' + KEY_BEGIN + KEY_BODY + 'tail', 'key: [withheld]'),
+        'an address': ('see postgres://reader:INVENTEDpass@db.example/x now',
+                       'see postgres://[withheld]@db.example/x now'),
+        'a password with =': ('host=h password=INVENTEDpass user=u', 'host=h password=[withheld] user=u'),
+        'a password option': ('mysql --password INVENTEDpass -h db', 'mysql --password [withheld] -h db'),
+    }
+    UNCHANGED = ('', 'http://localhost:8080/path', 'https://example.com/@name/post', 'the password is wrong',
+                 'password reset failed')
+    # Shapes drawn too wide: each text above that is not empty is changed by one of them.
+    CARELESS = (r'(?i)password\W+\w+(?: \w+)?', r'(?<=://)[^/\s:@]*:[^/\s@]+', r'://\S+(?=@)')
+
+    def test_each_form_is_withheld_in_the_record_and_the_brief(self):
+        self.config('all')
+        for n, (name, (text, left)) in enumerate(self.WITHHELD.items()):
+            with self.subTest(name):
+                session = 's-%04d' % n
+                result = self.a_dispatch(session=session, brief='Brief: ' + text, harness_payload={'note': text})
+                self.assertTrue(result.ok, result.error)
+                record = self.session_lines(session)[0]
+                self.assertEqual(record['harness_payload']['note'], left)
+                self.assertEqual(record['withheld'], 2)
+                copies = [p.read_text(encoding='utf-8') for p in (self.folder / session).glob('*.md')]
+                self.assertEqual(copies, ['Brief: ' + left])
+
+    def test_the_likenesses_stay_unchanged(self):
+        for text in self.UNCHANGED:
+            with self.subTest(text):
+                self.assertEqual(ledger._scrub(text, [], ledger._shapes()), (text, 0))
+
+    def test_control_careless_shapes_change_each_likeness(self):
+        shapes = [re.compile(pattern) for pattern in self.CARELESS]
+        for text in self.UNCHANGED[1:]:
+            with self.subTest(text):
+                self.assertNotEqual(ledger._scrub(text, [], shapes)[0], text)
+
+
+class PasswordNames(Folder):
+    """An environment value named by PASSWORD or PASSWD is a credential; PWD names the working folder."""
+
+    VALUES = {'INVENTED_DB_PASSWORD': 'invented-db-value', 'INVENTED_APP_PASSWD': 'invented-app-value',
+              'PWD': '/invented/working/folder'}
+
+    def brief_left(self):
+        with mock.patch.dict(os.environ, self.VALUES):
+            result = self.a_dispatch(brief=' '.join(self.VALUES.values()))
+        self.assertTrue(result.ok, result.error)
+        return next((self.folder / 's-0001').glob('*.md')).read_text(encoding='utf-8')
+
+    def test_password_names_are_withheld_and_pwd_is_not(self):
+        self.assertEqual(self.brief_left(), '[withheld] [withheld] /invented/working/folder')
+
+    def test_control_with_pwd_in_the_list_the_folder_is_withheld(self):
+        with mock.patch.object(ledger, 'SECRET_NAME_PARTS', ledger.SECRET_NAME_PARTS + ('PWD',)):
+            self.assertNotIn('/invented/working/folder', self.brief_left())
+
+
+class ShapeSpeed(unittest.TestCase):
+    """Each credential shape finishes on 1 MB of near-matches in under a second."""
+
+    SIZE = 1 << 20
+    LIMIT = 1.0
+
+    def near_matches(self):
+        def fill(start, unit):
+            return (start + unit * (self.SIZE // len(unit) + 1))[:self.SIZE]
+        return {
+            'key openings cut short': fill('', '-----BEGIN A PRIVATE KEY----'),
+            'one opening of many words': fill('-----BEGIN ', 'PRIVATE KEY '),
+            'one key, ends cut short': fill(KEY_BEGIN, '-----END A PRIVATE KEY----'),
+            'one key, an end of many words': fill(KEY_BEGIN + '-----END ', 'PRIVATE KEY '),
+            'one key, dashes': fill(KEY_BEGIN, '-'),
+            'addresses with no @': fill('', '://a:b/'),
+            'one address, a long user': fill('://', 'a'),
+            'one address, a long password': fill('://u:', 'a'),
+            'one address, colons': fill('://', ':'),
+            'passwords with no value': fill('', 'password=&'),
+            'options with no value': fill('', '--password ;'),
+        }
+
+    def test_every_shape_is_under_a_second(self):
+        for shape in ledger._shapes():
+            for name, text in self.near_matches().items():
+                with self.subTest(shape=shape.pattern, text=name):
+                    began = time.perf_counter()
+                    shape.sub('[withheld]', text)
+                    self.assertLess(time.perf_counter() - began, self.LIMIT)
+
+    def test_control_a_nested_repeat_is_over_a_second(self):
+        began = time.perf_counter()
+        re.compile(r'(?:a+)+b').search('a' * 27)
+        self.assertGreater(time.perf_counter() - began, self.LIMIT)
 
 
 # ---------------------------------------------------------------------------

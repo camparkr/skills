@@ -15,10 +15,11 @@ generated: { by: process:okf-projectdocs }
 
 ## Documents
 
-* [README.md](README.md) - (no description)
+* [README.md](README.md) - What the subagent-ledger skill records, and how to install, use and configure it.
+* [about.md](about.md) - What this folder is for: the subagent-ledger skill, which records every call an agent session makes to a subagent, another model or the web, with its installer and its tests.
 * [setup.component.md](setup.component.md) - Links the skill into each harness and prints the hook entries for you to add. It never writes a harness's settings. It stops on a system where the ledger cannot lock its file.
 
 ## Subdirectories
 
 * [skill/](skill/) - directory: 0 scripts, 1 documents
-* [tests/](tests/) - directory: 25 scripts, 0 documents
+* [tests/](tests/) - What this folder is for: the tests of the subagent-ledger skill's scripts, with the sample records and transcripts they read.

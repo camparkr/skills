@@ -1,3 +1,8 @@
+---
+type: reference
+description: What the subagent-ledger skill records, and how to install, use and configure it.
+---
+
 # subagent-ledger
 
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](../LICENSE)
@@ -325,6 +330,25 @@ chosen, so a missing field is never mistaken for an empty one.
 - `triage_command`: a command the capture runs as each call goes out, to read the kind of work from the brief. The
   command reads the brief and prints the kind it found. The record uses the brief's own kind and keeps the triage's
   reading beside it. With no command, the record says no triage ran.
+- `classification`: the path of the classification record, the file that gives each session's classification. The path
+  is read against the ledger folder, with `~` expanded. A script that asks `classification.py` before it sends may send
+  a session's work to an outside model only where `classifications_sent`, below, lets that classification go. In any
+  other case, no `classification` setting included, the work is held. The captures and `call.py` do not ask.
+  - **The record's form.** You keep the record, and `classification.py` only reads it. It is a JSON Lines file with one
+    change a line, such as `{"session": "<session id>", "classification": "public", "at": "2026-12-23T09:30:00Z"}`.
+    The time in `at` is an ISO 8601 time with a UTC offset or `Z`.
+  - **Which line counts.** The session's last line in the file counts, whatever times its lines carry, so add each
+    change at the end of the file. Where that line is dated after the read, the work is held: no earlier line counts.
+  - **Keeping the answer on record.** The check works without this. A script that asks can put the answer on its call
+    records, in `harness_payload`. The default fields leave that out, so set `fields` to `"all"` or list
+    `harness_payload` in it.
+
+  Example: `"classification": "classification.jsonl"`.
+- `classifications_sent`: the classifications whose work may go to an outside model, as a list such as
+  `["public", "internal"]`. A session's classification must match one of them exactly, case included. With no such
+  setting, only `public` may go. Your list replaces that default, so keep `public` in it where public work may go. An
+  empty list lets nothing go, and neither does a setting that is not a list of texts. Before you add a classification,
+  check what the outside service may do with the text it is sent, such as keep it or train a model on it.
 - `harness_homes`: the configuration folder `call.py` gives Gemini CLI or Cursor.
 - `mcp_not_calls`: the MCP servers whose tools act on your machine or the harness, such as a browser or a terminal,
   instead of fetching content. The capture records no call to them, and the count check leaves them out. A name
@@ -372,6 +396,8 @@ is a generated list of its files. Each file does this:
 - `skill/scripts/calls.py`: reads the ledger. It lists every call joined from its two records and every absence with
   its reason. Given the transcripts, it also checks that no call was missed. At the close, `--prune` removes the
   session's copies, and the pending files of agents no record names.
+- `skill/scripts/classification.py`: says whether a session's work may go to an outside model, from the `classification`
+  and `classifications_sent` settings, and why where it may not. Other scripts import it. It writes and sends nothing.
 - `skill/scripts/transcripts.py`: reads a transcript for the model that ran, its four token counters and what the run
   touched.
 - `skill/scripts/commands.py`: splits a shell command into its parts, so it finds a model call inside a longer command.

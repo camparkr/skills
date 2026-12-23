@@ -1,7 +1,7 @@
 ---
 type: index
-title: "Contents — ."
-description: "Owned index of the scripts, documents and subdirectories in .."
+title: "Contents — subagent-triage/tests"
+description: "Owned index of the scripts, documents and subdirectories in subagent-triage/tests."
 tags: [index]
 generated: { by: process:okf-projectdocs }
 ---
@@ -12,6 +12,7 @@ generated: { by: process:okf-projectdocs }
 ## Scripts
 
 * [test_brief.py](test_brief.py) - Tests for brief.py: a member's brief, written with its front matter, the opening instruction, the task, the write
+* [test_classification_gate.py](test_classification_gate.py) - Tests that decide.py asks Jev only for a session whose classification may go, and records the answer.
 * [test_close.py](test_close.py) - Tests for close.py, which runs mark_hops.py and team_report.py: closing a plan. It marks each hop cited or not
 * [test_close_keep.py](test_close_keep.py) - Tests for what the close reports of a part answered keep and sent with no override.
 * [test_custody.py](test_custody.py) - Tests for custody by write set: which register units a part works on, and so which personas it may go to.

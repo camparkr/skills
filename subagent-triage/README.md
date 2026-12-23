@@ -277,12 +277,18 @@ This skill's triage is not the ledger's own `triage_command`, which reads a brie
   front matter to the record.
 - **Jev is required** for the decisions, which are written for model `jev-1.13.0`. Without it, every decision
   records its failure and the parent chooses.
+- **With no classification source, every request to Jev is held.** Until the ledger's `classification` setting names a
+  record that gives the session a classification you let go, nothing is sent. Each decision that would ask Jev records
+  its failure, and the parent chooses. A request carries the part's text to a third party, so you say what may go, and the skill never
+  assumes it.
 
 ## Requirements
 
 - Python 3.9 or later, with PyYAML to read front matter and a YAML roster (the suite was last run on Python 3.14.7 with
   PyYAML 6.0.3).
-- The `subagent-ledger` skill, whose capture copies the pending triage file onto the dispatch record.
+- The `subagent-ledger` skill, at a version that holds `skill/scripts/classification.py`. Its capture copies the
+  pending triage file onto the dispatch record, and that script says whether a session's work may go to Jev. Without
+  the script, every request is held.
 - The `subagent-return` skill, whose output section instruction every brief carries.
 - Jev, TypeSafe's decision engine, at model `jev-1.13.0`, and a key for it.
 - git, for the brief's repository, the worktree check and each part file's commit.
@@ -295,9 +301,15 @@ This skill's triage is not the ledger's own `triage_command`, which reads a brie
    rather than copy it. Where the other skills sit elsewhere, set `SUBAGENT_LEDGER_SCRIPTS` and
    `SUBAGENT_RETURN_SCRIPTS` to their `scripts` folders.
 3. Set `JEV_API_KEY` in the environment the scripts run in.
-4. Set the return check's `validator` in the ledger folder's `config.json`, as the `subagent-return` skill's README
+4. Set `classification` in the ledger folder's `config.json` to the path of your classification record. In that record,
+   mark each session whose work may go to Jev with a classification that may go: `public` by default, or one in your
+   `classifications_sent` list, which replaces that default. A session is marked by its id, so each new session is held
+   until you add its line. In Claude Code the id is in `CLAUDE_CODE_SESSION_ID`. The `subagent-ledger` skill's README,
+   'Settings', gives the record's form, what to check before you list a classification, and the field that keeps the
+   answer on record.
+5. Set the return check's `validator` in the ledger folder's `config.json`, as the `subagent-return` skill's README
    says. The brief writer needs it to fill the brief's instruction.
-5. For the dispatch check, add `checks.dispatch` to the ledger folder's `config.json`:
+6. For the dispatch check, add `checks.dispatch` to the ledger folder's `config.json`:
 
    ```json
    {"checks": {"dispatch": "python3 \"<skill>/scripts/dispatch_check.py\""}}
@@ -366,6 +378,8 @@ instruction. The dispatch check runs as `checks.dispatch`, as 'Install' shows. T
 
 | Key | Holds | With none |
 |---|---|---|
+| `classification` | the path of the record that gives each session's classification, which decides whether its work may go to Jev. `decide.py` has it read before each request, in the folder `--ledger` names. The `subagent-ledger` skill's README, 'Settings', gives the record's form | every request is held |
+| `classifications_sent` | the classifications whose work may go to Jev. The same README section gives the rule, and what to check before you add one | only `public` may go |
 | `memory_index` | the path of each persona's memory index, read against the persona file's folder. `skill/references/brief-format.md`, 'The opening instruction', says how a brief names it | `index.md` |
 | `brief_frontmatter` | front-matter fields every brief carries first, such as the `type` your validator requires: an object mapping each key, dotted for nesting, to a one-line string or a whole number. The brief writer refuses a key the capture reads | nothing extra |
 | `commit_without_asking` | whether the parent commits a writer's changed write-set files before its dispatch without asking. The `subagent-return` skill owns this setting, and its README says what it covers | off |

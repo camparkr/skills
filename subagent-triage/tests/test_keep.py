@@ -29,7 +29,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from test_custody import APPLY_UNIT, LINKED_UNIT, LOOSE_UNIT, NAMED_UNIT, VALIDATE_UNIT, CustodyWorld  # noqa: E402
 from test_decide import (FIXTURES, KEYS, LEDGER_SCRIPTS, OVERRIDE, SCRIPT, SESSION, StandIn,  # noqa: E402
-                         script_env)
+                         classify, script_env)
 
 KEEP = SCRIPT.parent / 'keep.py'
 KEEP_QUESTION = 'd8-keep'
@@ -91,6 +91,7 @@ class KeepOrSendTests(Runs, unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.ledger = self.tmp / 'ledger'
         self.ledger.mkdir()
+        classify(self.ledger)
 
     def tearDown(self):
         self.jev.stop()
@@ -162,7 +163,7 @@ class KeepOrSendTests(Runs, unittest.TestCase):
         index = self.tmp / 'personas' / 'builder-index.md'
         index.parent.mkdir()
         index.write_text('an index of eighteen\n', encoding='utf-8')
-        (self.ledger / 'config.json').write_text(json.dumps({'memory_index': str(index)}), encoding='utf-8')
+        classify(self.ledger, settings={'memory_index': str(index)})
         out = self.decide(self.part('index', 'Add a flag to the export script. MARK-BUILD'))
         facts = keep_records(out['decision_records'])[0]['exact_evidence']
         self.assertEqual(facts['persona_memory_index_bytes'], index.stat().st_size)

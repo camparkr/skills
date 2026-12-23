@@ -294,12 +294,13 @@ class CloseKeptPlannedPart(unittest.TestCase):
     its answer to kept, keep.py and the capture at the shell call's PostToolUse, then the close."""
 
     def setUp(self):
-        from test_decide import KEYS, StandIn, script_env
+        from test_decide import KEYS, StandIn, classify, script_env
         self.keys, self.jev, self.script_env = KEYS, StandIn(), script_env
         self.addCleanup(self.jev.stop)
         self.world = CloseKeep('test_control_the_same_part_with_an_override_of_the_answer_is_no_fault')
         self.world.setUp()
         self.addCleanup(self.world.tearDown)
+        classify(self.world.ledger, SESSION, {'fields': 'all'})
 
     def run_script(self, script, arguments):
         done = subprocess.run([sys.executable, str(SCRIPTS / script)] + [str(a) for a in arguments],

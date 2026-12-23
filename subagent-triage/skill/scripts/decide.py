@@ -128,7 +128,17 @@ level.
 Each decision record's `decided_by` names the definition's engine and model and, beside them, the model Jev says served
 the decision's requests, or that no request was answered. Each Jev request is recorded as its own dispatch and return
 through the ledger skill's ledger.py, in the ledger folder --ledger names, under --session. The part's text goes to Jev
-only; no record holds it. A retry on HTTP 429 or 5xx is a request of its own with its own pair.
+only; no record holds it, nor any text of a failed request's reply, which can quote it: only why it failed. A retry on
+HTTP 429 or 5xx is a request of its own with its own pair.
+
+The classification. A request goes to Jev only for a session whose classification the --ledger folder lets go. Before
+each request, a retry included, and before it looks for the key, the script asks the ledger skill's classification.py
+about --session. It reads the `classification` and `classifications_sent` settings there. In any other case, such
+as where no source is configured or that script cannot be used, the request is held: nothing is sent, its return reads
+`refused`, and it ends as a failed request does, with a reason that begins `held:`. Every request's dispatch and return
+carry, in `harness_payload`, the `classification` read (`none` where none was), the `endpoint_binding` (the URL it went
+to or would have gone to) and the `binding_verification` (`permitted` or `held`). The record of a decision that asked
+Jev carries the same three: its first held request's, else its last's.
 
 The pending triage file is <pending-ledger>/.pending/<session>/triage-<member>-<attempt>.json, in the ledger's
 pending.schema.json shape, each value stamped from the clock when it is decided: among them `harness_assigned`, the
@@ -138,8 +148,8 @@ is null and `no_pending_file` says why. A part whose act request failed still ha
 
 Output: one JSON object on standard output, whose `harness.pass`, `model.pass` and `effort.pass` are the values to
 pass. Exit codes: 0 answered; 1 refused on its input; 2 cannot run (the ledger scripts, kinds.json or a decision file
-not found, or the roster, register or reachable list unreadable); 3 a decision's request to Jev failed (the output
-and the pending file record the failure). An independence condition that leaves nothing to assign, a fixed figure
+not found, or the roster, register or reachable list unreadable); 3 a decision's request to Jev failed or was held
+(the output and the pending file record why). An independence condition that leaves nothing to assign, a fixed figure
 not on the roster, or the unaided level given both ways, neither way or not found, is refused with exit 1. --help prints this text and exits 0; an argument it cannot read exits 1.
 
 The keep-or-send decision (decisions/d8-keep.json), asked last, after the effort, of each part the triage gives a
@@ -213,6 +223,9 @@ NO_SPEND = 'unrecorded (Jev has no spend ledger)'
 NO_ISOLATION = 'unrecorded (a Jev request runs no tools)'
 NO_EFFORT = 'unrecorded (Jev takes no effort level)'
 NO_REQUEST = 'unrecorded (no request was sent)'
+PERMITTED, HELD = 'permitted', 'held'  # a request's binding_verification: the classification let it go, or stopped it
+HELD_AUTH = 'none (the request was held before it was sent: no key was used)'
+READER_FAILED = "held: the ledger skill's classification.py could not be used (%s)"
 UNCHECKED = 'unchecked: returned by Jev and not checked against anything else'
 CHOSEN_BY = PLANNING_SKILL
 SPLIT_LABEL = 'two-or-more'  # the act Choice's answer for a part that asks for two or more kinds
@@ -535,16 +548,31 @@ class Jev:
         self.url = os.environ.get(URL_VARIABLE) or JEV_URL
         self.calls = []
         self.served = []  # the model each answered request names, in order
+        self.bindings = []  # what binding() read for each request since the last decision record was kept, in order
 
     def base(self):
         return {'session': self.session, 'agent_id': NO_AGENT, 'route': 'script', 'harness': self.harness,
                 'caller': NO_CALLER, 'project': self.project}
 
-    def dispatch(self, call_id, item, question, tries, auth):
+    def binding(self):
+        """(the three keys one request's records carry, why it is held or None where it may go). The ledger skill's
+        classification.py reads the session's classification afresh; where it cannot be used, the request is held."""
+        try:
+            import classification
+            recorded, held = classification.read(self.folder, self.session)
+        except Exception as exc:
+            recorded, held = NONE_LABEL, READER_FAILED % type(exc).__name__
+        bound = {'classification': recorded, 'endpoint_binding': self.url,
+                 'binding_verification': PERMITTED if held is None else HELD}
+        self.bindings.append(bound)
+        return bound, held
+
+    def dispatch(self, call_id, item, question, tries, auth, bound):
         brief = json.dumps({'endpoint': 'Jev, %s' % self.model, 'questions': '%s (question_revision %s)'
                             % (item, revision(question)), 'state': 'the part, not copied here'}, ensure_ascii=False)
         payload = {'endpoint': self.url, 'try': tries, 'question_revision': revision(question),
                    'serves_call_id': self.serves, 'item': item}
+        payload.update(bound)
         result = self.ledger.dispatch(ledger=self.folder, brief=brief, call_id=call_id,
                                       dispatched_at=self.ledger.now(), outcome=NOT_YET, model_requested=self.model,
                                       auth_route=auth, act_kind=NO_AGENT,
@@ -552,7 +580,7 @@ class Jev:
                                       harness_payload=payload, **self.base())
         return getattr(result, 'ok', False)
 
-    def record_return(self, call_id, item, question, outcome, reason, status, response=None, answer=None):
+    def record_return(self, call_id, item, question, outcome, reason, status, bound, response=None, answer=None):
         model, tokens = NO_REQUEST, NO_REQUEST
         if isinstance(response, dict):
             got = response.get('usage') if isinstance(response.get('usage'), dict) else {}
@@ -563,6 +591,7 @@ class Jev:
             model = tokens = 'unrecorded (Jev answered HTTP %s)' % status
         payload = {'http_status': status if status is not None else 'unrecorded (no HTTP answer)',
                    'question_revision': revision(question), 'serves_call_id': self.serves, 'item': item}
+        payload.update(bound)
         result = self.ledger.ret(call_id, ledger=self.folder, answer=answer, returned_at=self.ledger.now(),
                                  outcome=outcome, outcome_reason=reason, model=model, tokens=tokens, cost=NO_COST,
                                  isolation=NO_ISOLATION, effort=NO_EFFORT, spend_line=NO_SPEND,
@@ -574,22 +603,31 @@ class Jev:
                            'recorded': written})
 
     def ask(self, item, state, qid, question):
-        """The answer object for one question, or JevFailure. One request; retried as requests of their own."""
+        """The answer object for one question, or JevFailure. One request; retried as requests of their own. Before
+        each, and before the key is looked for, the session's classification is read: a request it holds is not sent,
+        its pair says so, and it fails with the held reason. A reply can quote the request, so where there is no answer
+        the body is not read and an error's text is not kept: the reason is the HTTP status or the error's class."""
         questions = {qid: question}
-        if not os.environ.get(KEY_VARIABLE):
-            call_id = str(uuid.uuid4())
-            ok = self.dispatch(call_id, item, questions, 0, 'environment: %s (not set)' % KEY_VARIABLE)
-            reason = self.ledger.reason_for('jev', '%s is not set' % KEY_VARIABLE, fixed='missing_key')
-            ok = self.record_return(call_id, item, questions, 'failed', reason, None) and ok
-            self.note(call_id, item, 0, 'failed', ok)
-            raise JevFailure('the Jev key is missing: %s is not set' % KEY_VARIABLE)
         body = json.dumps({'model': self.model, 'state': state, 'questions': questions}).encode('utf-8')
         wait = float(os.environ.get(WAIT_VARIABLE, '2'))
         tries = 0
         while True:
-            tries += 1
+            bound, held = self.binding()
             call_id = str(uuid.uuid4())
-            ok = self.dispatch(call_id, item, questions, tries, 'environment: %s' % KEY_VARIABLE)
+            if held is not None:
+                ok = self.dispatch(call_id, item, questions, 0, HELD_AUTH, bound)
+                reason = self.ledger.reason_for('jev', held, fixed='refused_by_check')
+                ok = self.record_return(call_id, item, questions, 'refused', reason, None, bound) and ok
+                self.note(call_id, item, 0, 'refused', ok)
+                raise JevFailure(held)
+            if not os.environ.get(KEY_VARIABLE):
+                ok = self.dispatch(call_id, item, questions, 0, 'environment: %s (not set)' % KEY_VARIABLE, bound)
+                reason = self.ledger.reason_for('jev', '%s is not set' % KEY_VARIABLE, fixed='missing_key')
+                ok = self.record_return(call_id, item, questions, 'failed', reason, None, bound) and ok
+                self.note(call_id, item, 0, 'failed', ok)
+                raise JevFailure('the Jev key is missing: %s is not set' % KEY_VARIABLE)
+            tries += 1
+            ok = self.dispatch(call_id, item, questions, tries, 'environment: %s' % KEY_VARIABLE, bound)
             status = None
             try:
                 sent = urllib.request.Request(self.url, data=body, headers={
@@ -600,24 +638,21 @@ class Jev:
                     raw = handle.read()
             except urllib.error.HTTPError as exc:
                 status = exc.code
-                try:
-                    text = exc.read()[:300].decode('utf-8', 'replace')
-                except Exception:
-                    text = ''
-                error = 'HTTP %d: %s' % (exc.code, text)
+                error = 'HTTP %d' % exc.code
                 reason = self.ledger.reason_for('jev', error, fixed='rate_limited' if exc.code == 429 else None)
-                ok = self.record_return(call_id, item, questions, 'failed', reason, status) and ok
+                ok = self.record_return(call_id, item, questions, 'failed', reason, status, bound) and ok
                 self.note(call_id, item, tries, 'failed', ok)
                 if exc.code in RETRY_STATUSES and tries <= RETRIES:
                     time.sleep(wait * tries)
                     continue
-                raise JevFailure('Jev failed: %s' % ' '.join(error.split())[:200])
+                raise JevFailure('Jev failed: %s' % error)
             except Exception as exc:
-                error = '%s: %s' % (type(exc).__name__, getattr(exc, 'reason', exc))
+                cause = getattr(exc, 'reason', None)  # URLError's is the error that stopped the request
+                error = type(cause if isinstance(cause, Exception) else exc).__name__
                 ok = self.record_return(call_id, item, questions, 'failed', self.ledger.reason_for('jev', error),
-                                        status) and ok
+                                        status, bound) and ok
                 self.note(call_id, item, tries, 'failed', ok)
-                raise JevFailure('Jev is unreachable: %s' % error[:200])
+                raise JevFailure('Jev is unreachable: %s' % error)
             try:
                 response = json.loads(raw)
                 answer = response['answers'][qid]
@@ -625,10 +660,10 @@ class Jev:
             except (ValueError, KeyError, TypeError) as exc:
                 text = 'the answer could not be read: %s' % (exc if str(exc) else type(exc).__name__)
                 ok = self.record_return(call_id, item, questions, 'failed', {'class': 'unreadable', 'text': text[:400]},
-                                        status) and ok
+                                        status, bound) and ok
                 self.note(call_id, item, tries, 'failed', ok)
                 raise JevFailure('Jev failed: %s' % text[:200])
-            ok = self.record_return(call_id, item, questions, 'served', 'none (served)', status, response,
+            ok = self.record_return(call_id, item, questions, 'served', 'none (served)', status, bound, response,
                                     answer=json.dumps(kept, sort_keys=True)) and ok
             self.note(call_id, item, tries, 'served', ok)
             self.served.append(response.get('model') or 'unrecorded (the answer named no model)')
@@ -670,13 +705,17 @@ def served_by(definition, served):
     return '%s, served by %s' % (engine, ', '.join(models))
 
 
-def record(definition, subject, quote, answer, basis, lane_from, decided_by, exact=None):
+def bound_by(bindings):
+    """The three keys a decision's record carries, from what was read for each of its requests, `bindings`: the first
+    held one's, else the last one's; none where it asked nothing."""
+    held = [bound for bound in bindings if bound['binding_verification'] == HELD]
+    return (held or bindings[-1:] or [{}])[0]
+
+
+def record(definition, subject, answer, basis, lane_from, decided_by, exact=None):
     out = {'question': definition['id'], 'definition_version': definition['definition_version'],
-           'subject': subject}
-    if quote is not None:
-        out['quote'] = quote
-    out.update({'answer': answer, 'uncertainty_basis': basis,
-                'decision_point_classification': definition['decision_point_classification']})
+           'subject': subject, 'answer': answer, 'uncertainty_basis': basis,
+           'decision_point_classification': definition['decision_point_classification']}
     if exact is not None:
         out['exact_evidence'] = exact
     out['lane'] = lane_from['lane']
@@ -686,7 +725,7 @@ def record(definition, subject, quote, answer, basis, lane_from, decided_by, exa
     return out
 
 
-def act_decision(jev, definition, kinds, part, subject, quote, decided_by):
+def act_decision(jev, definition, kinds, part, subject, decided_by):
     """The printed act section and its decision record. Every Noul is asked; no line is applied."""
     names = definition['kinds']['names']
     tests = dict(kinds)
@@ -719,7 +758,7 @@ def act_decision(jev, definition, kinds, part, subject, quote, decided_by):
         answer = 'unrecorded (%s)' % failure.reason
         section.update(choice=None, kind=None, answer=answer, failure=failure.reason)
         basis = {'nouls': nouls, 'lines': lines, 'choice': None, 'definition_version': definition['definition_version']}
-        return section, record(definition, subject, quote, answer, basis, outcome(definition, 'the request fails'),
+        return section, record(definition, subject, answer, basis, outcome(definition, 'the request fails'),
                                decided_by)
     read = choice['choice']
     if read == NONE_LABEL:
@@ -739,10 +778,10 @@ def act_decision(jev, definition, kinds, part, subject, quote, decided_by):
     basis = {'nouls': nouls, 'lines': lines, 'line_applied': False,
              'choice': choice['probabilities'], 'provisional': 'the Choice gives the answer while any line is unset',
              'definition_version': definition['definition_version']}
-    return section, record(definition, subject, quote, answer, basis, lane_from, decided_by)
+    return section, record(definition, subject, answer, basis, lane_from, decided_by)
 
 
-def form_decision(jev, definition, part, subject, quote, decided_by):
+def form_decision(jev, definition, part, subject, decided_by):
     """The printed form section and its decision record, for a build part. One Choice over code, model, both
     and none; an answer below the line goes to the model builder, marked."""
     composition = definition['composition']['choice']
@@ -758,7 +797,7 @@ def form_decision(jev, definition, part, subject, quote, decided_by):
         section.update(answer=answer, failure=failure.reason)
         basis = {'choice': None, 'line': line, 'line_version': version,
                  'definition_version': definition['definition_version']}
-        return section, record(definition, subject, quote, answer, basis, outcome(definition, 'the request fails'),
+        return section, record(definition, subject, answer, basis, outcome(definition, 'the request fails'),
                                decided_by)
     read = choice['choice']
     probability = choice['probabilities'][read]
@@ -780,10 +819,10 @@ def form_decision(jev, definition, part, subject, quote, decided_by):
     section.update(answer=answer, form=form)
     basis = {'choice': choice['probabilities'], 'probability': probability, 'line': line, 'line_version': version,
              'definition_version': definition['definition_version']}
-    return section, record(definition, subject, quote, answer, basis, lane_from, decided_by)
+    return section, record(definition, subject, answer, basis, lane_from, decided_by)
 
 
-def persona_decision(jev, definition, part, kind, eligible, excluded, rows, subject, quote, decided_by, stage,
+def persona_decision(jev, definition, part, kind, eligible, excluded, rows, subject, decided_by, stage,
                      units, extra=None, builder=None, finding=None):
     """The persona section and its decision record. Its facts are the part, its kind, the stage and each candidate's
     declared goal and acts: never the sender, and never a group paired with the kind. `builder` is the
@@ -806,7 +845,7 @@ def persona_decision(jev, definition, part, kind, eligible, excluded, rows, subj
         section['answer'] = answer
         basis = {'requests': 'none: no persona is chosen', 'line': line, 'line_version': line_version}
         when = 'the forms map names no' if exact.get('form') in FORMS else 'no persona'
-        return section, record(definition, subject, quote, answer, basis, outcome(definition, when),
+        return section, record(definition, subject, answer, basis, outcome(definition, when),
                                decided_by, exact=exact)
     if builder is not None:
         chosen = names[builder]
@@ -814,7 +853,7 @@ def persona_decision(jev, definition, part, kind, eligible, excluded, rows, subj
                        adequacy=MAP_CHOSEN, below_line=False, answer=builder)
         basis = {'requests': 'none: the forms map names the builder', 'form_builder': exact.get('form'),
                  'adequacy': MAP_CHOSEN}
-        return section, record(definition, subject, quote, builder, basis,
+        return section, record(definition, subject, builder, basis,
                                outcome(definition, 'the forms map names an'), decided_by, exact=exact)
     state = {'part': part, 'kind': kind, 'stage': stage}
     template = composition['choice']['criterion_template']
@@ -837,7 +876,7 @@ def persona_decision(jev, definition, part, kind, eligible, excluded, rows, subj
         section.update(answer=answer, failure=failure.reason)
         basis = {'choice': section['choice'] and section['choice']['probabilities'], 'line': line,
                  'line_version': line_version}
-        return section, record(definition, subject, quote, answer, basis, outcome(definition, 'the request fails'),
+        return section, record(definition, subject, answer, basis, outcome(definition, 'the request fails'),
                                decided_by, exact=exact)
     below = adequacy < line
     if below:
@@ -849,10 +888,10 @@ def persona_decision(jev, definition, part, kind, eligible, excluded, rows, subj
     section.update(persona=first['name'], group=first['group'], goal=first['goal'], does=first['does'],
                    adequacy=adequacy, below_line=below, answer=answer)
     basis = {'choice': probabilities, 'adequacy': adequacy, 'line': line, 'line_version': line_version}
-    return section, record(definition, subject, quote, answer, basis, lane_from, decided_by, exact=exact)
+    return section, record(definition, subject, answer, basis, lane_from, decided_by, exact=exact)
 
 
-def fixed_decision(definition, figure, pipeline, eligible, subject, quote, decided_by, stage, custody_read,
+def fixed_decision(definition, figure, pipeline, eligible, subject, decided_by, stage, custody_read,
                    finding=None):
     """The persona section and its d3-figure record for a stage of a ratified pipeline: no figure is chosen, and the
     record names the figure `pipeline` fixes, as fixed by it, with what custody read. `finding` is why custody sends
@@ -866,14 +905,14 @@ def fixed_decision(definition, figure, pipeline, eligible, subject, quote, decid
         section = {'persona': None, 'fixed_by': pipeline, 'eligible': [], 'excluded': {}, 'choice': None,
                    'adequacy': None, 'below_line': None, 'answer': answer, 'finding': finding}
         basis = {'requests': 'none: custody sends the stage back to the parent', 'fixed_by': pipeline}
-        return section, record(definition, subject, quote, answer, basis, outcome(definition, 'no persona'),
+        return section, record(definition, subject, answer, basis, outcome(definition, 'no persona'),
                                decided_by, exact=exact)
     section = {'persona': figure, 'fixed_by': pipeline, 'group': held.get('group'), 'goal': held.get('goal'),
                'does': held.get('does'), 'eligible': [], 'excluded': {}, 'choice': None, 'adequacy': adequacy,
                'below_line': False, 'answer': figure}
     basis = {'requests': 'none: the pipeline %s fixes the figure' % pipeline, 'fixed_by': pipeline,
              'adequacy': adequacy}
-    return section, record(definition, subject, quote, figure, basis, outcome(definition, 'the pipeline'),
+    return section, record(definition, subject, figure, basis, outcome(definition, 'the pipeline'),
                            decided_by, exact=exact)
 
 
@@ -892,7 +931,7 @@ def within_condition(harnesses, parent_model, barred_harnesses, barred_models):
     return kept
 
 
-def listed_decision(jev, definition, qid, options, parent, state, subject, quote, decided_by, nothing, levels=None,
+def listed_decision(jev, definition, qid, options, parent, state, subject, decided_by, nothing, levels=None,
                     barred=()):
     """The harness or model section and its decision record: chosen from `options`, the reachable list's
     entries; the parent's own where the list names none or the decision gives none. `nothing` says why the list
@@ -913,7 +952,7 @@ def listed_decision(jev, definition, qid, options, parent, state, subject, quote
         lane_from = outcome(definition, "the parent's own would be passed")
         section.update(answer=answer, route=lane_from['route'], **{'pass': answer})
         basis = {'requests': 'none passed: %s' % why, 'excluded_by_independence': sorted(barred)}
-        return section, record(definition, subject, None, answer, basis, lane_from, decided_by, exact=exact)
+        return section, record(definition, subject, answer, basis, lane_from, decided_by, exact=exact)
 
     if not options:
         if parent in barred:
@@ -921,12 +960,12 @@ def listed_decision(jev, definition, qid, options, parent, state, subject, quote
         lane_from = outcome(definition, 'the settings list nothing')
         basis = {'requests': 'none: %s, so the parent\'s own is assigned' % nothing}
         section.update(answer=parent, route=lane_from['route'], **{'pass': parent})
-        return section, record(definition, subject, None, parent, basis, lane_from, decided_by, exact=exact)
+        return section, record(definition, subject, parent, basis, lane_from, decided_by, exact=exact)
     if len(options) == 1:
         lane_from = outcome(definition, 'the settings list one')
         basis = {'requests': 'none: the settings list one %s' % qid}
         section.update(answer=names[0], route=lane_from['route'], **{'pass': names[0]})
-        return section, record(definition, subject, None, names[0], basis, lane_from, decided_by, exact=exact)
+        return section, record(definition, subject, names[0], basis, lane_from, decided_by, exact=exact)
     template = definition['composition']['choice']['criterion_template']
     criteria = dict((o['name'], template.format(name=o['name'], description=o['description'] or o['name']))
                     for o in options)
@@ -943,15 +982,15 @@ def listed_decision(jev, definition, qid, options, parent, state, subject, quote
         lane_from = outcome(definition, 'the request fails')
         section.update(answer=answer, failure=failure.reason, route=lane_from['route'], **{'pass': parent})
         basis = {'choice': None, 'definition_version': definition['definition_version']}
-        return section, record(definition, subject, quote, answer, basis, lane_from, decided_by, exact=exact)
+        return section, record(definition, subject, answer, basis, lane_from, decided_by, exact=exact)
     answer = choice['choice']
     lane_from = outcome(definition, 'the Choice returns')
     section.update(choice=choice, answer=answer, route=lane_from['route'], **{'pass': answer})
     basis = {'choice': choice['probabilities'], 'definition_version': definition['definition_version']}
-    return section, record(definition, subject, quote, answer, basis, lane_from, decided_by, exact=exact)
+    return section, record(definition, subject, answer, basis, lane_from, decided_by, exact=exact)
 
 
-def effort_decision(jev, definition, part, body, kind, persona, unaided, subject, quote, decided_by, stage,
+def effort_decision(jev, definition, part, body, kind, persona, unaided, subject, decided_by, stage,
                     harness, model, levels):
     """The printed effort section and its decision record. Asked whatever the act and persona decisions read, over
     `levels`, the levels the assigned harness offers the assigned model."""
@@ -974,7 +1013,7 @@ def effort_decision(jev, definition, part, body, kind, persona, unaided, subject
         section.update(answer=answer, route=lane_from['route'], **{'pass': unaided})
         basis = {'choice': None, 'definition_version': definition['definition_version'],
                  'provisional': definition['provisional']}
-        return section, record(definition, subject, quote, answer, basis, lane_from, decided_by, exact=exact)
+        return section, record(definition, subject, answer, basis, lane_from, decided_by, exact=exact)
     try:
         choice = jev.ask('%s choice' % definition['id'], state, 'effort', question)
     except JevFailure as failure:
@@ -983,13 +1022,13 @@ def effort_decision(jev, definition, part, body, kind, persona, unaided, subject
         section.update(answer=answer, failure=failure.reason, route=lane_from['route'], **{'pass': unaided})
         basis = {'choice': None, 'definition_version': definition['definition_version'],
                  'provisional': definition['provisional']}
-        return section, record(definition, subject, quote, answer, basis, lane_from, decided_by, exact=exact)
+        return section, record(definition, subject, answer, basis, lane_from, decided_by, exact=exact)
     answer = choice['choice']
     lane_from = outcome(definition, 'the Choice returns')
     section.update(choice=choice, level=answer, answer=answer, route=lane_from['route'], **{'pass': answer})
     basis = {'choice': choice['probabilities'], 'definition_version': definition['definition_version'],
              'provisional': definition['provisional']}
-    return section, record(definition, subject, quote, answer, basis, lane_from, decided_by, exact=exact)
+    return section, record(definition, subject, answer, basis, lane_from, decided_by, exact=exact)
 
 
 KEEP_ASKED = ("the Noul's probability of yes is at or above", "the Noul's probability of yes is below",
@@ -1020,7 +1059,7 @@ def keep_facts(args, body, kind, persona, stage, harness, model, effort, persona
     return facts
 
 
-def keep_decision(jev, definition, part, facts, subject, quote, decided_by, planned):
+def keep_decision(jev, definition, part, facts, subject, decided_by, planned):
     """The keep-or-send section and its decision record: one Noul, the probability that sending the part does the
     work better than the parent doing it itself, against the definition's line. At or above it, `send`; below it,
     `keep`. A failed request reads `unrecorded (<reason>)`, and the part is sent. `planned` says the part comes from
@@ -1039,7 +1078,7 @@ def keep_decision(jev, definition, part, facts, subject, quote, decided_by, plan
         section.update(answer=answer, failure=failure.reason, outcome=SENT,
                        next='send the part: the keep-or-send request failed, so the part is sent as it would be '
                             'without the decision')
-        return section, record(definition, subject, quote, answer, dict(basis, noul=None),
+        return section, record(definition, subject, answer, dict(basis, noul=None),
                                outcome(definition, KEEP_ASKED[2]), decided_by, exact=facts)
     send = probability >= line
     answer = KEEP_SEND if send else KEEP_KEEP
@@ -1052,11 +1091,11 @@ def keep_decision(jev, definition, part, facts, subject, quote, decided_by, plan
         step = 'do the part yourself, recording the keep with keep.py before you start; to send it, override the ' \
                'answer with override.py first'
     section.update(answer=answer, probability=probability, outcome=SENT if send else None, next=step)
-    return section, record(definition, subject, quote, answer, dict(basis, noul=probability),
+    return section, record(definition, subject, answer, dict(basis, noul=probability),
                            outcome(definition, KEEP_ASKED[0] if send else KEEP_ASKED[1]), decided_by, exact=facts)
 
 
-def keep_not_asked(definition, why, subject, quote, decided_by, pipeline=None):
+def keep_not_asked(definition, why, subject, decided_by, pipeline=None):
     """The keep-or-send section for a part it is not asked of, and its record where one is kept: a stage's, which
     reads that the pipeline fixes the figure. Any other part it is not asked of goes back to the parent, and no
     keep-or-send record is written for it."""
@@ -1067,7 +1106,7 @@ def keep_not_asked(definition, why, subject, quote, decided_by, pipeline=None):
                            'and no independence condition excludes your harness or model, you may keep it with '
                            'keep.py'}
         basis = {'requests': 'none: the pipeline %s fixes the figure' % pipeline, 'fixed_by': pipeline}
-        return section, record(definition, subject, quote, answer, basis, outcome(definition, KEEP_ASKED[3]),
+        return section, record(definition, subject, answer, basis, outcome(definition, KEEP_ASKED[3]),
                                decided_by)
     return {'asked': False, 'answer': NOT_ASKED % why, 'outcome': None,
             'next': 'nothing to keep or send: the part goes back to you'}, None
@@ -1216,7 +1255,6 @@ def main(argv=None):
     digest = hashlib.sha256(text.encode('utf-8')).hexdigest()[:12]
     subject = 'member %s, attempt %s: %s@%s' % (args.member, args.attempt, delegation.resolve(),
                                                 commit or 'sha256:%s' % digest)
-    quote = part if '\n' not in part else None
     model = d1['engine']['model']
     decided_by = '%s at %s' % (d1['engine']['name'], model)
     jev = Jev(args.ledger, args.session, model)
@@ -1233,8 +1271,11 @@ def main(argv=None):
     records = []
 
     def kept(definition, mark, found):
-        """Keep the record `found`, its decided_by naming the model Jev served each request since `mark`."""
+        """Keep the record `found`, its decided_by naming the model Jev served each request since `mark`, with the
+        binding of the requests asked since the last record was kept: its own decision's."""
         found['decided_by'] = served_by(definition, jev.served[mark:])
+        found.update(bound_by(jev.bindings))
+        jev.bindings = []
         records.append(found)
 
     def engine(definition):
@@ -1248,7 +1289,7 @@ def main(argv=None):
         act = None
         mark = len(jev.served)
         sent_back = stage_finding(held, fixed, pipeline)
-        persona, persona_record = fixed_decision(d3, fixed, pipeline, eligible, subject, quote, engine(d3),
+        persona, persona_record = fixed_decision(d3, fixed, pipeline, eligible, subject, engine(d3),
                                                  reading['stage'], held, sent_back)
         kept(d3, mark, persona_record)
         if not sent_back:
@@ -1258,7 +1299,7 @@ def main(argv=None):
             pending['chosen_by'] = stamped(FIXED_BY % pipeline)
     else:
         mark = len(jev.served)
-        act, act_record = act_decision(jev, d1, kinds, part, subject, quote, decided_by)
+        act, act_record = act_decision(jev, d1, kinds, part, subject, decided_by)
         kept(d1, mark, act_record)
         if act.get('failure'):
             failures.append('act decision: %s' % act['failure'])
@@ -1268,7 +1309,7 @@ def main(argv=None):
     form = None
     if kind == MAKING_KIND:
         mark = len(jev.served)
-        form, form_record = form_decision(jev, d5, part, read_as, quote, engine(d5))
+        form, form_record = form_decision(jev, d5, part, read_as, engine(d5))
         kept(d5, mark, form_record)
         if form.get('failure'):
             failures.append('form decision: %s' % form['failure'])
@@ -1288,7 +1329,7 @@ def main(argv=None):
         if found:
             finding = found if finding is None else '%s. %s' % (finding, found)
         mark = len(jev.served)
-        persona, persona_record = persona_decision(jev, d3, part, kind, candidates, ruled_out, rows, read_as, quote,
+        persona, persona_record = persona_decision(jev, d3, part, kind, candidates, ruled_out, rows, read_as,
                                                    engine(d3), reading['stage'], units, extra=extra,
                                                    builder=builder, finding=finding)
         kept(d3, mark, persona_record)
@@ -1311,7 +1352,7 @@ def main(argv=None):
     # effort. Where the list names none, or a decision gives none, the parent's own is passed.
     state = {'part': part, 'kind': kind or NONE_LABEL, 'persona': chosen or NONE_LABEL}
     mark = len(jev.served)
-    harness, harness_record = listed_decision(jev, d6, 'harness', offered, parent_harness, state, subject, quote,
+    harness, harness_record = listed_decision(jev, d6, 'harness', offered, parent_harness, state, subject,
                                               engine(d6), 'the settings list no reachable harness',
                                               barred=barred_harnesses)
     kept(d6, mark, harness_record)
@@ -1320,7 +1361,7 @@ def main(argv=None):
     models = models_of(offered, harness['pass'])
     mark = len(jev.served)
     model, model_record = listed_decision(jev, d7, 'model', models, parent_model,
-                                          dict(state, harness=harness['pass']), subject, quote, engine(d7),
+                                          dict(state, harness=harness['pass']), subject, engine(d7),
                                           'the settings list no model for the harness %s' % harness['pass'],
                                           levels=dict((m['name'], levels_for(harnesses, harness['pass'], m['name']))
                                                       for m in models), barred=barred_models)
@@ -1329,7 +1370,7 @@ def main(argv=None):
         failures.append('model decision: %s' % model['failure'])
     levels = levels_for(harnesses, harness['pass'], model['pass'])
     mark = len(jev.served)
-    effort, effort_record = effort_decision(jev, d4, part, body, kind, chosen, unaided, subject, quote,
+    effort, effort_record = effort_decision(jev, d4, part, body, kind, chosen, unaided, subject,
                                             engine(d4), reading['stage'], harness['pass'], model['pass'], levels)
     kept(d4, mark, effort_record)
     if effort.get('failure'):
@@ -1352,15 +1393,15 @@ def main(argv=None):
     else:
         why = None
     if fixed and chosen:
-        keep, keep_record = keep_not_asked(d8, None, subject, quote, keep_definition, pipeline=pipeline)
+        keep, keep_record = keep_not_asked(d8, None, subject, keep_definition, pipeline=pipeline)
     elif why:
-        keep, keep_record = keep_not_asked(d8, why, subject, quote, keep_definition)
+        keep, keep_record = keep_not_asked(d8, why, subject, keep_definition)
     else:
         persona_file = next((p['file'] for p in eligible if p['name'] == chosen), None)
         facts = keep_facts(args, body, kind, chosen, reading['stage'], harness['pass'], model['pass'],
                            effort['pass'], persona_file, parent_harness, parent_model)
         mark = len(jev.served)
-        keep, keep_record = keep_decision(jev, d8, part, facts, subject, quote, keep_definition, bool(piece))
+        keep, keep_record = keep_decision(jev, d8, part, facts, subject, keep_definition, bool(piece))
         if keep.get('failure'):
             failures.append('keep-or-send decision: %s' % keep['failure'])
     if keep_record is not None:

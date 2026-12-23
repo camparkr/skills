@@ -11,7 +11,9 @@ yourself, and writes the brief. It records each value in a pending triage file, 
 file onto the member's dispatch record, or, for a part you keep, onto a kept record. You never write the ledger.
 
 Its decisions are written for Jev, TypeSafe's decision engine, at model `jev-1.13.0`. The key is read from
-`JEV_API_KEY`.
+`JEV_API_KEY`. A request goes to Jev only for a session whose classification the user allows. The ledger's
+`classification` setting names the record of classifications. Only `public` is allowed unless the ledger's
+`classifications_sent` setting gives another list.
 
 ## Terms
 
@@ -68,7 +70,7 @@ In the commands below, `<skill>` is this skill's folder, the one holding this fi
   not found, the scripts look for the `subagent-ledger` and `subagent-return` skills beside this one: where they sit
   elsewhere, set `SUBAGENT_LEDGER_SCRIPTS` and `SUBAGENT_RETURN_SCRIPTS` to their `scripts` folders and run it again.
   For a file, the reason names it, and [`references/inputs.md`](references/inputs.md) gives each file's shape; and
-- 3 where `decide.py` asked Jev and a request failed, or `close.py` or `team_report.py` found faults.
+- 3 where a request `decide.py` makes to Jev failed or was held, or `close.py` or `team_report.py` found faults.
 
 `--help` prints a script's own description, which names each of its exits, and exits 0. The settings this file names
 sit in the ledger folder's `config.json`.
@@ -261,7 +263,7 @@ Read the output:
   Otherwise it goes to a custodian. Whether you are one is read when you keep or override, never by the decision,
   which never reads who sent the part.
 
-Where a request to Jev failed, exiting 3, the output and the pending file record the failure and its reason. The
+Where a request to Jev failed or was held, exiting 3, the output and the pending file record the reason. The
 dispatch check still lets the dispatch through, provided the call carries the effort decided, or your override's. Where
 the file records neither, your own unaided effort is the one to pass: the check lets a call without it through, but
 `close` reports that call as a fault.

@@ -50,7 +50,7 @@ KINDS = ['verdict-or-review', 'deliberation', 'build', 'inquiry', 'archiving', '
          'user-decision', 'setting-right']
 RECORD_FIELDS = {'question', 'definition_version', 'subject', 'quote', 'answer', 'uncertainty_basis',
                  'decision_point_classification', 'exact_evidence', 'lane', 'delegated_authority', 'evidence_state',
-                 'decided_by', 'final_disposition'}
+                 'decided_by', 'final_disposition', 'classification', 'endpoint_binding', 'binding_verification'}
 LEVELS = ['low', 'medium', 'high', 'xhigh', 'max']
 STAGE = 'unrecorded (no task id was given)'
 STAGE_TREE = FIXTURES / 'stage'
@@ -64,6 +64,17 @@ def script_env(url):
     env = dict(os.environ, JEV_API_KEY='stand-in-key', SUBAGENT_TRIAGE_JEV_URL=url, SUBAGENT_TRIAGE_RETRY_WAIT='0')
     env.pop('SUBAGENT_LEDGER_SCRIPTS', None)
     return env
+
+
+def classify(ledger, session=SESSION, settings=None):
+    """Write the ledger folder's config.json: `settings`, and a classification setting naming a record, beside the
+    folder, that classifies `session` public an hour before the run. Without it a run's requests would be held."""
+    record = Path(ledger).parent / 'classification.jsonl'
+    at = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=1)
+    record.write_text(json.dumps({'session': session, 'classification': 'public',
+                                  'at': at.isoformat(timespec='seconds')}) + '\n', encoding='utf-8')
+    (Path(ledger) / 'config.json').write_text(json.dumps(dict(settings or {}, classification=str(record))),
+                                              encoding='utf-8')
 
 
 class StandIn:
@@ -183,6 +194,7 @@ class DecideTests(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.ledger = self.tmp / 'ledger'
         self.ledger.mkdir()
+        classify(self.ledger)
 
     def tearDown(self):
         self.jev.stop()
@@ -857,7 +869,7 @@ class DecideTests(unittest.TestCase):
         sys.path.insert(0, str(LEDGER_SCRIPTS))
         import ledger
         # The ledger writes persona-name only where its settings turn the field on.
-        (self.ledger / 'config.json').write_text('{"fields": "all"}', encoding='utf-8')
+        classify(self.ledger, settings={'fields': 'all'})
         written = ledger.dispatch(ledger=str(self.ledger), brief='The work called to account.', session=SESSION,
                                   call_id=call_id, agent_id='unrecorded (not yet returned)',
                                   dispatched_at='2026-01-15T00:00:00.000Z', route='subagent',

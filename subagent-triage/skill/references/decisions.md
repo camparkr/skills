@@ -206,6 +206,13 @@ A request that fails with HTTP 429, 500, 502, 503 or 504 is tried again, up to t
 script waits 2 seconds times the number of tries so far: 2, 4 and then 6 seconds. `SUBAGENT_TRIAGE_RETRY_WAIT` sets
 the 2. Any other failure, another HTTP status among them, is not tried again. Each try is a request of its own.
 
+Before each request, a retry included, and before it looks for the key, the script asks the ledger skill's
+`classification.py` for the classification of the session `--session` names. The request goes only where the ledger
+folder lets that classification go. In any other case it is held: nothing is sent, and it is not tried again. A held
+request ends as a failed one does. The decision takes its outcome for a failed request, the pending file records the
+reason, which begins `held:`, and the script exits 3. The ledger skill's README, 'Settings', gives the rule, the
+`classification` and `classifications_sent` settings that set it, and the record's form.
+
 ## Lanes
 
 Each outcome names one lane:
@@ -227,7 +234,6 @@ record. A record carries only these fields:
 | `question` | the definition's `id` |
 | `definition_version` | the version applied |
 | `subject` | the part asked about: its member, its attempt and the file its text came from, at the file's last commit, or at its SHA-256 where git holds none |
-| `quote` | the part's text, where it is one line, so a reader can check the answer without the file |
 | `answer` | one answer from the definition's outcomes, or `none` or `unrecorded` with the reason |
 | `uncertainty_basis` | the probabilities returned, the line applied and its version |
 | `decision_point_classification` | as the definition states it |
@@ -237,6 +243,14 @@ record. A record carries only these fields:
 | `evidence_state` | whether the answer has been checked against anything other than itself |
 | `decided_by` | the engine and model the definition is written for, such as Jev at `jev-1.13.0`, and beside them the model Jev says served the decision's requests, or that no request was answered |
 | `final_disposition` | `pending`, as the script writes it |
+| `classification` | the session's classification as read for the request, or `none` where none could be read |
+| `endpoint_binding` | the URL the request went to, or would have gone to |
+| `binding_verification` | `permitted` where the classification let the request go, or `held` where it was stopped |
+
+A record carries the last three only where its decision asked Jev something, whether or not the request was held. They
+are those of the decision's first held request, or of its last request where none was held. A request that was let go
+and then failed stays `permitted`. A decision settled without asking, such as a harness assigned because it is the only
+one listed, carries none of the three.
 
 The record's shape also has `disposed_by`, for who disposed of an answer and when, and `override`, for the override that
 replaced it. The script writes neither, and leaves `final_disposition` at `pending`. An override is kept beside the
@@ -255,7 +269,10 @@ where given; any failure, with its reason; and any overrides. A part you keep al
 written for a part read as `none` or sent back to be split. The ledger skill's `pending.schema.json` defines the file.
 
 Each request a definition makes is itself a call, with its own dispatch and return records through the ledger's
-writer. The part's text goes to the engine only. No record holds it, save a one-line part as `quote`.
+writer. Both carry the same three keys for that request, in `harness_payload`, where the ledger's `fields` setting
+turns that field on. A held request has both records too, its return with the outcome `refused`. The exception is a
+`config.json` the ledger cannot read: the request is held, but the ledger refuses the records and writes a line to its
+`capture-errors.jsonl`. The part's text goes to the engine only, and no record holds it.
 
 ## What an override refuses
 

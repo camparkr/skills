@@ -27,7 +27,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from test_decide import FIXTURES, KEYS, OVERRIDE, SCRIPT, SESSION, StandIn, script_env  # noqa: E402
+from test_decide import FIXTURES, KEYS, OVERRIDE, SCRIPT, SESSION, StandIn, classify, script_env  # noqa: E402
 
 NO_REGISTER = 'no register was read'
 SKILL_UNIT = 'team/skills/demo/SKILL.md'
@@ -76,6 +76,7 @@ class CustodyWorld(unittest.TestCase):
         self.root = self.tmp / 'root'
         self.ledger = self.tmp / 'ledger'
         self.ledger.mkdir()
+        classify(self.ledger)
         self.build_workspace()
 
     def tearDown(self):

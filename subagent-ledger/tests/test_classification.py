@@ -105,6 +105,24 @@ class ClassificationReader(unittest.TestCase):
                 self.config.write_bytes(data)
                 self.assertEqual(self.read(), ('none', CONFIG_UNREADABLE))
 
+    def test_t9_a_config_that_is_a_broken_link_or_a_folder_could_not_be_read(self):
+        self.assertEqual(self.read(), ('none', NOT_CONFIGURED), 'absent')
+        self.config.mkdir()
+        folder = self.read()
+        self.config.rmdir()
+        try:
+            self.config.symlink_to(self.tmp / 'nothing-there.json')
+        except OSError as exc:    # Windows lets only some accounts make a link
+            link = 'no link could be made: %s' % exc
+        else:
+            link = self.read()
+        with self.subTest('a folder'):
+            self.assertEqual(folder, ('none', CONFIG_UNREADABLE))
+        with self.subTest('a broken link'):
+            if isinstance(link, str):
+                self.skipTest(link)
+            self.assertEqual(link, ('none', CONFIG_UNREADABLE))
+
     def test_c3_no_setting(self):
         self.configure()
         self.assertEqual(self.read(), ('none', NOT_CONFIGURED))

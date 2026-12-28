@@ -34,7 +34,10 @@ each `exec_command`'s text is kept for `isolation()`. A rollout that Codex conti
 after compaction is not read short: its counters are unrecorded, saying so.
 
 `delivered_handbacks(path, tools)` lists the messages of the hand-back calls the transcript shows delivered:
-each hand-back `tool_use` whose `tool_result` stands later and is not an error.
+each hand-back `tool_use` whose `tool_result` stands later and is not an error. `handbacks(rows, tools)` lists every
+hand-back call, with where it stands and what became of it, so that a caller can take one turn's. `delivered_text(row,
+forms)` gives the text of a row that delivers a message to the subagent. `own_turn(...)` gives the rows of the turn a
+message started: the one rule the capture, the reader's count check and a check at a stop find it by.
 
 `question_calls(path, tool)` lists the answered calls of the harness's tool for putting a question to
 the user (Claude Code's `AskUserQuestion`): each `tool_use` of that name whose `tool_result` stands
@@ -56,6 +59,12 @@ import posixpath
 import re
 import sys
 from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+import ledger  # noqa: E402
 
 COUNTERS = (
     ('input', 'input_tokens'),
@@ -476,14 +485,48 @@ def question_calls(path, tool):
             for call_id, at in asked.items() if call_id in answered]
 
 
-def delivered_handbacks(path, tools, rows=None):
-    """The messages of the hand-back calls the transcript shows delivered, in order: each `tool_use` of a tool in
-    `tools` ({name: the input key holding the message}) whose `tool_result` stands later and is not an error. A
-    refused hand-back's result is an error, and a hand-back with no result yet was not delivered. Each call id counts
-    once."""
-    rows = rows_of(path) if rows is None else rows
-    calls, order, delivered = {}, [], set()
-    for row in rows:
+def delivery_forms(entry):
+    """[(the values a row must hold, by dotted key; the dotted key of its text)] for the row forms in which a
+    harness's transcript shows a message delivered to a subagent, from its entry in subagent-tools.json
+    (`delivery`)."""
+    out = []
+    for item in entry.get('delivery') or []:
+        if isinstance(item, dict) and isinstance(item.get('match'), dict) and isinstance(item.get('text_at'), str):
+            out.append((item['match'], item['text_at']))
+    return out
+
+
+def value_at(row, dotted):
+    """The value at a dotted key of a transcript row, or None."""
+    value = row
+    for key in dotted.split('.'):
+        if not isinstance(value, dict):
+            return None
+        value = value.get(key)
+    return value
+
+
+def delivered_text(row, forms):
+    """The text a row holds as a delivered message, where it is of one of `forms`, else None. The text is a
+    string, or a list of parts whose `text` parts are joined."""
+    for match, text_at in forms:
+        if all(value_at(row, key) == wanted for key, wanted in match.items()):
+            content = value_at(row, text_at)
+            if isinstance(content, str):
+                return content
+            if isinstance(content, list):
+                return '\n'.join(part.get('text', '') for part in content
+                                 if isinstance(part, dict) and part.get('type') == 'text'
+                                 and isinstance(part.get('text'), str))
+    return None
+
+
+def handbacks(rows, tools):
+    """Every call in `rows` to a tool in `tools` ({name: the input key holding the message}), in order: {'message',
+    'row' (its position, counted from 0), 'at' (its row's timestamp), 'result'}, where `result` is `delivered`,
+    `refused` (each result it has is an error) or None (it has none yet). Each call id counts once."""
+    calls, order, delivered, refused = {}, [], set(), set()
+    for position, row in enumerate(rows):
         content = (row.get('message') or {}).get('content') if isinstance(row.get('message'), dict) else None
         for part in content if isinstance(content, list) else []:
             if not isinstance(part, dict):
@@ -491,11 +534,80 @@ def delivered_handbacks(path, tools, rows=None):
             if part.get('type') == 'tool_use' and part.get('name') in tools and part.get('id') not in calls:
                 given = part.get('input') if isinstance(part.get('input'), dict) else {}
                 value = given.get(tools[part['name']])
-                calls[part.get('id')] = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+                calls[part.get('id')] = {
+                    'message': value if isinstance(value, str) else json.dumps(value, ensure_ascii=False),
+                    'row': position, 'at': row.get('timestamp')}
                 order.append(part.get('id'))
-            elif part.get('type') == 'tool_result' and part.get('is_error') is not True:
-                delivered.add(part.get('tool_use_id'))
-    return [calls[call] for call in order if call in delivered]
+            elif part.get('type') == 'tool_result':
+                (refused if part.get('is_error') is True else delivered).add(part.get('tool_use_id'))
+    return [dict(calls[call], result='delivered' if call in delivered else 'refused' if call in refused else None)
+            for call in order]
+
+
+def timed_before(row, moment):
+    """Whether a transcript row's timestamp is before `moment`; False where either gives no time to compare."""
+    at, moment = ledger.parse_time(row.get('timestamp')), ledger.parse_time(moment)
+    return bool(at and moment and at.tzinfo and moment.tzinfo and at < moment)
+
+
+def delivery_row(rows, message, sent, forms):
+    """The row that delivers `message`, counted from 0: the first row of one of `forms` whose text holds it and that is
+    not timed before it was sent. None where there is none, or the message holds no text."""
+    wanted = message.strip() if isinstance(message, str) else ''
+    if not wanted:
+        return None
+    for position, row in enumerate(rows):
+        if wanted in (delivered_text(row, forms) or '') and not timed_before(row, sent):
+            return position
+    return None
+
+
+def turn_begun(rows, position, tools=None):
+    """The first row of the turn that row `position` falls in: the row after the last request before it that
+    ended a turn, or 0. A request ends a turn when it stopped for a reason other than tool_use, or when it calls
+    one of `tools`, the harness's hand-back tools, and the call was not refused: a subagent that hands its answer back
+    by a tool call ends its turn with that call, and its requests may carry no stop reason at all."""
+    handed = set(call['row'] for call in handbacks(rows, tools or {}) if call['result'] != 'refused')
+    groups, order = {}, []
+    for at, row in enumerate(rows[:position]):
+        if _usage(row) is None:
+            continue
+        key = _group_key(row, at)
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append(at)
+    begun = 0
+    for key in order:
+        reasons = [(rows[at].get('message') or {}).get('stop_reason') for at in groups[key]]
+        stopped = [reason for reason in reasons if reason is not None]
+        if (stopped and 'tool_use' not in stopped) or handed.intersection(groups[key]):
+            begun = groups[key][-1] + 1
+    return begun
+
+
+def own_turn(rows, message, others, forms, tools):
+    """(the row that delivers a message, the row after its turn's last) or None where no row delivers it.
+
+    `message` is (its text, when it was sent), and `others` the same for each message sent to the subagent. The turn
+    ends where another message is delivered after the subagent stopped or handed back in it, or else with the
+    transcript. One delivered while the subagent still runs joins the turn, and one report answers both. A row that
+    delivers no message sent, such as a finished command's, ends no turn."""
+    start = delivery_row(rows, message[0], message[1], forms)
+    if start is None:
+        return None
+    later = [delivery_row(rows, text, sent, forms) for text, sent in others]
+    return start, min((row for row in later if row is not None and row > start
+                       and turn_begun(rows, row, tools) > start), default=len(rows))
+
+
+def delivered_handbacks(path, tools, rows=None):
+    """The messages of the hand-back calls the transcript shows delivered, in order: each `tool_use` of a tool in
+    `tools` ({name: the input key holding the message}) whose `tool_result` stands later and is not an error. A
+    refused hand-back's result is an error, and a hand-back with no result yet was not delivered. Each call id counts
+    once."""
+    rows = rows_of(path) if rows is None else rows
+    return [call['message'] for call in handbacks(rows, tools) if call['result'] == 'delivered']
 
 
 def main(argv=None):

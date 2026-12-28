@@ -109,22 +109,34 @@ hand-back's message (on a foreground call `tool_response.handbackReport.text`, e
 whose result is no error), never the closing text or the harness's note; otherwise the final message.
 `harness_payload.answer_from` says which: `hand-back message` or `final message`.
 
+A message's return is held to the turn the message was delivered in (delivered_ending()): its answer is the last
+hand-back called from the delivery row to the turn's end that was not refused, whether or not the hand-back's result
+is in the transcript yet, and otherwise the turn's final message. Another turn's hand-back is never its answer. The
+turn ends where another message is delivered after the member stopped or handed back in it (transcripts.own_turn()); a
+finished command's row does not end it, and a message delivered while the member still runs joins it. A row timed before
+the message was sent does not deliver it, so a message that repeats an earlier one is not found at the earlier one's
+row.
+
 Kept check results (pending.py): at each SubagentStop the capture takes that stop's kept result, and the stop's witness
 line carries it as `check_results`, so it is on the record at the stop. A result that refused the stop leaves the
 witness line and no return; the member runs on and a later stop writes it. The call's one return, at whichever event
 its route names, carries every kept result for its agent as `check_results`, in order, as it was found, whatever the
 field setting, and the kept files are removed once it is written. Where config.json's `checks` names a `stop` check
 and a stop left no result, that stop's entry reads `unrecorded (no check result when the return was written)`. With no
-check on and none kept, the return carries no `check_results`. At a hand-back the wrapper has the capture write a
+check on and none kept, the return carries no `check_results`. Where one stop writes several returns, one carries them:
+the call's own, or else the newest message's that has a report (message_endings()). A check at the stop reads the text
+that return stores by stop_report(). At a hand-back the wrapper has the capture write a
 witness line carrying the hand-back's result (handback_witness), before the report can reach the parent.
 
 A hand-back member, whose stop payload carries `permission_mode` `auto` (the mode in which Claude Code gives a
 subagent its hand-back tool), has no report at a stop with no delivered hand-back before it: Claude Code refuses that
-stop itself until the member hands back. Such a stop writes its witness line and no return, and a background call's
-return waits for the first stop after a delivered hand-back. A stop whose last hand-back call has no result in the
-transcript yet waits up to HANDBACK_RESULT_SECONDS for it, since the result can reach the file after the stop's hook
-reads it (before_handback()). A background hand-back member that ends with no delivered hand-back has no return; the
-count check reports it.
+stop, or lets it through while a command of the member's own still runs, and the member hands back later. Where only
+messages wait for the member's stop, and no foreground call does, a hand-back made before the first of them was
+delivered does not count, since it answered an earlier call. Such a stop writes its witness line and no return, and
+the return of a background call or a message waits for the first stop after a delivered hand-back. A
+stop whose last hand-back call has no result in the transcript yet waits up to HANDBACK_RESULT_SECONDS for it, since
+the result can reach the file after the stop's hook reads it (before_handback()). A background hand-back member that
+ends with no delivered hand-back has no return; the count check reports it.
 
 PostToolUse on the parent's shell tool: each pending disposition file (pending.py, take_dispositions), written by the
 return check's disposition script, becomes a disposition line naming this shell call in `recorded_at_call`, and is
@@ -199,6 +211,7 @@ import commands  # noqa: E402
 import ledger  # noqa: E402
 import pending  # noqa: E402
 import transcripts  # noqa: E402
+from transcripts import turn_begun  # noqa: E402
 
 HARNESS = 'claude-code'
 SUBAGENT_TOOLS = ('Agent', 'Task')
@@ -560,13 +573,15 @@ def handback_witness(payload, folder, result=None):
         held.error(folder, 'payload', 'the hand-back witness could not be written: %s' % exc, record='witness')
 
 
-def before_handback(payload):
+def before_handback(payload, messages=()):
     """Whether this stop is a hand-back member's with no delivered hand-back before it: its payload carries
-    `permission_mode` `auto` and its transcript shows no hand-back delivered. An unreadable transcript is not read as
-    one, so the return is written as before. Where the transcript's last hand-back call has no result yet, the stop
-    may have been read before the result reached the file: it is read again until the result stands, for up to
-    HANDBACK_RESULT_SECONDS. A result that is not an error is a delivered hand-back. Where none comes in that time the
-    stop followed a hand-back call, so the run has ended and the return is written."""
+    `permission_mode` `auto` and its transcript shows no hand-back delivered. Where only `messages` wait for this
+    stop, the hand-back must follow the delivery of the first of them: one made before it reported an earlier turn.
+    An unreadable transcript is not read as one, so the return is written as before. Where the transcript's last
+    hand-back call has no result yet, the stop may have been read before the result reached the file: it is read again
+    until the result stands, for up to HANDBACK_RESULT_SECONDS. A result that is not an error is a delivered hand-back.
+    Where none comes in that time the stop followed a hand-back call, so the run has ended and the return is
+    written."""
     if payload.get('permission_mode') != 'auto':
         return False
     path = payload.get('agent_transcript_path')
@@ -577,6 +592,8 @@ def before_handback(payload):
     while True:
         try:
             rows = transcripts.rows_of(path)
+            found = [turn_start(rows, message_turn(data)) for data in messages]
+            rows = rows[min([at for at in found if at is not None], default=0):]
             if transcripts.delivered_handbacks(path, tools, rows):
                 return False
         except (OSError, ValueError):
@@ -1154,10 +1171,11 @@ def subagent_stop(payload, folder, held):
     with pending_lock(folder, held.session):
         refused = pending.take_stop_result(pending_dir(folder, held.session), agent, _safe, ledger.validate,
                                            stop_check_on(folder))
+        messages = waiting_messages(folder, held.session, agent, payload)
     if refused:
         # The check refused this stop: the member runs on with the reason, and a later stop writes the return.
         return
-    if before_handback(payload):
+    if before_handback(payload, messages):
         # A hand-back member's stop with no delivered hand-back before it: Claude Code refuses it, and no report
         # reached the parent. The witness line above holds the stop's result; a later stop writes the return.
         return
@@ -1190,8 +1208,7 @@ def subagent_stop(payload, folder, held):
             # A foreground call: keep what the PostToolUse that follows needs, never the answer text, but only
             # while the agent's call has no return record. A further stop after that return writes its witness
             # line above and no pending file, and the agent's own pending files go.
-            returned, unread = agent_called(folder, held.session, agent, records=('return',))
-            if returned and not unread:
+            if not foreground_waiting(folder, held.session, agent, join, payload):
                 clear_pending(folder, held.session, ['agent-' + agent, 'stop-' + agent])
             else:
                 kept = dict(stop)
@@ -1201,7 +1218,7 @@ def subagent_stop(payload, folder, held):
                 kept_for_return = True
         if join is None and not resumes:
             return
-        starter = turn_starter(join, resumes, kept_for_return)
+        starter, sent = turn_starter(join, resumes, kept_for_return), resumes
     # The wait for the transcript runs outside the lock, so the session's other hooks are not held behind it;
     # the lock is taken again only to write, and what is pending is read again then.
     ending = background_ending(folder, held, agent, stop, starter)
@@ -1223,32 +1240,85 @@ def subagent_stop(payload, folder, held):
             else:
                 write_background_return(folder, held, agent, stop, join, ending,
                                         [join['call_id'], 'agent-' + agent, 'stop-' + agent, 'join-' + agent])
-        for name, data in resumes:
-            # A message is answered by the turn it is delivered in, which may be a later one.
-            own = delivered_ending(ending, data)
-            if own is None:
-                continue
+        # A message is answered by the turn it is delivered in, which may be a later one.
+        for name, data, own in message_endings(ending, resumes, sent):
             # The return removes the pending files for its call and its agent, except a stop file just kept
             # for a foreground call whose PostToolUse has not yet come.
             cleared = [data['call_id'], name, 'agent-' + agent]
             if not kept_for_return:
                 cleared.append('stop-' + agent)
-            write_background_return(folder, held, agent, stop, data, own, cleared)
+            # The kept check results wait for a foreground call's return where one is still to come.
+            write_background_return(folder, held, agent, stop, data, own, cleared, results=not kept_for_return)
+
+
+def foreground_waiting(folder, session, agent, join, payload):
+    """Whether this stop is a foreground call's whose return is still to be written, at the PostToolUse that follows."""
+    if join is not None or agent in background_ids(payload):
+        return False
+    returned, unread = agent_called(folder, session, agent, records=('return',))
+    return not returned or bool(unread)
+
+
+def waiting_messages(folder, session, agent, payload):
+    """The pending data of the messages this stop may answer, where only messages wait for it; [] where the agent's
+    dispatch waits too, on either route."""
+    join = read_join(folder, session, agent)
+    if join is not None or foreground_waiting(folder, session, agent, join, payload):
+        return []
+    return [data for _, data in read_resumes(folder, session, agent)]
+
+
+def stop_report(payload, folder):
+    """(the text, where it came from) that the return written at this stop stores, or None where the stop comes before
+    the member's hand-back and writes no return. For a check that runs at the stop before the capture, so that it judges
+    the text the ledger keeps with its result. It writes nothing.
+
+    Where a call's own return and a message's are written at one stop, it is the call's; where several messages' are,
+    the first of message_endings(). That return carries the stop's check results. The transcript's end is waited for
+    HANDBACK_RESULT_SECONDS at most."""
+    session, agent = payload.get('session_id'), payload.get('agent_id')
+    join, resumes = read_join(folder, session, agent), read_resumes(folder, session, agent)
+    if before_handback(payload, waiting_messages(folder, session, agent, payload)):
+        return None
+    foreground = foreground_waiting(folder, session, agent, join, payload)
+    last = payload.get('last_assistant_message')
+    path = payload.get('agent_transcript_path') or transcripts.lane_path(session, agent)
+    answer, how, span = wait_for_end(path, last if isinstance(last, str) else '', handback_tools(HARNESS),
+                                     turn_starter(join, resumes, foreground), bound=HANDBACK_RESULT_SECONDS)
+    ending = {'answer': answer, 'how': how, 'path': path, 'span': span}
+    if join is None and not foreground:
+        found = message_endings(ending, resumes, resumes)
+        ending = found[0][2] if found else ending
+    return stored_answer(ending, last)
 
 
 def turn_starter(join, resumes, foreground=False):
-    """What started the turn this stop ends: ('dispatch', None) for a background dispatch, or a foreground call
-    still waiting for its return, whose turn opens the transcript; ('resume', <its message>) for the oldest
-    message still waiting for a stop; None if neither is known."""
+    """What started the turn this stop ends: ('dispatch', None, None) for a background dispatch, or a foreground call
+    still waiting for its return, whose turn opens the transcript; message_turn() for the oldest message still
+    waiting for a stop; None if neither is known."""
     if join is not None or foreground:
-        return ('dispatch', None)
+        return ('dispatch', None, None)
     for _, data in resumes:
-        message = data.get('message')
-        return ('resume', message) if isinstance(message, str) and message.strip() else None
+        return message_turn(data)
     return None
 
 
-def delivered_ending(ending, data):
+def message_turn(data):
+    """('resume', the message, when it was sent) for a message's pending data, or None where it holds no text."""
+    message = data.get('message')
+    return ('resume', message, data.get('dispatched_at')) if isinstance(message, str) and message.strip() else None
+
+
+def message_endings(ending, resumes, sent):
+    """[(pending name, data, its delivered_ending())] for each message in `resumes` answered by this stop. `sent` is
+    every message that waited when the stop came. The newest that has a report comes first, since the first return
+    written carries the kept check results."""
+    others = [data for _, data in sent]
+    found = [(name, data, delivered_ending(ending, data, others)) for name, data in reversed(resumes)]
+    return sorted((item for item in found if item[2] is not None), key=lambda item: item[2].get('report') is None)
+
+
+def delivered_ending(ending, data, others=()):
     """The ending a message's return is written with at this stop, or None where it waits for a later stop.
 
     Where the transcript can be read, the message has been delivered by this stop when a row of a listed
@@ -1257,7 +1327,13 @@ def delivered_ending(ending, data):
     row to that request. The turn begins after the last request before that row that stopped for a reason
     other than tool_use or called one of the harness's hand-back tools, or at the transcript's start. Where
     the transcript cannot be read, it is written at the first stop of a turn that started after the message
-    was sent."""
+    was sent.
+
+    The message's own turn may have ended before this stop, where another of the messages in `others` was delivered
+    after it (transcripts.own_turn()). Its ending is then that turn's: its last request, and that turn's own last text.
+
+    `report` is the last hand-back called from the delivery to that end and not refused, or None where there is none.
+    One with no result yet counts: its result may reach the transcript only after the return is written."""
     message = data.get('message')
     rows = None
     if ending['how'] not in ('no transcript', 'no path'):
@@ -1269,45 +1345,31 @@ def delivered_ending(ending, data):
         return ending if data.get('turn_started_after') else None
     if not isinstance(message, str) or not message.strip():
         return ending
-    delivered = turn_start(rows, ('resume', message))
+    tools = handback_tools(HARNESS)
+    turn = transcripts.own_turn(rows, (message, data.get('dispatched_at')),
+                                [(other.get('message'), other.get('dispatched_at')) for other in others],
+                                transcripts.delivery_forms(harness_entry(HARNESS)), tools)
     end = ending['span'][1] if ending.get('span') else final_request_end(rows)
-    if delivered is None or end is None or delivered > end:
+    if turn is None or end is None or turn[0] > end:
         return None
-    return dict(ending, span=(turn_begun(rows, delivered, handback_tools(HARNESS)), end))
+    delivered, after = turn
+    if after <= end:
+        end = final_request_end(rows[:after])
+        ending = dict(ending, how='turn', answer=last_text(rows[delivered:after]))
+    reports = [call['message'] for call in transcripts.handbacks(rows, tools)
+               if delivered <= call['row'] <= end and call['result'] != 'refused']
+    return dict(ending, span=(turn_begun(rows, delivered, tools), end), report=reports[-1] if reports else None)
 
 
-def turn_begun(rows, position, handbacks=None):
-    """The first row of the turn that row `position` falls in: the row after the last request before it that
-    ended a turn, or 0. A request ends a turn when it stopped for a reason other than tool_use, or when it calls
-    one of `handbacks`, the harness's hand-back tools: a subagent that hands its answer back by a tool call
-    ends its turn with that call, and its requests may carry no stop reason at all."""
-    handbacks = handbacks or {}
-    groups, order = {}, []
-    for at, row in enumerate(rows[:position]):
-        if transcripts._usage(row) is None:
-            continue
-        key = transcripts._group_key(row, at)
-        if key not in groups:
-            groups[key] = []
-            order.append(key)
-        groups[key].append(at)
-    begun = 0
-    for key in order:
-        reasons = [(rows[at].get('message') or {}).get('stop_reason') for at in groups[key]]
-        stopped = [reason for reason in reasons if reason is not None]
-        if (stopped and 'tool_use' not in stopped) or calls_handback((rows[at] for at in groups[key]), handbacks):
-            begun = groups[key][-1] + 1
-    return begun
-
-
-def calls_handback(rows, handbacks):
-    """Whether any of a request's rows calls one of `handbacks`."""
-    for row in rows:
-        content = (row.get('message') or {}).get('content')
+def last_text(rows):
+    """The text of the last request in `rows` that holds any, or ''."""
+    said = {}
+    for position, row in enumerate(rows):
+        content = (row.get('message') or {}).get('content') if transcripts._usage(row) is not None else None
         for part in content if isinstance(content, list) else []:
-            if isinstance(part, dict) and part.get('type') == 'tool_use' and part.get('name') in handbacks:
-                return True
-    return False
+            if isinstance(part, dict) and isinstance(part.get('text'), str) and part['text'].strip():
+                said.setdefault(transcripts._group_key(row, position), []).append(part['text'])
+    return '\n'.join(list(said.values())[-1]) if said else ''
 
 
 def final_request_end(rows):
@@ -1393,19 +1455,32 @@ def foreground_answer(response, path):
     return answer_text(response.get('content')), FINAL_ANSWER
 
 
-def write_background_return(folder, held, agent, stop, join, ending, cleared):
-    """The return record of a background call, or of a message sent to the agent, at SubagentStop.
-    Called under the pending lock."""
+def stored_answer(ending, last):
+    """(the text, where it came from) that a return written at SubagentStop stores, from the turn's `ending` and the
+    stop's last assistant message."""
+    answer, answer_from = ending['answer'], HANDBACK_ANSWER if ending['how'] == 'handback' else FINAL_ANSWER
+    if 'report' in ending:
+        # A message's return: its own turn's report, never one from elsewhere in the transcript.
+        if ending['report'] is not None:
+            answer, answer_from = ending['report'], HANDBACK_ANSWER
+        elif ending['how'] == 'handback':  # the turn's one hand-back was refused, so its text reached no one
+            answer, answer_from = message_text(last), FINAL_ANSWER
+    elif ending['how'] not in ('no transcript', 'no path'):
+        delivered = transcripts.delivered_handbacks(ending['path'], handback_tools(HARNESS))
+        if delivered:
+            answer, answer_from = delivered[-1], HANDBACK_ANSWER
+    return answer, answer_from
+
+
+def write_background_return(folder, held, agent, stop, join, ending, cleared, results=True):
+    """The return record of a background call, or of a message sent to the agent, at SubagentStop. It carries the
+    kept check results unless `results` is false. Called under the pending lock."""
     payload = stop.get('payload') or {}
     call_id = join['call_id']
     response = join.get('tool_response')
     response = response if isinstance(response, dict) else {}
     sent = read_pending(folder, held.session, call_id)
-    answer, answer_from = ending['answer'], HANDBACK_ANSWER if ending['how'] == 'handback' else FINAL_ANSWER
-    if ending['how'] not in ('no transcript', 'no path'):
-        delivered = transcripts.delivered_handbacks(ending['path'], handback_tools(HARNESS))
-        if delivered:
-            answer, answer_from = delivered[-1], HANDBACK_ANSWER
+    answer, answer_from = stored_answer(ending, stop.get('last_assistant_message'))
     outcome, reason = agent_outcome('completed', answer)
     fields = common(payload or {'cwd': None, 'agent_id': None}, folder, route='subagent')
     fields['caller'] = join.get('caller') or fields['caller']
@@ -1438,8 +1513,8 @@ def write_background_return(folder, held, agent, stop, join, ending, cleared):
         kept['wait'] = ('unfinished after %s seconds: the transcript had not ended, so its counters are read as it '
                         'stood' % ending['bound'])
     fields['harness_payload'] = without_texts(kept, response.get('prompt'), ON_DISPATCH_BRIEF)
-    results, kept_paths = kept_for_return(folder, held.session, agent)
-    fields.update(results)
+    found, kept_paths = kept_for_return(folder, held.session, agent) if results else ({}, [])
+    fields.update(found)
     written = ledger.ret(ledger=folder, answer=answer, **fields)
     if getattr(written, 'ok', False):
         pending.remove_paths(pending_dir(folder, held.session), kept_paths)
@@ -1495,54 +1570,13 @@ def wait_for_end(path, answer, handbacks, turn=None, ended=None, bound=None):
 def turn_start(rows, turn):
     """The row that starts the turn, counted from 0, or None where it is not found. A dispatch's turn opens
     the transcript. A message's turn starts at the first row of a delivery form subagent-tools.json lists
-    whose text holds the message."""
+    whose text holds the message, less the rows timed before the message was sent."""
     if turn is None:
         return None
-    kind, message = turn
+    kind, message, sent = turn
     if kind == 'dispatch':
         return 0
-    wanted = message.strip()
-    forms = delivery_forms(HARNESS)
-    for position, row in enumerate(rows):
-        said = delivered_text(row, forms)
-        if said is not None and wanted in said:
-            return position
-    return None
-
-
-def delivery_forms(harness):
-    """[(the values a row must hold, by dotted key; the dotted key of its text)] for the row forms in which the
-    harness's transcript shows a message delivered to a subagent, from subagent-tools.json (`delivery`)."""
-    out = []
-    for item in harness_entry(harness).get('delivery') or []:
-        if isinstance(item, dict) and isinstance(item.get('match'), dict) and isinstance(item.get('text_at'), str):
-            out.append((item['match'], item['text_at']))
-    return out
-
-
-def value_at(row, dotted):
-    """The value at a dotted key of a transcript row, or None."""
-    value = row
-    for key in dotted.split('.'):
-        if not isinstance(value, dict):
-            return None
-        value = value.get(key)
-    return value
-
-
-def delivered_text(row, forms):
-    """The text a row holds as a delivered message, where it is of one of `forms`, else None. The text is a
-    string, or a list of parts whose `text` parts are joined."""
-    for match, text_at in forms:
-        if all(value_at(row, key) == wanted for key, wanted in match.items()):
-            content = value_at(row, text_at)
-            if isinstance(content, str):
-                return content
-            if isinstance(content, list):
-                return '\n'.join(part.get('text', '') for part in content
-                                 if isinstance(part, dict) and part.get('type') == 'text'
-                                 and isinstance(part.get('text'), str))
-    return None
+    return transcripts.delivery_row(rows, message, sent, transcripts.delivery_forms(harness_entry(HARNESS)))
 
 
 def answer_in_turn(path, answer, turn):

@@ -8,10 +8,12 @@ member; it only reads:
   * the key: the agent id from the payload, the dispatch's call id from the agent's meta file beside its transcript
     (`toolUseId`), and the member and attempt from the brief, found by the ledger capture's own rule (the first
     readable file the prompt names) and read with the capture's own reader;
-  * the report the parent receives: at a hand-back, its message; at a stop, the last delivered hand-back's message
-    where the transcript shows one, otherwise the final message. A hand-back member (the payload's `permission_mode`
-    is `auto`) that stops with no delivered hand-back has no report at that stop: the result names the final message
-    and its SHA-256, and check 1 does not apply there;
+  * the report the parent receives: at a hand-back, its message; at a stop, the text the ledger's capture stores for
+    the return that carries this stop's result, found by the capture's own rule (stop_report()): a hand-back's message
+    or the final message, on a message to the member its own turn's and never another's. A hand-back member (the
+    payload's `permission_mode` is `auto`) that stops with no delivered hand-back has no report at that stop, and on a
+    message one made before the message was delivered does not count: the result names the final message and its
+    SHA-256, and check 1 does not apply there;
   * the member's transcript: every Write, Edit and NotebookEdit call, each tool-use id once, with whether its result
     is an error, and whether the member is shell-using (a call to Bash, Agent or Task);
   * the ledger: the session's records, whether a session-start witness line is among them, and the dispatch record
@@ -374,26 +376,23 @@ class Call(object):
             else:
                 self.report_problem = 'tool_input.%s absent from PreToolUse' % (key or 'message')
             return
-        delivered = []
-        if self.rows is not None:
-            delivered = transcripts.delivered_handbacks(self.lane, capture.handback_tools(capture.HARNESS),
-                                                        rows=self.rows)
-        final = self.payload.get('last_assistant_message')
-        if delivered:
-            self.report_name, self.report_text = HANDBACK_REPORT, delivered[-1]
-            return
         self.report_name = FINAL_REPORT
         if self.rows is None and self.handback_member():
             # Whether a hand-back was delivered is unknown, so so is the text the parent received.
             self.report_problem = '%s: no delivered hand-back can be read' % (
                 self.lane_problem or "the member's transcript could not be read")
             return
+        stored = capture.stop_report(self.payload, self.folder) if self.rows is not None else None
+        if stored is not None and stored[1] == capture.HANDBACK_ANSWER:
+            self.report_name, self.report_text = HANDBACK_REPORT, stored[0]
+            return
+        final = self.payload.get('last_assistant_message')
         if isinstance(final, str):
-            self.report_text = final
+            self.report_text = stored[0] if stored is not None else final
         else:
             self.report_problem = 'last_assistant_message absent from SubagentStop'
-        if self.handback_member():
-            # Claude Code refuses this stop itself until the member hands back: no report reaches the parent here.
+        if self.handback_member() and stored is None:
+            # The member has yet to hand back: no report reaches the parent at this stop.
             self.report_applies = False
 
     def _read_writes(self):

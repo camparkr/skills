@@ -400,6 +400,20 @@ class CountedApart(World):
         self.assertTrue(found[0]['reason'].startswith("a kept part's pending file has no record"), found)
         self.assertEqual(out['count_check']['kept'], 0)
 
+    def test_t7_a_count_difference_and_a_kept_part_with_no_record_each_carry_their_own_label(self):
+        self.one_call('toolu_c_t7')
+        self.plant('m-t7', 1, kept_file())
+        for name, call_ids in (('more in the transcript', ['toolu_c_t7', 'toolu_c_t7_other']),
+                               ('more in the ledger', [])):
+            with self.subTest(name):
+                code, out = self.count_check(call_ids)
+                labels = dict((a['call_id'], a['reason']) for a in out['absences'])
+                self.assertEqual(sorted(labels), ['unrecorded (a count names no call)',
+                                                  'unrecorded (a kept part makes no call)'], out['absences'])
+                self.assertIn('subagent dispatch', labels['unrecorded (a count names no call)'])
+                self.assertIn('triage-m-t7-1.json', labels['unrecorded (a kept part makes no call)'])
+                self.assertEqual(code, 4)
+
     def test_control_a_triage_file_not_marked_kept_is_not_reported_as_a_kept_file(self):
         self.one_call('toolu_c_3')
         self.plant('m-waiting', 1, triage_file())

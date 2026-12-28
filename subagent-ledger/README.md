@@ -159,6 +159,9 @@ The skill has these limits today:
   lists. In any other form, no return is written, and the reader lists the message as a call without a return. If
   that happens while the subagent has already started on later work, the reader may show it only once the harness
   ends the hook.
+- **A subagent that stops while its own command still runs** may be recorded too soon. Where a message reached it after
+  its last report and before that stop, the message's return holds the text of the stop, such as 'Still running.', and
+  the report it hands back later is not stored. The count check does not report it.
 - **A model call made by a script** the capture cannot see goes unrecorded, unless the script writes its own records.
 - **A Codex subagent that fails to start** may be joined to the next subagent that does, because Codex's spawn names
   no agent. No such case has been seen yet.

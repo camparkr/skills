@@ -48,7 +48,8 @@ written; a mode in `not_asked` was not asked, so it is never among `failure_mode
   * `unattributed capture error`: an error line with no session, timed inside the session's span.
   * `record unattributed: <reason>`: a record in unattributed.jsonl, timed inside the session's span.
   * `<n> subagent dispatches in the transcript have no record`, or the reverse, and `<n> searches,
-    fetches or MCP reads in the transcript have no record`, or the reverse, from the count check.
+    fetches or MCP reads in the transcript have no record`, or the reverse, from the count check. Its call id reads
+    `unrecorded (a count names no call)`.
   * `a kept part's pending file has no record: <file>`, from the count check: a part's pending triage file the keep
     script marked kept, which the capture has not written as a kept record. Its call id reads
     `unrecorded (a kept part makes no call)`.
@@ -77,12 +78,14 @@ carrying an unrecorded check result; one whose last check result naming a text n
 its answer's, where a result whose SHA-256 reads `unrecorded (<why>)` names none;
 one naming an event its route never sends, or SubagentStop with no SubagentStop witness for its agent; on a call whose
 subagent transcript (beside a transcript given) shows a delivered hand-back, an answer other than the last one
-delivered; and a member's return whose counters differ from its whole transcript's, where the member was never
-resumed and its wait finished. It counts too, from the check results and dispositions (decision_faults()): each `fail`
-no disposition settles when the count runs, a run's end included; each disposition naming a result its call does not
-carry, where a disposition made by hand (`by_hand`) may also name a result its check's output carried, if that output
-was for its own call; each `repaired` disposition with no commit after it changing its paths; each witness line whose
-check run differs from, or is missing on, the returns of its call and of each resumption continuing it, in turn;
+delivered; on a message sent to a subagent, an earlier or a later turn's report, or an answer other than the report of
+the turn the message started (message_fault()); and a member's return whose counters differ from its whole
+transcript's, where the member was never resumed and its wait finished. It counts too, from the check results and
+dispositions (decision_faults()): each `fail` no disposition settles when the count runs, a run's end included; each
+disposition naming a result its call does not carry, where a disposition made by hand (`by_hand`) may also name a
+result its check's output carried, if that output was for its own call; each `repaired` disposition with no commit
+after it changing its paths; each witness line whose check run differs from, or is missing on, the returns of its call
+and of each resumption continuing it, in turn;
 each witness line carrying a result of a call written after that call's return; and each call ended with no hand-back:
 a dispatch with no return whose member's last stop reached the parent with no report. It counts too each dispatch
 whose record carries the planning skill's keep-or-send answer `keep` (the decision record whose question is
@@ -1192,6 +1195,8 @@ FAULT_UNRECORDED = 'a return carries an unrecorded check result'
 FAULT_LAST_TEXT = "a return's last check result names a text whose SHA-256 differs from its answer's"
 FAULT_EVENT = 'a return names an event the harness never sent'
 FAULT_HANDBACK = 'a return on a call with a delivered hand-back has another answer'
+FAULT_EARLIER = "a return on a message stores an earlier turn's report"
+FAULT_LATER = "a return on a message stores a later turn's report"
 FAULT_TOKENS = "a member's return counts tokens other than its transcript's"
 FAULT_UNDECIDED = 'a fail no disposition settles'
 FAULT_UNKNOWN_RESULT = 'a disposition names a result its call does not carry'
@@ -1220,7 +1225,7 @@ KEPT_SENT_UNREAD = ('unrecorded (%d dispatches do not carry member or attempt un
                     "turn on member and attempt in config.json's fields to read them)")
 # Faults whose `unrecorded (<why>)` note names the fields to turn on and leaves the exit to the rest of the check.
 NOTE_ONLY = (FAULT_SENT_AGAINST_KEEP, FAULT_KEPT_SENT)
-NO_CALL = 'unrecorded (a kept part makes no call)'
+KEPT_PART_NO_CALL = 'unrecorded (a kept part makes no call)'
 KEPT_UNWRITTEN = "a kept part's pending file has no record: %s"
 GIT_SECONDS = 20
 RETURN_EVENTS = ('SubagentStop', 'PostToolUse', 'PostToolUseFailure', 'PreToolUse')
@@ -1269,7 +1274,62 @@ def by_return(lane, returned_at):
     return [row for row in rows if parse_time(row.get('timestamp')) is None or parse_time(row['timestamp']) <= until]
 
 
-def return_faults(records, session, paths, handbacks):
+def delivery_forms(harness):
+    """The row forms in which the harness's transcript shows a message delivered to a subagent, from
+    subagent-tools.json."""
+    import transcripts
+    try:
+        return transcripts.delivery_forms(json.loads(TOOLS_FILE.read_text(encoding='utf-8'))['harnesses'].get(harness)
+                                          or {})
+    except (OSError, ValueError, KeyError):
+        return []
+
+
+def message_text(record, folder):
+    """The text of the message a dispatch record sent, read from the copy the ledger keeps of it under its fingerprint,
+    or None where the copy is gone or the record names none."""
+    sha = (record.get('brief_fingerprint') or {}).get('sha256') if isinstance(
+        record.get('brief_fingerprint'), dict) else None
+    if folder is None or not isinstance(sha, str):
+        return None
+    try:
+        return (Path(folder) / record['session'] / ('%s.md' % sha[:16])).read_bytes().decode('utf-8')
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def message_fault(rows, sent, others, returned_at, answer, handbacks, forms):
+    """The fault in the answer a message's return stores, or None. `rows` are the subagent's transcript's, `sent` is the
+    message's text and when it was sent, `others` the same for each message sent to the subagent, and `answer` is the
+    stored SHA-256.
+
+    The message's turn is the one the capture finds (transcripts.own_turn()). Its report is the last hand-back called
+    in it by the time the return was recorded, and not refused. The call is timed, not its result, which may reach the
+    transcript after the return. An answer that is not the report is a fault, and so is another turn's report where the
+    turn gave none. Where no row delivers the message, as when its copy is gone, the turn is not known, and only a
+    report handed back before the message was sent is a fault."""
+    import transcripts
+    # As in by_return(), a row of another type may copy a hand-back with no time of its own.
+    rows = [row for row in rows if row.get('type') in ('assistant', 'user')
+            or transcripts.delivered_text(row, forms) is not None]
+    calls = [(hashlib.sha256(call['message'].encode('utf-8')).hexdigest(), call['row'], call['at'])
+             for call in transcripts.handbacks(rows, handbacks) if call['result'] != 'refused']
+    turn = transcripts.own_turn(rows, sent, others, forms, handbacks)
+    if turn is None:
+        since = parse_time(sent[1])
+        after = [sha for sha, _, at in calls if in_window(at, since, None)]
+        return FAULT_EARLIER if answer in [sha for sha, _, _ in calls] and answer not in after else None
+    own = [sha for sha, row, at in calls if turn[0] <= row < turn[1] and in_window(at, None, parse_time(returned_at))]
+    if own and own[-1] == answer:
+        return None
+    if answer in [sha for sha, row, _ in calls if row < turn[0]]:
+        return FAULT_EARLIER
+    if answer in [sha for sha, row, _ in calls if row >= turn[1]]:
+        return FAULT_LATER
+    return FAULT_HANDBACK if own else None
+
+
+def return_faults(records, session, paths, handbacks, forms=(), folder=None):
     """{fault: count} over the session's call records, for each fault found; {} when none.
 
     A return carrying `unrecorded` for a check result; a return whose last check result naming a text names one other
@@ -1278,8 +1338,10 @@ def return_faults(records, session, paths, handbacks):
     on a call whose subagent transcript shows a hand-back delivered by the time the return was recorded, an answer
     other than the last one so delivered; and a member's return whose counters differ from its whole transcript's,
     where no message resumed the member and its wait finished. A hand-back delivered after the return answers a later
-    call, such as a message sent to the member, and is not compared with it. It reads the subagent transcripts beside
-    the transcripts given, and no other file.
+    call, such as a message sent to the member, and is not compared with it. A return on a message is compared with
+    the report of the turn the message started (message_fault()), found by `forms`, the harness's delivery_forms().
+    It reads the subagent transcripts beside the transcripts given, the copies of the messages sent in the ledger
+    folder `folder`, and no other file.
     """
     import transcripts
     faults = {}
@@ -1293,6 +1355,11 @@ def return_faults(records, session, paths, handbacks):
     messaged = set(r.get('agent_id') for r in records if r.get('record') in ('dispatch', 'return')
                    and isinstance(r.get('harness_payload'), dict) and r['harness_payload'].get('tool_name')
                    == 'SendMessage')
+    messages = {}
+    for r in records:
+        if r.get('record') == 'dispatch' and isinstance(r.get('harness_payload'), dict) \
+                and r['harness_payload'].get('tool_name') == 'SendMessage' and isinstance(r.get('agent_id'), str):
+            messages.setdefault(r['agent_id'], {})[r.get('call_id')] = (message_text(r, folder), r.get('dispatched_at'))
     for back in (r for r in records if r.get('record') == 'return' and r.get('route', 'subagent') == 'subagent'):
         results = back.get('check_results') if isinstance(back.get('check_results'), list) else []
         if any(isinstance(item, str) and is_unrecorded(item) for item in results):
@@ -1313,7 +1380,16 @@ def return_faults(records, session, paths, handbacks):
                                       and (sent.get('harness_payload') or {}).get('tool_name') in ('Agent', 'Task'))):
             fault(FAULT_EVENT)
         lane = _lane(paths, session, agent) if isinstance(agent, str) and not is_unrecorded(agent) else None
-        if lane is None or (sent.get('harness_payload') or {}).get('tool_name') not in ('Agent', 'Task'):
+        if lane is None:
+            continue
+        tool = (sent.get('harness_payload') or {}).get('tool_name')
+        if answer and tool == 'SendMessage':
+            told = messages.get(sent.get('agent_id'), {})
+            found = message_fault(transcripts.rows_of(lane), told.get(back.get('call_id'), (None, None)),
+                                  list(told.values()), back.get('returned_at'), answer, handbacks, forms)
+            if found:
+                fault(found)
+        if tool not in ('Agent', 'Task'):
             continue
         delivered = transcripts.delivered_handbacks(lane, handbacks, by_return(lane, back.get('returned_at')))
         if delivered and answer and hashlib.sha256(delivered[-1].encode('utf-8')).hexdigest() != answer:
@@ -1599,7 +1675,7 @@ def kept_unwritten(folder, session):
     found = []
     for where in sorted({ledger.pending_name(session), session}):
         for path in pending.kept_files(Path(folder) / PENDING / where):
-            found.append({'call_id': NO_CALL, 'reason': KEPT_UNWRITTEN % path.name, 'witnesses': []})
+            found.append({'call_id': KEPT_PART_NO_CALL, 'reason': KEPT_UNWRITTEN % path.name, 'witnesses': []})
     return found
 
 
@@ -1688,7 +1764,8 @@ def main(argv=None):
             print('calls: cannot run: %s' % exc, file=sys.stderr)
             return 2
         if isinstance(check, dict):
-            check['faults'] = return_faults(records, session, args.transcript, handback_tools(args.harness))
+            check['faults'] = return_faults(records, session, args.transcript, handback_tools(args.harness),
+                                            delivery_forms(args.harness), folder)
             for name, count in decision_faults(records).items():
                 check['faults'][name] = check['faults'].get(name, 0) + count
             sent = not_refused(records)

@@ -13,6 +13,7 @@ environment, and HOME and CLAUDE_CONFIG_DIR name temporary folders.
 Run from the skill's folder:  python3 -m unittest discover -s tests
 """
 
+import datetime
 import hashlib
 import json
 import os
@@ -538,6 +539,214 @@ class CountCheckFaults(World):
         code, out = self.check()
         self.assertEqual(out['count_check']['faults'].get(
             'a return on a call with a delivered hand-back has another answer'), 1, out)
+
+    # -- the answer to a message -----------------------------------------------------------------------
+
+    MESSAGE = 'One more thing.'
+    SECOND = 'The answer to the message.'
+    EARLIER = "a return on a message stores an earlier turn's report"
+    ANOTHER = 'a return on a call with a delivered hand-back has another answer'
+
+    def at(self, record, seconds):
+        """The time `seconds` after the message was sent, or after its return was recorded."""
+        when = [r for r in self.records() if r.get('call_id') == 'toolu_c_0021' and r['record'] == record][0]
+        when = when['returned_at' if record == 'return' else 'dispatched_at']
+        when = datetime.datetime.fromisoformat(when.replace('Z', '+00:00')) + datetime.timedelta(seconds=seconds)
+        return when.isoformat()
+
+    def answered_message(self, agent, stored, second=True, result_late=False, queued=False):
+        """A session with one message answered, its return carrying the fingerprint of `stored`. `second` is whether
+        the follow-up turn handed a report back; `result_late`, whether that hand-back's result came after the
+        return; `queued`, whether the message was sent before the first report and delivered after it."""
+        self.clean_call('toolu_c_0020', agent, rows=handback_rows(REPORT) + closing_rows())
+        payload = {'session_id': SESSION, 'transcript_path': str(self.tmp / 'none.jsonl'), 'cwd': str(self.work),
+                   'tool_name': 'SendMessage', 'tool_use_id': 'toolu_c_0021',
+                   'tool_input': {'to': agent, 'message': self.MESSAGE}}
+        self.run_event('PreToolUse', dict(payload, hook_event_name='PreToolUse'))
+        self.run_event('PostToolUse', dict(payload, hook_event_name='PostToolUse',
+                                           tool_response={'success': True, 'message': 'Sent.'}))
+        opened = [{'type': 'user', 'uuid': 'o-u', 'message': {'role': 'user', 'content': 'A message: ' + self.MESSAGE}}]
+        turn = opened + (handback_rows(self.SECOND, call='h2', request='m12') if second else
+                         closing_rows('Nothing new.', request='m12'))
+        first = handback_rows(REPORT) + closing_rows()
+        path = self.transcript(agent, first + turn)
+        self.stop(agent, path, True, last='Nothing new.')
+
+        def change(row):
+            if row.get('record') == 'return' and row.get('call_id') == 'toolu_c_0021':
+                row['answer_fingerprint'] = dict(row['answer_fingerprint'], sha256=sha(stored))
+        self.rewrite(change)
+        for row in first:
+            row['timestamp'] = self.at('dispatch', 0.001 if queued else -5)
+        for row in turn:
+            row['timestamp'] = self.at('return', -0.001)
+        if result_late:
+            turn[-1]['timestamp'] = self.at('return', 0.2)
+        self.transcript(agent, first + turn)
+        # The first call's return is dated in the ledger by when this test ran; only the message is under test.
+        path = self.ledger / ('%s.jsonl' % SESSION)
+        rows = [r for r in lines(path) if r.get('call_id') != 'toolu_c_0020' or r['record'] != 'return']
+        path.write_text(''.join(json.dumps(r) + '\n' for r in rows), encoding='utf-8')
+        return self.check()
+
+    def test_t5_an_earlier_turns_report_on_a_message_is_a_fault(self):
+        for number, (name, more) in enumerate((('the result in time', {}), ('the result late', {'result_late': True}),
+                                               ('no new report', {'second': False}),
+                                               ('no new report, the message queued', {'second': False,
+                                                                                       'queued': True}))):
+            with self.subTest(name):
+                (self.ledger / ('%s.jsonl' % SESSION)).unlink(missing_ok=True)
+                code, out = self.answered_message('a400000000000002%d' % number, REPORT, **more)
+                self.assertEqual(out['count_check']['faults'], {self.EARLIER: 1}, out)
+                self.assertEqual(code, 4)
+
+    def test_t5_a_text_that_is_no_report_where_the_message_was_reported_on_is_a_fault(self):
+        code, out = self.answered_message('a4000000000000030', CLOSING)
+        self.assertEqual(out['count_check']['faults'], {self.ANOTHER: 1}, out)
+        self.assertEqual(code, 4)
+
+    def test_t6_the_messages_own_answer_is_not_a_fault(self):
+        for number, (name, stored, more) in enumerate((
+                ('the result in time', self.SECOND, {}), ('the result late', self.SECOND, {'result_late': True}),
+                ('the message queued', self.SECOND, {'queued': True}),
+                ('plain text', 'Nothing new.', {'second': False}),
+                ('plain text, the message queued', 'Nothing new.', {'second': False, 'queued': True}))):
+            with self.subTest(name):
+                (self.ledger / ('%s.jsonl' % SESSION)).unlink(missing_ok=True)
+                code, out = self.answered_message('a400000000000004%d' % number, stored, **more)
+                self.assertEqual(out['count_check']['faults'], {}, out)
+
+    # -- which turn a message started ------------------------------------------------------------------
+
+    LATER = "a return on a message stores a later turn's report"
+    MEMBER = 'a4000000000000050'
+    PLAIN = 'Nothing new.'
+
+    def write(self, *rows):
+        """Append rows to the member's transcript, each timed now."""
+        path = self.project / SESSION / 'subagents' / ('agent-%s.jsonl' % self.MEMBER)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('a', encoding='utf-8') as out:
+            for row in rows:
+                stamp = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                out.write(json.dumps(dict(row, timestamp=stamp)) + '\n')
+        return path
+
+    def told(self, text):
+        self.write({'type': 'user', 'message': {'role': 'user', 'content': 'A message: ' + text}})
+
+    def ends(self, *rows, mode='default'):
+        """The turn's last rows, then its stop, whose last message is the text the rows end with, if any."""
+        path = self.write(*rows)
+        self.run_event('SubagentStop', {
+            'session_id': SESSION, 'cwd': str(self.work), 'hook_event_name': 'SubagentStop',
+            'agent_id': self.MEMBER, 'agent_type': 'general-purpose', 'agent_transcript_path': str(path),
+            'last_assistant_message': rows[-1]['message']['content'][0].get('text', ''), 'stop_hook_active': False,
+            'effort': {'level': 'low'}, 'permission_mode': mode,
+            'background_tasks': [{'id': self.MEMBER, 'type': 'subagent'}]})
+
+    def send(self, call_id, text):
+        payload = {'session_id': SESSION, 'transcript_path': str(self.tmp / 'none.jsonl'), 'cwd': str(self.work),
+                   'tool_name': 'SendMessage', 'tool_use_id': call_id,
+                   'tool_input': {'to': self.MEMBER, 'message': text}}
+        self.run_event('PreToolUse', dict(payload, hook_event_name='PreToolUse'))
+        self.run_event('PostToolUse', dict(payload, hook_event_name='PostToolUse',
+                                           tool_response={'success': True, 'message': 'Sent.'}))
+
+    def reported_once(self):
+        self.dispatch('toolu_c_0050', True)
+        self.launched('toolu_c_0050', self.MEMBER)
+        self.ends(*handback_rows(REPORT))
+
+    def holds(self, call_id, text):
+        """The message's return stores `text`, and the check is silent."""
+        self.assertEqual(self.returns(call_id)[0]['answer_fingerprint']['sha256'], sha(text))
+        code, out = self.check()
+        self.assertEqual((code, out['count_check']['faults']), (0, {}), out)
+
+    def planted(self, call_id, text, fault):
+        """The fault the check names with `text` stored for the message."""
+        def change(row):
+            if row.get('record') == 'return' and row.get('call_id') == call_id:
+                row['answer_fingerprint'] = dict(row['answer_fingerprint'], sha256=sha(text))
+        self.rewrite(change)
+        code, out = self.check()
+        self.assertEqual((code, out['count_check']['faults']), (4, {fault: 1}), out)
+
+    def sent_together(self):
+        """Two messages sent before either is delivered: the first is reported on, the second answered in text."""
+        self.reported_once()
+        self.send('toolu_c_0051', 'Read one.')
+        self.send('toolu_c_0052', 'Read two.')
+        self.told('Read one.')
+        self.ends(*handback_rows(self.SECOND, call='h2', request='m2'))
+        self.told('Read two.')
+        self.ends(*closing_rows(self.PLAIN, request='m3'))
+
+    def test_f2_the_right_answer_to_the_second_of_two_messages_sent_together_is_no_fault(self):
+        self.sent_together()
+        self.holds('toolu_c_0052', self.PLAIN)
+
+    def test_f2_the_first_messages_report_planted_on_the_second_is_a_fault(self):
+        self.sent_together()
+        self.planted('toolu_c_0052', self.SECOND, self.EARLIER)
+
+    def unrelated_row(self):
+        """The second message is sent during the first one's turn; a command's row comes before its delivery."""
+        self.reported_once()
+        self.send('toolu_c_0051', 'Read one.')
+        self.told('Read one.')
+        self.write(*open_rows(request='m2'))
+        self.send('toolu_c_0052', 'Read two.')
+        self.write({'type': 'user', 'message': {'role': 'user', 'content': 'A background command finished.'}})
+        self.ends(*handback_rows(self.SECOND, call='h2', request='m3'))
+        self.told('Read two.')
+        self.ends(*closing_rows(self.PLAIN, request='m4'))
+
+    def test_f2_an_unrelated_row_before_the_delivery_leaves_the_right_answer_no_fault(self):
+        self.unrelated_row()
+        self.holds('toolu_c_0052', self.PLAIN)
+
+    def test_f2_an_unrelated_row_before_the_delivery_does_not_hide_an_earlier_report(self):
+        self.unrelated_row()
+        self.planted('toolu_c_0052', self.SECOND, self.EARLIER)
+
+    def test_f2_with_the_messages_copy_gone_only_a_report_from_before_it_was_sent_is_a_fault(self):
+        # The check cannot find the turn without the message's text, so it names only what is certain.
+        self.sent_together()
+        for copy in (self.ledger / SESSION).glob('*.md'):
+            copy.unlink()
+        self.holds('toolu_c_0052', self.PLAIN)
+        self.planted('toolu_c_0052', REPORT, self.EARLIER)
+
+    def test_f3_a_later_turns_report_on_a_message_is_a_fault(self):
+        self.reported_once()
+        self.send('toolu_c_0051', 'Read one.')
+        self.told('Read one.')
+        self.ends(*closing_rows(self.PLAIN, request='m2'), mode='auto')
+        self.assertEqual(self.returns('toolu_c_0051'), [], 'no hand-back yet')
+        self.send('toolu_c_0052', 'Read two.')
+        self.told('Read two.')
+        self.ends(*handback_rows(self.SECOND, call='h2', request='m3'), mode='auto')
+        self.planted('toolu_c_0051', self.SECOND, self.LATER)
+        self.planted('toolu_c_0051', REPORT, self.EARLIER)
+
+    def test_two_hand_backs_in_a_turn_the_second_is_the_messages_answer(self):
+        self.reported_once()
+        self.send('toolu_c_0051', 'Read one.')
+        self.told('Read one.')
+        self.write(*handback_rows('A first answer.', call='h2', request='m2'))
+        self.ends(*handback_rows(self.SECOND, call='h3', request='m3'))
+        self.holds('toolu_c_0051', self.SECOND)
+        self.planted('toolu_c_0051', 'A first answer.', self.ANOTHER)
+
+    def test_a_refused_hand_back_is_not_counted_as_the_messages_report(self):
+        self.reported_once()
+        self.send('toolu_c_0051', 'Read one.')
+        self.told('Read one.')
+        self.write(*handback_rows(self.SECOND, call='h2', request='m2', delivered=False))
+        self.ends(*closing_rows(self.PLAIN, request='m3'))
+        self.holds('toolu_c_0051', self.PLAIN)
 
     def test_a_members_tokens_short_of_its_transcript_are_a_fault(self):
         # Since the rework of 28 October 2026, any member's one return counts every turn, not only a

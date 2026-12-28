@@ -57,7 +57,8 @@ def read(folder, session):
     """(the session's classification or `none`, None where its work may go or the reason it is held)."""
     config = Path(folder) / ledger.CONFIG_FILE
     if not config.is_file():
-        return NONE, NOT_CONFIGURED
+        # A broken link or a folder stands where the settings should be: there are settings, and they cannot be read.
+        return NONE, CONFIG_UNREADABLE if os.path.lexists(str(config)) else NOT_CONFIGURED
     try:
         settings = json.loads(config.read_text(encoding='utf-8'))
     except (OSError, ValueError):

@@ -6,6 +6,9 @@ one is clean. Each hands back by the hand-back tool, in the background, and then
 `fail` with a recommended repair, the clean one passes, nothing is refused at a member, and the gate holds the parent
 until a disposition settles each `fail`.
 
+What the stop's check judges is the text the ledger stores for the return that carries its result (StopReadsTheStored):
+on a first report and on a message, with the hand-back's result late, and with a turn that ends in plain text.
+
 The routes a result takes follow: a member without the hand-back tool, a hand-back member that stops before it hands
 back (on both launch routes), a hand-back another hook refuses, and a failing member then stopped by TaskStop. The
 deferred-write control, the witness line's time against the moment the report is queued at the parent, needs a live
@@ -19,6 +22,8 @@ Run from the skill's folder:  python3 -m unittest discover -s tests
 import re
 import shutil
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -266,6 +271,157 @@ class Changed(unittest.TestCase):
         self.assertEqual(stop[4]['id'].split('-')[0], stop[1]['id'].split('-')[0], 'the stop run\'s own id')
         self.assertEqual(w.fail_ids(w.returns(m)[0]), [stop[4]['id']])
         self.assertIn('1 failing result stands', self.held())
+
+
+class StopReadsTheStored(unittest.TestCase):
+    """The stop's check judges the text the ledger's capture stores with its result, so the count check finds the last
+    result naming the return's own answer."""
+
+    FIRST = report(prose='The first report.')
+    SECOND = report(prose='The answer to the message.')
+    PLAIN = report(prose='Nothing new.')
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix='return-stored-'))
+        self.addCleanup(shutil.rmtree, str(self.tmp), True)
+        self.w = world.World(self.tmp, checks=('stop',))
+        self.w.start()
+
+    def dispatched(self, mode='auto', background=True):
+        m = self.w.member('teller', None, mode=mode, background=background)
+        self.w.dispatch(m)
+        return m
+
+    def reported(self, mode='auto'):
+        m = self.dispatched(mode)
+        self.w.handback(m, self.FIRST)
+        self.w.stop(m)
+        return m
+
+    def send(self, member, call_id, text, delivered=True):
+        """The parent's message to the member, and, where delivered, the row that opens its turn."""
+        self.w.parent_rows.append({'type': 'assistant', 'uuid': 'p' + call_id, 'message': {
+            'id': 'p' + call_id, 'role': 'assistant', 'model': 'test-model', 'stop_reason': 'tool_use',
+            'content': [{'type': 'tool_use', 'id': call_id, 'name': 'SendMessage', 'input': {}}],
+            'usage': world.usage(1)}})
+        self.w.flush_parent()
+        payload = self.w.parent_payload('SendMessage', {'to': member.agent, 'message': text}, call_id)
+        self.w.hook('PreToolUse', payload)
+        self.w.hook('PostToolUse', dict(payload, hook_event_name='PostToolUse',
+                                        tool_response={'success': True, 'message': 'Sent.'}))
+        if delivered:
+            self.deliver(member, text)
+
+    def deliver(self, member, text):
+        self.w.hook('SubagentStart', member.base('SubagentStart'))
+        member.rows.append({'type': 'user', 'uuid': 'd%d' % len(member.rows),
+                            'message': {'role': 'user', 'content': 'A message: ' + text}})
+        member.flush()
+
+    def stop(self, member, last=''):
+        """The member's stop with no closing text of its own, as where its last act is a hand-back."""
+        payload = member.base('SubagentStop')
+        payload.update(stop_hook_active=False, agent_transcript_path=str(member.lane), last_assistant_message=last)
+        if member.background:
+            payload['background_tasks'] = [{'id': member.agent, 'type': 'subagent'}]
+        self.w.hook('SubagentStop', payload, cwd=member.root)
+
+    def late(self, member, message, refused=False):
+        """A hand-back whose result reaches the transcript once the stop's check has begun reading."""
+        self.w.handback(member, message, delivered=not refused)
+        rows = member.rows
+        member.rows = rows[:-1]
+        member.flush()
+
+        def land():
+            time.sleep(1.5)
+            member.rows = rows
+            member.flush()
+        writer = threading.Thread(target=land)
+        writer.start()
+        try:
+            self.stop(member)
+        finally:
+            writer.join()
+
+    def judged(self, call_id, text, runs=1):
+        """The call's return stores `text`, its last result judged that text, and the count check is clean."""
+        back = [r for r in self.w.records() if r.get('record') == 'return' and r.get('call_id') == call_id]
+        self.assertEqual(len(back), 1)
+        self.assertEqual(back[0]['answer_fingerprint']['sha256'], world.sha(text))
+        found = self.w.runs(back[0])
+        self.assertEqual(len(found), runs)
+        self.assertEqual(found[-1]['sha256'], world.sha(text))
+        self.assertEqual(found[-1]['report'], back[0]['harness_payload']['answer_from'])
+        self.clean()
+
+    def clean(self):
+        code, out = self.w.count_check()
+        self.assertEqual((code, out['count_check']['faults']), (0, {}))
+
+    def test_a_first_report_whose_result_is_late(self):
+        m = self.dispatched()
+        self.late(m, self.FIRST)
+        self.judged(m.call_id, self.FIRST)
+
+    def test_a_message_reported_on_with_the_result_present(self):
+        m = self.reported()
+        self.send(m, 'toolu_told_1', 'One more.')
+        self.w.handback(m, self.SECOND)
+        self.stop(m)
+        self.judged('toolu_told_1', self.SECOND)
+
+    def test_a_message_reported_on_with_the_result_late(self):
+        m = self.reported()
+        self.send(m, 'toolu_told_1', 'One more.')
+        self.late(m, self.SECOND)
+        self.judged('toolu_told_1', self.SECOND)
+
+    def test_a_message_whose_turn_ends_in_plain_text(self):
+        m = self.reported(mode='default')
+        self.send(m, 'toolu_told_1', 'One more.')
+        self.w.stop(m, closing=self.PLAIN)
+        self.judged('toolu_told_1', self.PLAIN)
+
+    def test_a_message_whose_member_stops_before_its_hand_back(self):
+        m = self.reported()
+        self.send(m, 'toolu_told_1', 'One more.')
+        self.w.stop(m, closing=self.PLAIN)
+        early = self.w.runs(self.w.witnesses(m, 'SubagentStop')[-1])[0]
+        self.assertEqual((early['report'], early['sha256'], early.get('report_reached_parent')),
+                         ('final message', world.sha(self.PLAIN), False))
+        self.w.handback(m, self.SECOND)
+        self.stop(m)
+        self.judged('toolu_told_1', self.SECOND, runs=2)
+
+    def test_a_late_refusal_of_a_messages_hand_back_is_no_report(self):
+        m = self.reported()
+        self.send(m, 'toolu_told_1', 'One more.')
+        self.late(m, self.SECOND, refused=True)
+        early = self.w.runs(self.w.witnesses(m, 'SubagentStop')[-1])[0]
+        self.assertIs(early.get('report_reached_parent'), False)
+
+    def test_two_messages_answered_at_one_stop_the_result_is_kept_with_the_report_it_judged(self):
+        m = self.reported()
+        self.send(m, 'toolu_told_1', 'One more.')
+        self.w.stop(m, closing=self.PLAIN)
+        self.send(m, 'toolu_told_2', 'And another.')
+        self.w.handback(m, self.SECOND)
+        self.stop(m)
+        self.judged('toolu_told_2', self.SECOND, runs=2)
+
+    def test_a_foreground_call_and_a_message_at_one_stop_the_result_waits_for_the_call(self):
+        m = self.dispatched(background=False)
+        self.w.hook('SubagentStart', m.base('SubagentStart'))
+        self.send(m, 'toolu_told_1', 'One more.', delivered=False)
+        self.w.handback(m, self.FIRST)
+        self.deliver(m, 'One more.')
+        self.w.stop(m, closing=self.PLAIN)
+        self.w.foreground_post(m, handback_text=self.FIRST)
+        told = [r for r in self.w.records() if r.get('record') == 'return' and r.get('call_id') == 'toolu_told_1'][0]
+        self.assertEqual(told['answer_fingerprint']['sha256'], world.sha(self.PLAIN))
+        self.assertNotIn('check_results', told)
+        self.judged(m.call_id, self.FIRST)
 
 
 class Routes(unittest.TestCase):

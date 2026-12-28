@@ -15,15 +15,19 @@ state and its claims.
 The parser reads the text the parent receives, and never the member's closing text:
 
 - **At a hand-back**, the text is that call's `message`, the report the member hands back by its hand-back tool.
-- **At a stop after a delivered hand-back**, the text is the delivered `message`. The stop's own last message is
-  closing text, and is not read.
-- **At a stop with no delivered hand-back**, the text is the member's final message.
+- **At a stop after a hand-back in the same turn**, the text is that hand-back's `message`. The stop's own last message
+  is closing text, and is not read.
+- **At a stop with no hand-back in that turn**, the text is the member's final message.
+
+A message from the parent, delivered after the member has stopped or handed back, starts a new turn, and an earlier
+turn's hand-back is not read as its answer. A message delivered while the member still works joins the turn. Where no
+message waits for the stop, the last delivered hand-back is read.
 
 Closing text is never a claim, whatever it holds. A section in closing text after a delivered hand-back is not read.
 
-A member that hands back by a tool, and stops before it has handed back, has no report at that stop: its final
-message never reaches the parent. Check 1 reads `not_applicable (no report at this stop)` there, and its result still
-names the final message and that text's SHA-256.
+A member that hands back by a tool, and stops before it has handed back in that turn, has no report at that stop.
+Check 1 reads `not_applicable (no report at this stop)` there, and its result still names the final message and that
+text's SHA-256.
 
 ## Where the section is
 

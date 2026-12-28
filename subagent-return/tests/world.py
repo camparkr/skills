@@ -115,6 +115,9 @@ class Member(object):
     # -- the transcript --------------------------------------------------------------------------------------
 
     def flush(self):
+        """Write the transcript, each row timed when it was first written, as the harness times it."""
+        for row in self.rows:
+            row.setdefault('timestamp', call_context.ledger.now())
         self.lane.write_text(''.join(json.dumps(r) + '\n' for r in self.rows), encoding='utf-8')
 
     def tool(self, name, given, result=True, twice=False):

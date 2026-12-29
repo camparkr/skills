@@ -250,6 +250,40 @@ class CorrectedShapes(unittest.TestCase):
         self.assertEqual(self.left('PASSWD=INVENTEDpass next'), ('PASSWD=[withheld] next', 1))
 
 
+class SkKeys(unittest.TestCase):
+    """An `sk-` key is withheld wherever it stands; an ordinary name with `sk-` inside a word is not."""
+
+    NAMES = ('task-decomposition-expert', 'risk-assessment-and-review-lead', 'desk-research-coordinator-agent',
+             'task-ant-colony-optimisation-lead-one', 'task-2026-12-28-agent-identity-skill')
+    KEYS = ('sk-' + 'INVENTEDa1' * 3, 'sk-' + 'proj-' + 'INVENTEDa1' * 3, 'sk-' + 'ant-' + 'INVENTEDa1' * 3)
+    # What may stand before a key, escaped and percent-encoded forms included.
+    BEFORE = ('', ' ', '"', "'", '=', ':', '/', '(', '_', '\n', '\\n', '\\r', '\\t', '\\u0022', '%20', '%3D')
+    # The two forms before 28 December 2026, which matched inside any word.
+    CARELESS = ('sk-ant-[A-Za-z0-9_-]{20,}', 'sk-(proj-)?[A-Za-z0-9_-]{20,}')
+
+    def test_ordinary_names_stay_unchanged(self):
+        for name in self.NAMES:
+            with self.subTest(name):
+                self.assertEqual(ledger._scrub(name, [], ledger._shapes()), (name, 0))
+
+    def test_control_the_earlier_forms_change_each_name(self):
+        shapes = [re.compile(pattern) for pattern in self.CARELESS]
+        for name in self.NAMES:
+            with self.subTest(name):
+                self.assertNotEqual(ledger._scrub(name, [], shapes)[0], name)
+
+    def test_a_key_is_withheld_whatever_stands_before_it(self):
+        for key in self.KEYS:
+            for before in self.BEFORE:
+                with self.subTest(key=key[:8], before=before):
+                    self.assertEqual(ledger._scrub(before + key + ' after', [], ledger._shapes()),
+                                     (before + '[withheld] after', 1))
+
+    def test_a_key_with_no_capital_is_withheld_at_the_start_of_a_word(self):
+        key = 'sk-' + 'inventeda1' * 3
+        self.assertEqual(ledger._scrub('key=' + key, [], ledger._shapes()), ('key=[withheld]', 1))
+
+
 class PasswordNames(Folder):
     """An environment value named by PASSWORD or PASSWD is a credential; PWD names the working folder."""
 

@@ -161,6 +161,33 @@ class TestFindProject(ScratchCase):
             ],
         )
 
+    def test_agent_subfolders(self):
+        """Claude Code and Codex load agent files from subfolders, so these are reviewed; Gemini CLI does not."""
+        text = "---\nname: nested\ndescription: Reviews one change.\n---\nReview the change.\n"
+        for path, body in (
+            (".claude/agents/top.md", text),
+            (".claude/agents/review/nested.md", text),
+            (".claude/agents/review/deep/nested.md", text),
+            (".claude/agents/review/README.md", "# About these agents\n"),
+            (".codex/agents/review/nested.toml", 'name = "nested"\ndescription = "Reviews one change."\n'),
+            (".gemini/agents/review/nested.md", text),
+        ):
+            file = self.tmp / "subfolders" / path
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(body)
+        proc = run("find.py", "--format", "json", cwd=self.tmp / "subfolders")
+        self.assertEqual(proc.returncode, FOUND, proc.stderr)
+        self.assertEqual(
+            reviewed(proc),
+            [
+                (".claude/agents/review/deep/nested.md", "subagent", "Claude Code", True),
+                (".claude/agents/review/nested.md", "subagent", "Claude Code", True),
+                (".claude/agents/top.md", "subagent", "Claude Code", True),
+                (".codex/agents/review/nested.toml", "custom agent", "Codex", True),
+            ],
+        )
+        self.assertEqual(set_aside(proc), [(".claude/agents/review/README.md", README)])
+
     def test_dedicated_locations_likeness(self):
         """Likeness fixture: .md files beside the Copilot files that end as neither table's patterns do."""
         proj = self.project("github-codex")

@@ -65,11 +65,12 @@ PERSONA = "persona"
 
 # Dedicated personas, reviewed: the pattern, the kind and the harness. Each is a folder a harness reads agent
 # definitions from, so a file there is a persona by where it sits. A pattern matches the end of a file's path; '*' matches within one name and
-# '**' any number of folders.
+# '**' any number of folders. Claude Code and Codex also read the subfolders; Gemini CLI does not, and GitHub
+# Copilot's documentation does not say.
 DEDICATED = (
-    (".claude/agents/*.md", "subagent", "Claude Code"),
+    (".claude/agents/**/*.md", "subagent", "Claude Code"),
     (".gemini/agents/*.md", "subagent", "Gemini CLI"),
-    (".codex/agents/*.toml", "custom agent", "Codex"),
+    (".codex/agents/**/*.toml", "custom agent", "Codex"),
     (".github/agents/*.agent.md", "custom agent", "GitHub Copilot"),
 )
 

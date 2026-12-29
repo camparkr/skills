@@ -9,7 +9,7 @@
   "decision_point_classification": "mixed",
   "subject": "the part, with its kind and persona",
   "exact_facts": {
-    "reachable": "the harnesses the reachable list names, a JSON or YAML file named with --reachable whose list at --reachable-key holds each harness with its name, description and models",
+    "reachable": "the harnesses the reachable list names, a JSON or YAML file named with --reachable or by the setting `reachable`, whose list at --reachable-key holds each harness with its name, description and models",
     "parent": "the parent's own harness, passed where the list names none or the decision gives none",
     "independence": "the harnesses a stage's independence condition excludes, named with --exclude-harness: each is left off the list, and none is passed",
     "state": ["the part's kind", "the persona chosen for it"]
@@ -17,7 +17,7 @@
   "composition": {
     "choice": {
       "type": "choice",
-      "over": "the harnesses the reachable list names, a JSON or YAML file named with --reachable whose list at --reachable-key holds each harness with its name, description and models; an answer off the list is never assigned",
+      "over": "the harnesses the reachable list names, a JSON or YAML file named with --reachable or by the setting `reachable`, whose list at --reachable-key holds each harness with its name, description and models; an answer off the list is never assigned",
       "instructions": "This is one part of a piece of delegated work, given as `part`, with its kind and the persona chosen for it. Each option is a harness that can run it, with its description. Which harness fits doing this part well? Choose the one the part's work needs, not the most capable by default.",
       "criterion_template": "{name}: {description}"
     }

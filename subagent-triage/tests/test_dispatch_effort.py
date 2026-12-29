@@ -1,13 +1,14 @@
-"""Tests for dispatch_check.py's effort rule: a call goes out at the effort its pending triage file records, or is
-refused. The level is the last effort override's, else the effort decision's where that is a level. A refused call keeps
-its pending triage file, so the corrected call is held to the same level and carries the triage's values.
+"""Tests for dispatch_check.py's effort and model rules: a call goes out at the effort its pending triage file records,
+and on the model its last no-persona override records, or is refused. The level is the last effort override's, else the
+last no-persona override's, else the effort decision's where that is a level. A refused call keeps its pending triage
+file, so the corrected call is held to the same values and carries the triage's.
 
 Each test runs the ledger skill's own wrapper, with config.json's `checks.dispatch` naming this check, on a PreToolUse
 payload, as a session does. Unless a test says otherwise, the member's file holds an unaided level of `medium` and an
 effort decision of `high`. Overrides are written by override.py, the script the parent runs. Every ledger folder is a
 temporary folder, proved so before anything runs; no setting any other session loads is touched.
 
-The tests are numbered t01 to t25. t01 is the empty case (no effort at all) and t02 the likeness (a true level, but not
+The tests are numbered t01 to t41. t01 is the empty case (no effort at all) and t02 the likeness (a true level, but not
 the one recorded).
 
 Run from the skill's folder:  python3 -m unittest discover -s tests
@@ -46,6 +47,13 @@ def clean_env():
     env = dict(os.environ)
     for name in ('SUBAGENT_LEDGER_DIR', 'SUBAGENT_LEDGER_SCRIPTS', 'SUBAGENT_LEDGER_SESSION'):
         env.pop(name, None)
+    return env
+
+
+def parent_env():
+    """The environment of the session whose call the check reads: its harness is the one its own variable names."""
+    env = dict(clean_env(), CLAUDE_CODE_SESSION_ID=SESSION)
+    env.pop('CODEX_THREAD_ID', None)
     return env
 
 
@@ -99,7 +107,7 @@ class DispatchEffortTests(unittest.TestCase):
 
     def override(self, *arguments):
         done = subprocess.run([sys.executable, str(SCRIPTS / 'override.py')] + [str(a) for a in arguments],
-                              capture_output=True, text=True, env=clean_env(), timeout=60)
+                              capture_output=True, text=True, env=parent_env(), timeout=60)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     def overridden_file(self):
@@ -113,7 +121,7 @@ class DispatchEffortTests(unittest.TestCase):
         (self.pending / PLANNER_FILE).write_text('{}', encoding='utf-8')
         return self.brief(member=None, text='Plan the team for plan request plan-7a7a.')
 
-    def send(self, effort=None, brief=None, tool='Agent', agent=None, wrapper=WRAPPER):
+    def send(self, effort=None, brief=None, tool='Agent', agent=None, wrapper=WRAPPER, model=None):
         """One call through the wrapper: (the reason it was denied or None, its dispatch record, its returns)."""
         self.sent += 1
         call = 'toolu_effort_%d' % self.sent
@@ -122,6 +130,8 @@ class DispatchEffortTests(unittest.TestCase):
             given = {'to': 'a-running-member', 'message': 'Carry on.'}
         if effort is not None:
             given['effort'] = effort
+        if model is not None:
+            given['model'] = model
         payload = {'session_id': SESSION, 'hook_event_name': 'PreToolUse', 'tool_name': tool, 'tool_use_id': call,
                    'cwd': str(self.work), 'tool_input': given}
         if agent:
@@ -261,6 +271,191 @@ class DispatchEffortTests(unittest.TestCase):
         _, reason = self.assert_through(self.send('high'))
         self.assertIn('no persona', reason)
         self.assertIn('a read-only search', reason)
+
+    # -- A dispatch with no persona that records its own model and level ----------------------------------------------
+
+    def no_persona_with(self, *given):
+        """m1's file, written by a no-persona override that finds its list by the setting."""
+        config = json.loads((self.ledger / 'config.json').read_text(encoding='utf-8'))
+        config['reachable'] = str(HERE / 'fixtures' / 'reachable-two.json')
+        (self.ledger / 'config.json').write_text(json.dumps(config), encoding='utf-8')
+        self.override('--decision', 'no-persona', '--ledger', self.ledger, '--session', SESSION, '--member', 'm1',
+                      '--parent-harness', 'harness-a', '--reason', 'a read-only search', *given)
+
+    def test_t26_the_level_a_no_persona_dispatch_records_goes_through(self):
+        self.no_persona_with('--model', 'model-a1', '--level', 'medium')
+        dispatch, reason = self.assert_through(self.send('medium', model='model-a1'))
+        self.assertIn('a read-only search', reason)
+        entry, = dispatch['overrides']['value']
+        self.assertEqual((entry['model_passed'], entry['level_passed']), ('model-a1', 'medium'))
+
+    def test_t27_another_level_than_the_one_a_no_persona_dispatch_records_is_refused(self):
+        self.no_persona_with('--level', 'medium')
+        self.assert_refused(self.send('high'), 'the effort high', 'medium')
+
+    def test_t28_no_level_where_a_no_persona_dispatch_records_one_is_refused(self):
+        self.no_persona_with('--level', 'medium')
+        self.assert_refused(self.send(), 'no effort', 'medium')
+
+    def test_t29_a_no_persona_dispatch_recorded_again_is_held_to_its_last_record(self):
+        self.no_persona_with('--level', 'medium')
+        self.no_persona_with('--level', 'low')
+        self.assert_refused(self.send('medium'), 'the effort medium', 'low')
+        self.no_persona_with()
+        self.assert_through(self.send())
+
+    def test_t30_the_close_and_the_count_check_find_no_fault_in_the_values_a_no_persona_dispatch_records(self):
+        found = {}
+        for given in ((), ('--model', 'model-a1', '--level', 'medium')):
+            with self.subTest(given=given):
+                for path in self.ledger.glob('*.jsonl'):
+                    path.unlink()
+                self.no_persona_with(*given)
+                self.assert_through(self.send('medium', model='model-a1') if given else self.send())
+                call = 'toolu_effort_%d' % self.sent
+                code, out = self.report()
+                rows = {'type': 'assistant', 'uuid': 'p-1', 'message': {
+                    'id': 'p-1', 'role': 'assistant', 'model': 'test-model', 'stop_reason': 'tool_use',
+                    'content': [{'type': 'tool_use', 'id': call, 'name': 'Agent', 'input': {'prompt': 'x'}}],
+                    'usage': {'input_tokens': 1, 'output_tokens': 1}}}
+                transcript = self.tmp / ('%s.jsonl' % SESSION)
+                transcript.write_text(json.dumps(rows) + '\n', encoding='utf-8')
+                done = subprocess.run([sys.executable, str(LEDGER_SCRIPTS / 'calls.py'), '--session', SESSION,
+                                       '--ledger', str(self.ledger), '--json', '--count-check', '--harness',
+                                       'claude-code', '--transcript', str(transcript)], capture_output=True, text=True,
+                                      env=dict(clean_env(), HOME=str(self.tmp)), timeout=60)
+                counted = json.loads(done.stdout)
+                found[bool(given)] = (code, out['faults'], done.returncode, counted['count_check'])
+                self.assertEqual((code, out['faults']), (0, []))
+                self.assertEqual(counted['count_check']['difference'], 0)
+        self.assertEqual(found[True], found[False])
+
+    # -- The model a no-persona override records, and the commands the refusals print ----------------------------------
+
+    def recorded(self, *given, setting=True):
+        """m1's file, written by a no-persona override in the parent's own session, whose harness is the list's
+        second. The list is named by the setting, or, without `setting`, by the option alone."""
+        listed = self.tmp / 'a list.json'
+        listed.write_text(json.dumps({'harnesses': [
+            {'name': 'harness-other', 'models': [{'name': 'model-x', 'levels': ['max']}]},
+            {'name': 'claude-code', 'models': [{'name': 'model-a1', 'levels': ['low', 'medium', 'high']},
+                                               {'name': 'model-a2', 'levels': ['low', 'high']},
+                                               {'name': 'model-a3', 'levels': ['low', 'medium']}]}]}), encoding='utf-8')
+        config = json.loads((self.ledger / 'config.json').read_text(encoding='utf-8'))
+        if setting:
+            config['reachable'] = str(listed)
+        (self.ledger / 'config.json').write_text(json.dumps(config), encoding='utf-8')
+        self.override('--decision', 'no-persona', '--ledger', self.ledger, '--session', SESSION, '--member', 'm1',
+                      '--reason', 'a read-only search', *(given if setting else given + ('--reachable', listed)))
+        return listed
+
+    def values(self):
+        """The values the last override in m1's file records."""
+        entry = json.loads((self.pending / FILE).read_text(encoding='utf-8'))['overrides']['value'][-1]
+        return dict((key, value) for key, value in entry.items() if key.endswith('_passed'))
+
+    def run_printed(self, denied, **filled):
+        """Run the one command a refusal prints, its reason filled in, and each value it leaves open that is given."""
+        self.assertEqual(denied.count('python3 '), 1, denied)
+        command = shlex.split(denied[denied.index('python3 '):])
+        for name, value in dict(filled, why='another reason').items():
+            self.assertIn('<%s>' % name, command)
+            command = [str(value) if part == '<%s>' % name else part for part in command]
+        self.assertEqual([part for part in command if part.startswith('<')], [])
+        self.assertEqual(Path(command[1]), SCRIPTS / 'override.py')
+        self.override(*command[2:])
+
+    def assert_model_refused(self, found, passed, recorded):
+        denied, dispatch, returns = found
+        self.assertIsNotNone(denied, 'the call went out, passing %s where %s is recorded' % (passed, recorded))
+        for words in ('the call passes %s' % passed, '%s records the model %s' % (FILE, recorded),
+                      'send the call again with model %s' % recorded):
+            self.assertIn(words, denied)
+        self.assertEqual(returns[0]['outcome_reason']['class'], 'refused_by_check')
+        self.assertEqual(self.left(), [FILE])
+        return denied, dispatch
+
+    def test_t31_the_model_a_no_persona_override_records_goes_through(self):
+        self.recorded('--model', 'model-a1')
+        dispatch, reason = self.assert_through(self.send(model='model-a1'))
+        self.assertEqual(dispatch['model_requested'], 'model-a1')
+        self.assertIn('a read-only search', reason)
+
+    def test_t32_likeness_another_model_is_refused_and_the_printed_command_records_it(self):
+        self.recorded('--model', 'model-a1')
+        denied, dispatch = self.assert_model_refused(self.send(model='model-a2'), 'the model model-a2', 'model-a1')
+        self.assertEqual(dispatch['model_requested'], 'model-a2')
+        self.run_printed(denied)
+        self.assertEqual(self.values(), {'model_passed': 'model-a2'})
+        self.assert_through(self.send(model='model-a2'))
+
+    def test_t33_empty_no_model_the_capture_reads_is_refused_as_none(self):
+        self.recorded('--model', 'model-a1')
+        for given in (None, '', 7):
+            with self.subTest(given=given):
+                denied, dispatch = self.assert_model_refused(self.send(model=given), 'no model', 'model-a1')
+                self.assertEqual(dispatch['model_requested'], 'unrecorded (none asked)')
+        self.run_printed(denied, model='model-a2')
+        self.assertEqual(self.values(), {'model_passed': 'model-a2'})
+
+    def test_t34_no_recorded_model_holds_the_call_to_none(self):
+        for given in ((), ('--level', 'medium')):
+            for model in (None, 'model-x'):
+                with self.subTest(given=given, model=model):
+                    self.recorded(*given)
+                    self.assert_through(self.send('medium', model=model))
+
+    def test_t35_the_last_of_two_no_persona_overrides_governs_the_model(self):
+        self.recorded('--model', 'model-a1')
+        self.recorded('--model', 'model-a2')
+        self.assert_model_refused(self.send(model='model-a1'), 'the model model-a1', 'model-a2')
+        self.assert_through(self.send(model='model-a2'))
+        self.recorded('--model', 'model-a1')
+        self.recorded()
+        self.assert_through(self.send())
+
+    def test_t36_the_command_that_records_another_model_carries_the_recorded_level(self):
+        self.recorded('--model', 'model-a1', '--level', 'medium')
+        denied, _ = self.assert_model_refused(self.send('medium', model='model-a3'), 'the model model-a3', 'model-a1')
+        self.run_printed(denied)
+        self.assertEqual(self.values(), {'model_passed': 'model-a3', 'level_passed': 'medium'})
+
+    def test_t37_the_command_that_records_another_level_is_the_no_persona_one_and_carries_the_model(self):
+        self.recorded('--model', 'model-a1', '--level', 'medium')
+        denied = self.assert_refused(self.send('high', model='model-a1'), 'the effort high', 'medium')
+        self.assertNotIn('d4-effort', denied)
+        self.run_printed(denied)
+        self.assertEqual(self.values(), {'model_passed': 'model-a1', 'level_passed': 'high'})
+        self.recorded('--level', 'medium')
+        denied = self.assert_refused(self.send(), 'no effort', 'medium')
+        self.run_printed(denied, level='low')
+        self.assertEqual(self.values(), {'level_passed': 'low'})
+
+    def test_t38_a_call_wrong_in_both_is_refused_for_both_and_one_command_records_what_it_passes(self):
+        self.recorded('--model', 'model-a1', '--level', 'medium')
+        found = self.send('high', model='model-a2')
+        self.assert_refused(found, 'the effort high', 'medium')
+        denied, _ = self.assert_model_refused(found, 'the model model-a2', 'model-a1')
+        self.run_printed(denied)
+        self.assertEqual(self.values(), {'model_passed': 'model-a2', 'level_passed': 'high'})
+
+    def test_t39_the_effort_override_s_command_runs_where_the_triage_decided_the_level(self):
+        self.no_persona_after_the_triage()
+        denied = self.assert_refused(self.send('low', model='model-x'), 'the effort low', 'high')
+        self.assertIn('--decision d4-effort', denied)
+        self.run_printed(denied)
+        self.assert_through(self.send('low', model='model-x'))
+
+    def test_t40_the_command_asks_for_the_list_where_the_setting_names_none(self):
+        listed = self.recorded('--model', 'model-a1', setting=False)
+        denied, _ = self.assert_model_refused(self.send(model='model-a2'), 'the model model-a2', 'model-a1')
+        self.run_printed(denied, **{'reachable list': listed})
+        self.assertEqual(self.values(), {'model_passed': 'model-a2'})
+
+    def test_t41_the_command_for_a_member_no_triage_reached_runs(self):
+        denied, _, _ = self.send()
+        self.run_printed(denied)
+        self.assert_through(self.send())
 
     # -- A decision failed, or offered no level -----------------------------------------------------------------------
 

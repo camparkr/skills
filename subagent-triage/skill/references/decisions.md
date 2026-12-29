@@ -49,8 +49,6 @@ python3 <skill>/scripts/decide.py --delegation <part file> --roster <roster file
   --parent-persona <your own persona> [--work-call <call id>] \
   [--rows-key rows] [--name-key name] [--group-key group] [--file-key file] [--file-root <folder>] \
   [--goal-key declaration.goal] [--does-key declaration.does] [--ratified-key declaration-ratified] [--user <name>] \
-  [--register <file>] [--register-rows-key rows] [--unit-key unit] [--custodian-key custodian] \
-  [--register-keys <file>] [--unit-root <folder>] [--repository <folder>] \
   [--forms <file>] [--forms-key builders] [--reachable <file>] [--reachable-key harnesses] \
   [--parent-harness <name>] [--parent-model <name>] \
   [--fixed-figure <name> --fixed-by <pipeline>] [--exclude-harness <name> ...] [--exclude-model <name> ...] \
@@ -65,31 +63,28 @@ What each does:
   part it was split from. Give these or `--effort-unaided`. Both, neither, or a piece the file does not hold is
   refused before anything is asked.
 - The stage options are the ones you gave `stage.py` ('The task's stage').
-- `--parent-persona` is the persona you yourself are. The Triage Subagent gives the one its brief names for you. It
-  is recorded as `sender`, and no decision reads it. `keep.py` and `override.py` compare it with a part's custodians,
-  and where you give none, you are no custodian.
+- `--parent-persona` is the persona you yourself are. The Triage Subagent gives the one its brief names for you. It is
+  recorded as `sender`, and no decision reads it. `keep.py` compares it with the persona a pipeline fixes for a stage,
+  and where you give none, you cannot keep the stage.
 - `--work-call` is for a part that reviews or judges other work: the call id of the dispatch whose work it reviews.
   A part read as `verdict-or-review` goes to no persona in the group of the persona that did that work. Without
   `--work-call`, or with a call the ledger holds no record of, it comes back to you with no persona.
 - The roster options say where the roster keeps its rows and where each persona file keeps its fields. `--user`
   names a row that is the user, never a candidate; repeat it for more. `references/inputs.md`, 'The roster', gives
   the roster's shape and each key.
-- `--register` names a register of capabilities and their custodians. A writer that works on a unit the register
-  lists goes only to that unit's custodians. `--register-keys` names the settings file that says which local folders
-  each repository name stands for, `--unit-root` the folder the register's units are read from and `--repository` the
-  repository the write set lies in. `references/inputs.md`, 'The register', says what binds a part.
 - `--forms` names the forms map: the persona that builds each form, `code` and `model`.
 - `--parent-harness` and `--parent-model` are your own harness and model, and the kept way's facts for the keep-or-send
   decision. The harness defaults to the one the session's own variables name. Where a fact is not given or found, it
   reads `unrecorded (<why>)` and the decision is still asked.
-- `--reachable` names the reachable list: the harnesses you can reach, each with its models and the effort levels
-  each model is offered. Where it lists one harness or model, that one is assigned without asking. Where it lists
-  none, your own, `--parent-harness` and `--parent-model`, are passed. `references/inputs.md` gives the shape of the
-  register, the forms map and the reachable list, with the key options for each.
+- `--reachable` names the reachable list: the harnesses you can reach, each with its models and the effort levels each
+  model is offered. Without it, the script reads the list the setting `reachable` in the ledger folder's `config.json`
+  names; where both name one, the option wins. Where the list holds one harness or model, that one is assigned without
+  asking. Where it holds none, your own, `--parent-harness` and `--parent-model`, are passed. Where neither names a
+  list, your own are passed too, and the output carries a `warning` that the model was not chosen.
+  `references/inputs.md` gives the shape of the forms map and the reachable list, with the key options for each.
 - `--fixed-figure` and `--fixed-by`, given together, are for a pipeline stage: the persona the pipeline fixes for the
   stage, and the pipeline. 'How the script asks them' says what the script does with them. The pending file carries
-  no kind, so give `brief.py` the kind of act the stage asks for. Custody is read for a stage as for any part, and a
-  stage whose pipeline figure is not a custodian of every unit it works on goes back to you as a finding.
+  no kind, so give `brief.py` the kind of act the stage asks for.
 - `--exclude-harness` and `--exclude-model`, each repeatable, are a stage's independence condition: a harness or a
   model it must not run on, such as the model that did the work a review stage reviews. Neither is offered or
   passed. Where your own would be passed and the condition excludes it, `harness.pass` or `model.pass` reads
@@ -141,9 +136,7 @@ from the kind's test in that file:
 
 ## How the script asks them
 
-`scripts/decide.py` asks them for one part, in this order. Custody is read before the first, from the register where
-one is given, by exact rule ('The register' in `inputs.md`), and no decision reads it as a fact about who sent the
-part:
+`scripts/decide.py` asks them for one part, in this order:
 
 - **The act decision** asks each of its Nouls and records each probability. While their lines are unset it applies none,
   and the provisional Choice over the kinds, `none` and `two-or-more` gives the answer. A part read as `none` goes back
@@ -193,14 +186,11 @@ part:
   sent, as it would be without the decision. The decision's lane is `delivered` under the parent's delegated
   authority, which an override withdraws.
 
-  It is not asked of a part read as `none`, `two-or-more` or `user-decision`, of one whose form reads `both`, of a
-  part with no persona, or of a part custody sent back: each already goes back to you, and no keep-or-send record is
-  written. A part custody binds is asked like any other, but the answer alone does not settle it. You may keep it, or
-  override the answer, only where your own persona is among its custodians: otherwise `keep.py` refuses the keep,
-  `override.py` refuses any override of the answer, and the part goes to a custodian. Whether you are one is read at
-  the keep or the override, never by the decision. A stage is not asked: its record reads `not asked (the pipeline <pipeline> fixes the figure)`, and it is sent, unless the figure
-  the pipeline fixes is your own persona, custody allows the keep and no independence condition excludes your own
-  harness or model, when you may keep it. `keep.py` records a keep ('Override a decision' in `SKILL.md`).
+  It is not asked of a part read as `none`, `two-or-more` or `user-decision`, of one whose form reads `both` or of a
+  part with no persona: each already goes back to you, and no keep-or-send record is written. A stage is not asked:
+  its record reads `not asked (the pipeline <pipeline> fixes the figure)`, and it is sent, unless the figure the
+  pipeline fixes is your own persona and no independence condition excludes your own harness or model, when you may
+  keep it. `keep.py` records a keep ('Override a decision' in `SKILL.md`).
 
 A request that fails with HTTP 429, 500, 502, 503 or 504 is tried again, up to three more times. Before each, the
 script waits 2 seconds times the number of tries so far: 2, 4 and then 6 seconds. `SUBAGENT_TRIAGE_RETRY_WAIT` sets
@@ -261,12 +251,11 @@ a harness override restamps the harness to pass. The records stay as the engine 
 Beside the records, the pending triage file holds, each stamped from the clock as it is written: the parent's unaided
 effort, first of all; the kind read; the persona chosen, the facts the choice rested on and who chose it; the
 below-the-line mark, where it applies; the harness to pass (`harness_assigned`); who sent the part (`sender`), or
-`unrecorded (<reason>)`, which no decision reads; whether custody binds the part (`custody_binds`) and the personas
-that are its custodians (`custodians`), where a register was read; the outcome, `kept` or `sent` (`kept_or_sent`), and
-who chose it (`kept_or_sent_by`); the plan request the part was asked under (`plan_request`) and the task (`task`),
-where given; any failure, with its reason; and any overrides. A part you keep also carries the kept mark, which
-`keep.py` writes last. No pending file is
-written for a part read as `none` or sent back to be split. The ledger skill's `pending.schema.json` defines the file.
+`unrecorded (<reason>)`, which no decision reads; the outcome, `kept` or `sent` (`kept_or_sent`), and who chose it
+(`kept_or_sent_by`); the plan request the part was asked under (`plan_request`) and the task (`task`), where given;
+any failure, with its reason; and any overrides. A part you keep also carries the kept mark, which `keep.py` writes
+last. No pending file is written for a part read as `none` or sent back to be split. The ledger skill's
+`pending.schema.json` defines the file.
 
 Each request a definition makes is itself a call, with its own dispatch and return records through the ledger's
 writer. Both carry the same three keys for that request, in `harness_payload`, where the ledger's `fields` setting
@@ -278,21 +267,23 @@ turns that field on. A held request has both records too, its return with the ou
 
 `override.py` refuses, with exit 1 and the pending file unchanged, an empty reason for any decision, and:
 
-- for the persona (`d3-figure`): an empty parent persona, a persona the roster does not list, a persona custody left
-  out, the decision's own persona and a decision that chose no persona. A pipeline stage's persona was not chosen, so
-  it is refused too;
+- for the persona (`d3-figure`): an empty parent persona, a persona the roster does not list, the decision's own
+  persona and a decision that chose no persona. A pipeline stage's persona was not chosen, so it is refused too;
 - for the effort (`d4-effort`): a level the assigned harness does not offer the assigned model. After a model
   override, the level is checked against the model passed;
 - for the harness or the model (`d6-harness`, `d7-model`): a value the reachable list does not name, one the
   independence condition excludes and the decision's own;
 - for the keep-or-send answer (`d8-keep`): a file with no keep-or-send record, a part it was not asked of, the
-  answer's own outcome (`kept` for `keep`; `sent` for `send` or a failed request), a part already kept and, for a part
-  custody binds, an override either way where your own persona, the file's `sender`, is not among the custodians of
-  every unit the part works on, or where you gave no persona. The refusal names the units and their custodians, and
-  the part goes to a custodian. Where you are a custodian, the override is not refused for custody; and
-- for a dispatch with no persona (`no-persona`): a part custody binds, whether or not you are a custodian, since it
-  goes to a custodian. The refusal names the units and their custodians. Where no triage ran, or the file holds no
-  custody record, custody is read from the brief you name.
+  answer's own outcome (`kept` for `keep`; `sent` for `send` or a failed request) and a part already kept; and
+- for a dispatch with no persona (`no-persona`), where you give `--model` or `--level`:
+  - a model the reachable list does not offer on your own harness, `--parent-harness`;
+  - a level it does not offer that model or, given alone, any model there;
+  - either value where no list is found; and
+  - either value where the triage already decided it. The refusal names the override to use.
 
-`keep.py` refuses a keep where the answer does not give it, where custody forbids it or where the part is to be sent
-with no persona ('Keep a part' in `SKILL.md`).
+The no-persona override takes `--reachable`, `--reachable-key` and `--parent-harness`, and finds the list as
+`decide.py` does. Where you give either value, a list that is named and cannot be read stops it with exit 2. A later
+no-persona override replaces an earlier one's values, so give every value again.
+
+`keep.py` refuses a keep where the answer does not give it or where the part is to be sent with no persona ('Keep a
+part' in `SKILL.md`).

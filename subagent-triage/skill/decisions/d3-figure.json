@@ -12,9 +12,8 @@
     "eligibility": [
       "the persona is on the roster the settings name, and its file carries a ratified declaration",
       "the persona is not the user",
-      "where the part names a capability, the persona is recorded against that capability in the register the settings name",
       "an unknown persona name is refused, never matched to a near name",
-      "where the part names no capability, every persona that meets the first two rules is eligible",
+      "every persona that meets the first two rules is eligible, except as the rules below say",
       "for a stage of a ratified pipeline, the figure that pipeline fixes: no other rule applies, and no persona is chosen",
       "where the part's kind is verdict-or-review, no persona in the group of the persona that did the work the part calls to account, read from that work's own dispatch record; where no record names that persona, no persona is chosen and the part goes back to the parent"
     ],

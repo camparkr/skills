@@ -81,8 +81,9 @@ gives no reason, stay dispatches the plan does not list (common.sort_dispatches(
     taken for one whose parts were all answered `send`, and a failed request's `unrecorded` answer is none;
     `answered_keep`, those answered `keep` (the decision record whose question is `d8-keep`), zero included;
     `sent_against_keep`, those answered `keep` with no override of that decision, each also a fault, zero included;
-    `custody_sent`, each such dispatch passed over because its record shows `custody_binds` true and its `sender` not
-    among its `custodians`, an unrecorded sender among none, since custody, not the parent, sent the part; and
+    `custody_sent`, each such dispatch passed over because it is an old record, from when custody bound a part, that
+    shows `custody_binds` true and its `sender` not among its `custodians`, an unrecorded sender among none: custody,
+    not the parent, sent it. A new record carries neither value, so none is passed over; and
     `unrecorded`, each dispatch whose record does not carry `decision_records` or `overrides`, or, answered `keep` with
     no override, `sender`, `custodians` or `custody_binds`, under the ledger's field setting, with why. An unrecorded
     dispatch is no fault and changes no exit. A dispatch whose member and attempt match a kept record's is `a kept part
@@ -121,7 +122,8 @@ HARNESS, MODEL = common.HARNESS_DECISION, common.MODEL_DECISION
 KEEP, KEEP_ANSWER = common.KEEP_DECISION, 'keep'
 # The keep-or-send decision's two answers; a failed request reads `unrecorded (<reason>)`, which is neither.
 ANSWERS = (KEEP_ANSWER, 'send')
-# The values the keep check reads on a dispatch record, as the ledger's count check reads them.
+# The values the keep check reads on a dispatch record, as the ledger's count check reads them. The custody fields are
+# an old record's: no script writes `custodians` or `custody_binds` now.
 KEEP_FIELDS = ('decision_records', 'overrides')
 CUSTODY_FIELDS = ('sender', 'custodians', 'custody_binds')
 NEEDS = {PERSONA: ('decision_persona', 'adequacy_probability', 'parent_persona', 'persona_chosen', 'reason', 'at'),
@@ -395,7 +397,7 @@ def kept_sent(rows, sent):
 
 
 def custody_sent(row):
-    """True where the dispatch record's own values show that custody, not the parent, sent the part: `custody_binds`
+    """True where an old dispatch record's own values show that custody, not the parent, sent the part: `custody_binds`
     stamped true, `custodians` a stamped list, and `sender` not among them. An unrecorded sender is no custodian. The
     ledger's count check reads the record the same way."""
     custodians = common.value_of(row, 'custodians')

@@ -409,6 +409,19 @@ class BriefTests(unittest.TestCase):
         code, out, path = self.write(session=SESSION)
         self.assert_stopped(code, out, path, 'no persona')
 
+    def test_control_the_model_and_level_a_no_persona_override_records_change_nothing_here(self):
+        data = self.no_persona()
+        data['overrides']['value'][0].update(model_passed='model-a1', level_passed='medium')
+        self.pending_data(data)
+        code, out, path = self.write(session=SESSION)
+        self.assert_stopped(code, out, path, 'no persona')
+        data['overrides']['value'].append({'decision': 'd3-figure', 'persona_chosen': 'builder', 'reason': 'r',
+                                           'at': '2026-01-01T00:00:03.000Z'})
+        data['triage_persona'] = {'value': 'builder', 'stamped_at': '2026-01-01T00:00:03.000Z'}
+        self.pending_data(data)
+        code, out, path = self.write(session=SESSION)
+        self.assertEqual(code, 0, out)
+
     def test_likeness_a_persona_override_after_the_no_persona_one_takes_its_brief(self):
         data = self.no_persona(then={'decision': 'd3-figure', 'persona_chosen': 'builder', 'reason': 'r',
                                      'at': '2026-01-01T00:00:03.000Z'})

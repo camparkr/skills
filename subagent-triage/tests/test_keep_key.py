@@ -2,15 +2,14 @@
 and once sent.
 
 The better run is the one whose work meets the test of done its brief names; where both meet it, the one that used
-fewer tokens, the parent's and the model brought in's together; a tie settles as keep. Where neither meets it, the part
-is unsettled, and counted in the settled share. A part custody binds is left out of the comparison, and its record is
-checked to go to a custodian. The answer matches the better run on more settled open parts than always sending does,
-or the key reads no; each count carries its exact binomial interval. An answer `unrecorded (<reason>)` meets the record
-clause and matches neither run; a record with no answer at all makes the key read no. Fewer than ten parts is refused;
-fewer than ten settled open parts reads `not run (<n> settled)`, never a pass.
+fewer tokens, the parent's and the model brought in's together; a tie settles as keep. Where neither meets it, the
+part is unsettled, and counted in the settled share. The answer matches the better run on more settled parts than
+always sending does, or the key reads no; each count carries its exact binomial interval. An answer `unrecorded
+(<reason>)` meets the record clause and matches neither run; a record with no answer at all makes the key read no.
+Fewer than ten parts is refused; fewer than ten settled parts reads `not run (<n> settled)`, never a pass.
 
-Every record here is made by hand in the ledger's shape; no run, no Jev call and no real set. No path, persona or
-register here is a real one.
+Every record here is made by hand in the ledger's shape; no run, no Jev call and no real set. No path or persona here
+is a real one.
 
 Run from the skill's folder:  python3 -m unittest discover -s tests
 """
@@ -28,7 +27,6 @@ KEEP_QUESTION = 'd8-keep'
 AT = '2026-01-01T00:00:00+00:00'
 PARENT = 'persona-parent'
 MEMBER = 'persona-member'
-KEEPER = 'persona-keeper'
 NOT_RUN = 'not run (%d settled)'
 
 
@@ -36,19 +34,17 @@ def stamped(value):
     return {'value': value, 'stamped_at': AT}
 
 
-def record(answer='send', shape='dispatch', binds=False, custodians=None, sender=PARENT, persona=MEMBER,
-           overrides=None, no_answer=False):
+def record(answer='send', shape='dispatch', no_answer=False):
     """A part's record in the ledger's shape: a dispatch record, or a kept record. Its decision records hold the
     keep-or-send answer, unless `no_answer`."""
-    decisions = [{'question': 'd3-figure', 'answer': persona}]
+    decisions = [{'question': 'd3-figure', 'answer': MEMBER}]
     if not no_answer:
         decisions.append({'question': KEEP_QUESTION, 'answer': answer})
     row = {'schema': 'subagent-ledger/1', 'record': shape, 'session': 'session-1',
-           'decision_records': stamped(decisions), 'overrides': stamped(overrides or []),
-           'sender': stamped(sender), 'custodians': stamped(custodians or []), 'custody_binds': stamped(binds),
+           'decision_records': stamped(decisions), 'overrides': stamped([]), 'sender': stamped(PARENT),
            'kept_or_sent': stamped('kept' if shape == 'kept' else 'sent')}
     if shape == 'dispatch':
-        row['persona-name'] = persona
+        row['persona-name'] = MEMBER
     return row
 
 
@@ -67,14 +63,6 @@ def part(name, runs=None, **made):
     if runs is not None:
         item['runs'] = runs
     return item
-
-
-def bound(name, **made):
-    """A part custody binds: the parent is not among its custodians. Sent to a custodian unless `made` says else."""
-    made.setdefault('binds', True)
-    made.setdefault('custodians', [KEEPER])
-    made.setdefault('persona', KEEPER)
-    return part(name, **made)
 
 
 def score(parts):
@@ -99,10 +87,9 @@ class TooFew(unittest.TestCase):
         self.assertIn('fewer than ten parts', result['error'])
         self.assertNotIn('key', result)
 
-    def test_fewer_than_ten_settled_open_parts_reads_not_run_never_a_pass(self):
+    def test_fewer_than_ten_settled_parts_reads_not_run_never_a_pass(self):
         parts = [part('s%d' % n, KEPT_BETTER, answer='keep') for n in range(9)]
         parts += [part('u%d' % n, UNSETTLED, answer='keep') for n in range(2)]
-        parts += [bound('b%d' % n) for n in range(3)]
         code, result, done = score(parts)
         self.assertEqual(code, 0, done.stdout + done.stderr)
         self.assertEqual(result['key'], NOT_RUN % 9)
@@ -171,40 +158,6 @@ class Settling(unittest.TestCase):
         code, result, done = score(self.base() + [part('t', tie, answer='keep')])
         self.assertEqual(code, 0, done.stdout + done.stderr)
         self.assertEqual(item(result, 't')['better'], 'kept')
-
-
-class Custody(unittest.TestCase):
-
-    def base(self):
-        return [part('k%d' % n, KEPT_BETTER, answer='keep') for n in range(10)]
-
-    def test_a_part_custody_binds_is_left_out_and_its_record_checked_to_go_to_a_custodian(self):
-        code, result, done = score(self.base() + [bound('b', answer='send')])
-        self.assertEqual(code, 0, done.stdout + done.stderr)
-        self.assertEqual(item(result, 'b')['custody'], 'bound')
-        self.assertEqual(result['answer']['of'], 10)
-        self.assertEqual(result['settled']['of'], 10)
-        self.assertEqual(result['custody_faults'], [])
-        self.assertEqual(result['key'], 'yes')
-
-    def test_a_bound_part_sent_to_a_persona_outside_its_custodians_makes_the_key_read_no(self):
-        code, result, done = score(self.base() + [bound('b', persona=MEMBER)])
-        self.assertEqual(code, 0, done.stdout + done.stderr)
-        self.assertEqual([fault['part'] for fault in result['custody_faults']], ['b'])
-        self.assertEqual(result['key'], 'no')
-
-    def test_a_bound_part_kept_makes_the_key_read_no(self):
-        code, result, done = score(self.base() + [bound('b', shape='kept', answer='keep')])
-        self.assertEqual(code, 0, done.stdout + done.stderr)
-        self.assertEqual([fault['part'] for fault in result['custody_faults']], ['b'])
-        self.assertEqual(result['key'], 'no')
-
-    def test_a_part_whose_custodians_include_the_parent_is_open(self):
-        mine = part('m', KEPT_BETTER, answer='keep', shape='kept', binds=True, custodians=[PARENT, KEEPER])
-        code, result, done = score(self.base() + [mine])
-        self.assertEqual(code, 0, done.stdout + done.stderr)
-        self.assertEqual(item(result, 'm')['custody'], 'open')
-        self.assertEqual(result['answer']['of'], 11)
 
 
 class Records(unittest.TestCase):

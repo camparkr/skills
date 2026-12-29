@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The dispatch check: refuse an Agent or Task call that no triage reached, or that is not at its recorded effort.
+"""The dispatch check: refuse an Agent or Task call that no triage reached, or not at its recorded effort or model.
 
     python3 dispatch_check.py              (the payload on standard input)
 
@@ -13,15 +13,20 @@ the keys config.json's `frontmatter` map names, with the capture's own functions
   * a member's own dispatch (a payload carrying `agent_id`) is never refused: the check runs at the parent only;
   * a brief carrying a member needs the pending triage file for that member and attempt, in the session's pending
     folder. Where that file records an effort level, the call is held to it before anything else the file holds is
-    read: a call whose effort is absent or different is refused. The level is the last effort override's, else the
-    effort decision's (common.recorded_level(), which the close reads too), and the effort passed is the value the
-    capture puts on the record, so the check, the record and the close agree;
-  * a call at that level is let through, and so is one whose file records no level, since a failed decision stops no
+    read: a call whose effort is absent or different is refused. The level is the last effort override's, else the one
+    the last no-persona override records, else the effort decision's (common.recorded_level(), which the close reads
+    too), and the effort passed is the value the capture puts on the record, so the check, the record and the close
+    agree;
+  * where the last no-persona override in that file records a model, the call is held to it in the same way: a call
+    whose model is absent or different is refused, the model passed being read as the capture reads it for the record.
+    Where that override records none, or the file holds no such override, the call is held to no model: the model the
+    triage assigned a part is the close's to check;
+  * a call at those values is let through, and so is one whose file records none, since a failed decision stops no
     dispatch: the reason then names the parent's unaided level, where the file holds one, as the one to pass. A tool
     that takes no effort is let through, and the reason says so; so is a call whose pending file cannot be read. Once
-    the effort is settled, a file recording that the triage was attempted and failed lets the dispatch through, and
-    the capture copies the failure onto the record; so does a file recording the parent's dispatch with no persona as
-    an override, which `override.py --decision no-persona` writes, and the reason names the override's own reason;
+    both are settled, a file recording that the triage was attempted and failed lets the dispatch through, and the
+    capture copies the failure onto the record; so does a file recording the parent's dispatch with no persona as an
+    override, which `override.py --decision no-persona` writes, and the reason names the override's own reason;
   * a dispatch with no member brief is let through where the planner's own pending file, planner-<plan-request-id>.json,
     exists for a plan request the brief (or the prompt, where it names no file) names, standing alone;
   * anything else is refused, with the reason: no pending triage file for the member and attempt, or no member brief
@@ -29,9 +34,13 @@ the keys config.json's `frontmatter` map names, with the capture's own functions
     brief names its member, the refusal prints the no-persona override's command for that member and attempt, so the
     parent can send the part with no persona and its reason on the record.
 
-A refusal for the effort gives the effort passed and the level recorded, says to send the call again with that level,
-and prints the effort override's command, so the parent can record another level and its reason first. The wrapper keeps
-a refused call's pending file, so the call sent again needs no new triage.
+A refusal for the effort or the model gives the value passed and the value recorded, says to send the call again with
+the recorded one, and prints a command, so the parent can record another value and its reason first. For a level an
+effort override or the effort decision gave, it is the effort override's command. For a level or a model a no-persona
+override gave, it is that override's, holding the values the call passes, so that recording one drops no other. Each
+value it cannot fill stands as a `<name>` to fill in: the reason, a value the call does not pass, and the reachable
+list where the ledger folder's config.json names none. The wrapper keeps a refused call's pending file, so the call
+sent again needs no new triage.
 
 It reads the ledger folder from SUBAGENT_LEDGER_DIR (which the wrapper sets) and the session from the payload, or
 SUBAGENT_LEDGER_SESSION. It prints one JSON object, {"refuse": true or false, "reason": "<text>"}. It writes and removes
@@ -46,6 +55,7 @@ import json
 import os
 import shlex
 import sys
+import types
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -66,12 +76,12 @@ def no_persona_command(folder, session, member, attempt):
         shlex.quote(str(member)), shlex.quote(str(attempt)))
 
 
-def no_persona_reason(data):
-    """The reason of the last no-persona override the pending file records, or None."""
+def last_no_persona(data):
+    """The last no-persona override the pending file records, or None."""
     held = data.get('overrides') if isinstance(data, dict) else None
     entries = held.get('value') if isinstance(held, dict) else None
     found = [e for e in entries or [] if isinstance(e, dict) and e.get('decision') == common.NO_PERSONA]
-    return (found[-1].get('reason') or 'no reason recorded') if found else None
+    return found[-1] if found else None
 
 
 def effort_command(path, passed):
@@ -81,23 +91,71 @@ def effort_command(path, passed):
         passed if passed in common.LEVELS else '"<level>"')
 
 
-def read_effort(capture, payload, data, path):
-    """(refuse, text): whether the call is refused for its effort, and the refusal, or what the reason for letting it
-    through adds. Only a level the file records and an effort the capture could read refuse a call."""
-    level = common.recorded_level(data)[0]
+def again_command(path, folder, model, level):
+    """The command that records the no-persona override again. It holds each value the last one records, `model` and
+    `level`, None where that is none; and it asks for the reachable list where the ledger folder's setting names none,
+    since the override reads both values against it."""
+    try:
+        listed = common.reachable_path(types.SimpleNamespace(reachable=None), folder)[0]
+    except common.CannotRun:
+        listed = None
+    return 'python3 %s --pending %s --decision %s%s%s%s --reason "<why>"' % (
+        shlex.quote(str(HERE / 'override.py')), shlex.quote(str(path)), common.NO_PERSONA,
+        '' if model is None else ' --model %s' % model, '' if level is None else ' --level %s' % level,
+        '' if listed else ' --reachable "<reachable list>"')
+
+
+def model_requested(payload):
+    """The model the call passes, or None: a name, read as the capture reads it for the dispatch record."""
+    given = payload.get('tool_input') if isinstance(payload.get('tool_input'), dict) else {}
+    model = given.get('model')
+    return model if isinstance(model, str) and model else None
+
+
+def read_values(capture, payload, data, path, folder):
+    """(refuse, text): whether the call is refused for its model or its effort, and the refusal, or what the reason for
+    letting it through adds. The model is held only to the one the last no-persona override records: a triaged part's is
+    the close's to check. Only a level the file records and an effort the capture could read refuse a call for its
+    effort. A command printed records the values the call passes, so correcting one drops no other."""
+    override = last_no_persona(data) or {}
+    refusals, wrong = [], []
+    held = override.get('model_passed')
+    held = held if isinstance(held, str) and held else None
+    model = model_requested(payload)
+    if held is not None and model != held:
+        wrong.append('model')
+        refusals.append('the call passes %s, but the pending triage file %s records the model %s: send the call again '
+                        'with model %s.' % (
+                            'no model' if model is None else 'the model %s' % model, path.name, held, held))
+    level, note, passed = common.recorded_level(data)[0], '', None
     if level is None:
         unaided = common.value_of(data, 'effort_unaided') if isinstance(data, dict) else None
-        return False, '; it records no effort level, so the parent\'s unaided level, %s, is the one to pass' \
-                      % unaided if unaided in common.LEVELS else ''
-    passed = capture.effort_assigned_of(capture.HARNESS, payload.get('tool_name'), payload)
-    if passed == level:
-        return False, ''
-    if passed.startswith('unrecorded (') and passed != capture.NO_EFFORT_SET:
-        return False, '; the call\'s effort is not held to the level it records, %s: %s' % (level, passed)
-    return True, 'the call passes %s, but the pending triage file %s records the effort %s: send the call again with ' \
-                 'effort %s. To pass another level, record it and its reason first: %s' % (
-                     'no effort' if passed == capture.NO_EFFORT_SET else 'the effort %s' % passed, path.name, level,
-                     level, effort_command(path, passed))
+        if unaided in common.LEVELS:
+            note = '; it records no effort level, so the parent\'s unaided level, %s, is the one to pass' % unaided
+    else:
+        passed = capture.effort_assigned_of(capture.HARNESS, payload.get('tool_name'), payload)
+        if passed.startswith('unrecorded (') and passed != capture.NO_EFFORT_SET:
+            note = '; the call\'s effort is not held to the level it records, %s: %s' % (level, passed)
+            passed = level
+        elif passed != level:
+            wrong.append('level')
+            refusals.append('the call passes %s, but the pending triage file %s records the effort %s: send the call '
+                            'again with effort %s.' % ('no effort' if passed == capture.NO_EFFORT_SET else
+                                                       'the effort %s' % passed, path.name, level, level))
+    if not refusals:
+        return False, note
+    # The no-persona override's own level: override.py refuses it a level where the file holds an effort decision.
+    own_level = bool(override.get('level_passed')) and not common.records_of(data, common.EFFORT_DECISION)
+    if 'level' in wrong and not own_level:
+        wrong.remove('level')
+        refusals.append('To pass another level, record it and its reason first: %s' % effort_command(path, passed))
+    if wrong:
+        again = again_command(path, folder,
+                              None if held is None else shlex.quote(model) if model else '"<model>"',
+                              None if not own_level else passed if passed in common.LEVELS else '"<level>"')
+        refusals.append('To pass another %s, first record the no-persona override again, with its reason and every '
+                        'value the call goes out with: %s' % (' or '.join(wrong), again))
+    return True, ' '.join(refusals)
 
 
 def decide_dispatch(payload, folder, session):
@@ -123,13 +181,14 @@ def decide_dispatch(payload, folder, session):
             except (OSError, ValueError) as exc:
                 return False, 'the pending triage file %s exists, but could not be read (%s): the capture records ' \
                               'that' % (name, type(exc).__name__)
-            refused, effort = read_effort(capture, payload, data, path)
+            refused, effort = read_values(capture, payload, data, path, folder)
             if refused:
                 return True, effort
-            overridden = no_persona_reason(data)
+            overridden = last_no_persona(data)
             if overridden is not None:
                 return False, 'the parent dispatches with no persona, as an override (%s): the dispatch goes out, ' \
-                              'its override on the record%s' % (overridden, effort)
+                              'its override on the record%s' % (
+                                  overridden.get('reason') or 'no reason recorded', effort)
             failure = data.get('triage_failure') if isinstance(data, dict) else None
             if isinstance(failure, dict) and failure.get('value'):
                 return False, 'the triage was attempted and failed (%s): the dispatch goes out, and the parent ' \

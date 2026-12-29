@@ -1,24 +1,20 @@
 """Tests for keep or send: the decision decide.py asks last, after the effort, for each part the triage gives a
 persona; keep.py, which records a keep in the part's own pending triage file; and the overrides override.py records
-of the answer, and of a dispatch with no persona where custody binds the part. Also custody for a stage a pipeline
-fixes, and for a write set that holds a unit's reach.
+of the answer.
 
 The keep-or-send decision never reads the sender. Where it is not asked (a part read as none, split or the user's to
-decide, a part no persona was chosen for, a part custody sends back), no keep-or-send record is written; a stage's
-record says the pipeline fixes the figure, and the stage is sent. A failed request reads `unrecorded (<reason>)`, and
-the part is sent. keep.py refuses a keep where custody binds the part and the parent's persona, the file's sender, is
-not among its custodians; where custody sent the part back as a finding by the builder's or the pipeline's rule; for a
-stage, unless its figure is the parent's own and no independence condition excludes the parent's harness or model;
-and where the answer was not `keep` and no override of it chose the keep. It writes the kept mark last.
+decide, a part no persona was chosen for), no keep-or-send record is written; a stage's record says the pipeline fixes
+the figure, and the stage is sent. A failed request reads `unrecorded (<reason>)`, and the part is sent. keep.py
+refuses a keep for a stage, unless its figure is the parent's own and no independence condition excludes the parent's
+harness or model, and where the answer was not `keep` and no override of it chose the keep. It writes the kept mark
+last.
 
-Jev is the stand-in test_decide.py defines; no test calls the live service. The custody tests read the workspace
-test_custody.py builds. No path, persona or register here is a real one.
+Jev is the stand-in test_decide.py defines; no test calls the live service. No path or persona here is a real one.
 
 Run from the skill's folder:  python3 -m unittest discover -s tests
 """
 
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -27,13 +23,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from test_custody import APPLY_UNIT, LINKED_UNIT, LOOSE_UNIT, NAMED_UNIT, VALIDATE_UNIT, CustodyWorld  # noqa: E402
 from test_decide import (FIXTURES, KEYS, LEDGER_SCRIPTS, OVERRIDE, SCRIPT, SESSION, StandIn,  # noqa: E402
                          classify, script_env)
 
 KEEP = SCRIPT.parent / 'keep.py'
 KEEP_QUESTION = 'd8-keep'
-NO_REGISTER = 'no register was read'
 STAGE_NOT_ASKED = 'not asked (the pipeline /build fixes the figure)'
 
 
@@ -130,7 +124,8 @@ class KeepOrSendTests(Runs, unittest.TestCase):
         self.assertEqual(keep_records(data['decision_records']['value']), [record])
         self.assertEqual(data['kept_or_sent']['value'], 'sent')
         self.assertEqual(data['kept_or_sent_by']['value'], 'the planning skill')
-        self.assertFalse(data['custody_binds']['value'])
+        self.assertNotIn('custodians', data)
+        self.assertNotIn('custody_binds', data)
         self.assertNotIn('kept', data)
         self.assertEqual(validate(data), [])
 
@@ -311,6 +306,19 @@ class KeepOrSendTests(Runs, unittest.TestCase):
         self.assert_refused_unchanged(self.override_keep(self.pending_path('k2'), 'kept'), self.pending_path('k2'),
                                       ['not asked'])
 
+    def test_control_a_dispatch_with_no_persona_is_not_kept_with_or_without_the_values_it_records(self):
+        named = ['--decision', 'no-persona', '--ledger', self.ledger, '--session', SESSION, '--attempt', '1',
+                 '--reason', 'a read-only search', '--reachable', FIXTURES / 'reachable-two.json', '--parent-harness',
+                 'harness-b']
+        for member, given in (('n1', []), ('n2', ['--model', 'model-b2', '--level', 'medium'])):
+            with self.subTest(given=given):
+                code, done = self.run_script(named + ['--member', member] + given, script=OVERRIDE)
+                self.assertEqual(code, 0, done)
+                path = self.pending_path(member)
+                self.assertEqual('model_passed' in read(path)['overrides']['value'][0], bool(given))
+                self.before = path.read_text(encoding='utf-8')
+                self.assert_refused_unchanged(self.keep(path), path, ['no persona', 'to be sent, not kept'])
+
     def test_likeness_a_stage_fixed_to_the_parent_whose_condition_excludes_its_model_is_sent_not_kept(self):
         out = self.decide(self.part('stage-barred', 'Review the flag.'),
                           extra=['--fixed-figure', 'builder', '--fixed-by', '/build', '--parent-persona', 'builder',
@@ -333,179 +341,6 @@ class KeepOrSendTests(Runs, unittest.TestCase):
         self.before = self.pending_path('k2').read_text(encoding='utf-8')
         self.assert_refused_unchanged(self.keep(self.pending_path('k2')), self.pending_path('k2'),
                                       ['builder', 'own persona'])
-
-
-class KeepCustodyTests(Runs, CustodyWorld):
-    """Custody before the keep, for a stage and for the no-persona override."""
-
-    def pending_text(self, member):
-        return self.pending_path(member).read_text(encoding='utf-8')
-
-    def keep_member(self, member):
-        self.before = self.pending_text(member)
-        return self.keep(self.pending_path(member))
-
-    # -- A part custody binds ------------------------------------------------------------------------------------
-
-    def test_a_bound_part_answered_keep_whose_custodians_exclude_the_parent_is_not_kept(self):
-        part = self.delegation('bound-keep', 'Fix the apply step. MARK-BUILD MARK-KEEP', ['tools/lint/lint_apply.py'])
-        out = self.decide(part, 'b01', extra=['--parent-persona', 'builder'])
-        self.assertEqual(out['keep']['answer'], 'keep')
-        self.assertEqual(out['persona']['persona'], 'cataloguer')
-        data = json.loads(self.pending_text('b01'))
-        self.assertTrue(data['custody_binds']['value'])
-        self.assertEqual(data['custodians']['value'], ['cataloguer', 'reasoner'])
-        self.assert_refused_unchanged(self.keep_member('b01'), self.pending_path('b01'),
-                                      ['builder', 'custodian', 'cataloguer', 'reasoner'])
-        # No override of the answer reaches it either.
-        self.assert_refused_unchanged(self.override_keep(self.pending_path('b01'), 'sent'), self.pending_path('b01'),
-                                      ['custod'])
-
-    def test_the_same_bound_part_whose_custodians_include_the_parent_may_be_kept(self):
-        part = self.delegation('bound-own', 'Fix the apply step. MARK-BUILD MARK-KEEP', ['tools/lint/lint_apply.py'])
-        self.decide(part, 'b02', extra=['--parent-persona', 'reasoner'])
-        code, done = self.keep_member('b02')
-        self.assertEqual(code, 0, done)
-        self.assertIs(json.loads(self.pending_text('b02'))['kept']['value'], True)
-
-    def test_a_build_part_whose_builder_is_not_a_custodian_is_refused_as_a_keep_even_by_a_custodian(self):
-        part = self.delegation('loose-keep', 'Change the writing skill\'s parser. MARK-BUILD MARK-CODE MARK-KEEP',
-                               ['writing-skill/skill/SKILL.md'])
-        out = self.decide(part, 'b03', repository='projects', extra=['--parent-persona', 'cataloguer'])
-        self.assertIsNone(out['persona']['persona'])
-        self.assertIn(LOOSE_UNIT, out['persona']['answer'])
-        self.assertEqual(keep_records(out['decision_records']), [])
-        self.assert_refused_unchanged(self.keep_member('b03'), self.pending_path('b03'), ['builder', 'finding'])
-
-    # -- A write set that holds a unit's reach -------------------------------------------------------------------
-
-    def test_a_write_set_naming_a_folder_binds_the_custodians_of_each_unit_in_it(self):
-        part = self.delegation('lint-folder', 'Tidy the lint tools. MARK-BUILD', ['tools/lint/'])
-        out = self.decide(part, 'b04')
-        self.assert_bound(out, [APPLY_UNIT, 'team/tools/lint/lint_cross.py', VALIDATE_UNIT], ['reasoner'])
-
-    def test_a_write_set_naming_the_source_folder_binds_the_linked_skill_s_custodians(self):
-        part = self.delegation('source-folder', 'Tidy the ledger skill. MARK-BUILD', ['ledger/'])
-        out = self.decide(part, 'b05', repository='projects/skills-dev')
-        self.assert_bound(out, [LINKED_UNIT], ['reasoner'])
-
-    def test_likeness_a_write_beside_the_skill_s_reach_is_not_bound(self):
-        part = self.delegation('readme', 'Tidy the ledger readme. MARK-BUILD', ['ledger/README.md'])
-        out = self.decide(part, 'b06', repository='projects/skills-dev')
-        self.assert_unbound(out)
-
-    def test_a_write_set_holding_units_whose_custodians_share_no_persona_goes_back_as_a_finding(self):
-        part = self.delegation('wide', 'Tidy the public skills. MARK-BUILD', ['public/skills/'])
-        out = self.decide(part, 'b07', repository='')
-        held = self.custody(out)
-        self.assertEqual(sorted(held['units']), sorted([LINKED_UNIT, NAMED_UNIT]))
-        self.assertIsNone(out['persona']['persona'])
-        for text in (LINKED_UNIT, NAMED_UNIT, 'reasoner', 'reviewer'):
-            self.assertIn(text, out['persona']['answer'])
-
-    # -- A stage and custody -------------------------------------------------------------------------------------
-
-    def stage(self, member, write_set, figure, parent=None, register=True):
-        part = self.delegation('stage-%s' % member, 'Carry out the stage.', write_set)
-        extra = ['--fixed-figure', figure, '--fixed-by', '/build']
-        if parent:
-            extra += ['--parent-persona', parent]
-        return self.decide(part, member, register=register, extra=extra)
-
-    def test_empty_with_no_register_a_stage_is_bound_to_nothing_and_says_so(self):
-        out = self.stage('s01', ['tools/lint/lint_validate.py'], 'builder', register=False)
-        held = self.custody(out)
-        self.assertFalse(held['bound'])
-        self.assertIn(NO_REGISTER, held['register'])
-        self.assertEqual(out['persona']['persona'], 'builder')
-
-    def test_empty_a_stage_that_writes_nothing_and_names_no_unit_goes_to_the_pipeline_s_figure(self):
-        out = self.stage('s02', ['none'], 'builder')
-        self.assertFalse(self.custody(out)['bound'])
-        self.assertEqual(out['persona']['persona'], 'builder')
-        self.assertEqual(keep_records(out['decision_records'])[0]['answer'], STAGE_NOT_ASKED)
-
-    def test_a_stage_whose_figure_is_a_custodian_goes_to_it_with_the_custodians_recorded(self):
-        out = self.stage('s03', ['tools/lint/lint_validate.py'], 'reasoner')
-        held = self.custody(out)
-        self.assertTrue(held['bound'])
-        self.assertEqual(held['custodians'][VALIDATE_UNIT], ['reasoner'])
-        self.assertEqual(out['persona']['persona'], 'reasoner')
-        self.assertEqual(keep_records(out['decision_records'])[0]['answer'], STAGE_NOT_ASKED)
-        data = json.loads(self.pending_text('s03'))
-        self.assertEqual(data['custodians']['value'], ['reasoner'])
-        self.assertEqual(data['triage_persona']['value'], 'reasoner')
-
-    def test_a_stage_whose_figure_is_not_a_custodian_goes_back_as_a_finding(self):
-        out = self.stage('s04', ['tools/lint/lint_validate.py'], 'builder', parent='builder')
-        self.assertIsNone(out['persona']['persona'])
-        answer = out['persona']['answer']
-        for text in ('/build', 'builder', VALIDATE_UNIT, 'reasoner', 'the register must name builder'):
-            self.assertIn(text, answer)
-        self.assertEqual(keep_records(out['decision_records']), [])
-        self.assertEqual(keep_requests(self.jev), [])
-        data = json.loads(self.pending_text('s04'))
-        self.assertNotIn('triage_persona', data)
-        self.assertNotIn('kept_or_sent', data)
-        # The stage was fixed to the parent's own persona, which is no custodian: the keep is refused.
-        self.assert_refused_unchanged(self.keep_member('s04'), self.pending_path('s04'), ['finding'])
-
-    def test_a_stage_fixed_to_the_parent_where_the_parent_is_a_custodian_may_be_kept(self):
-        self.stage('s05', ['tools/lint/lint_validate.py'], 'reasoner', parent='reasoner')
-        code, done = self.keep_member('s05')
-        self.assertEqual(code, 0, done)
-
-    def test_the_same_bound_stage_from_two_senders_gets_the_same_result(self):
-        first = self.stage('s06', ['tools/lint/lint_validate.py'], 'builder', parent='builder')
-        second = self.stage('s07', ['tools/lint/lint_validate.py'], 'builder', parent='reasoner')
-        self.assertEqual(first['persona']['answer'], second['persona']['answer'])
-        self.assertEqual(self.custody(first), self.custody(second))
-
-    # -- The no-persona override ---------------------------------------------------------------------------------
-
-    def no_persona(self, *extra):
-        return self.run_script(['--decision', 'no-persona', '--reason', 'a one-off fetch'] + list(extra),
-                               script=OVERRIDE, cwd=str(self.root))
-
-    def test_a_no_persona_override_on_a_part_custody_binds_is_refused(self):
-        part = self.delegation('np-bound', 'Fix the apply step. MARK-BUILD', ['tools/lint/lint_apply.py'])
-        self.decide(part, 'p01')
-        self.before = self.pending_text('p01')
-        self.assert_refused_unchanged(self.no_persona('--pending', self.pending_path('p01')), self.pending_path('p01'),
-                                      [APPLY_UNIT, 'cataloguer', 'reasoner'])
-
-    def test_likeness_a_no_persona_override_on_an_open_part_is_recorded(self):
-        part = self.delegation('np-open', 'Tidy the file. MARK-BUILD', ['rules/start.md'])
-        self.decide(part, 'p02')
-        code, done = self.no_persona('--pending', self.pending_path('p02'))
-        self.assertEqual(code, 0, done)
-        self.assertFalse(done['override']['custody']['bound'])
-        data = json.loads(self.pending_text('p02'))
-        self.assertEqual(data['kept_or_sent']['value'], 'sent')
-
-    def test_a_no_persona_override_with_no_triage_reads_custody_from_the_brief_it_names(self):
-        bound = self.delegation('np-brief', 'Fix the apply step.', ['tools/lint/lint_apply.py'])
-        register = ['--register', self.register, '--register-keys', self.settings, '--unit-root', self.root,
-                    '--repository', self.root / 'team']
-        member = ['--ledger', self.ledger, '--session', SESSION, '--member', 'p03']
-        code, out = self.no_persona(*(member + ['--brief', bound] + register))
-        self.assertEqual(code, 1, out)
-        self.assertIn(APPLY_UNIT, out['error'])
-        self.assertFalse(self.pending_path('p03').exists())
-        # With a register and no brief, custody cannot be read: refused.
-        code, out = self.no_persona(*(member + register))
-        self.assertEqual(code, 1, out)
-        self.assertIn('--brief', out['error'])
-        # An open brief is recorded, its custody with it.
-        open_brief = self.delegation('np-brief-open', 'Tidy the file.', ['rules/start.md'])
-        code, done = self.no_persona(*(member + ['--brief', open_brief] + register))
-        self.assertEqual(code, 0, done)
-        self.assertFalse(done['override']['custody']['bound'])
-
-    def test_empty_with_no_register_a_no_persona_override_with_no_triage_is_bound_to_nothing(self):
-        code, done = self.no_persona('--ledger', self.ledger, '--session', SESSION, '--member', 'p04')
-        self.assertEqual(code, 0, done)
-        self.assertIn(NO_REGISTER, done['override']['custody']['register'])
 
 
 if __name__ == '__main__':

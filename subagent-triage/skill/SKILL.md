@@ -215,17 +215,19 @@ python3 <skill>/scripts/decide.py --delegation <part file> --roster <roster file
   --task <task id> --build-root <folder> --ratified-root <folder> --parent-persona <your own persona>
 ```
 
-Add the stage options you gave `stage.py`, and any of the others: where the roster keeps its fields, a register, a
-forms map, a reachable list, a pipeline stage's options and `--work-call` for a part that reviews other work.
+Add the stage options you gave `stage.py`, and any of the others: where the roster keeps its fields, a forms map, a
+reachable list, a pipeline stage's options and `--work-call` for a part that reviews other work.
 [`references/decisions.md`](references/decisions.md), 'The options `decide.py` takes', gives them all and what each
 does: load it before you give an option you have not given before. The same file gives the decisions' order and what
 each reads and asks: load it when an answer surprises you, or before you override one.
 [`references/inputs.md`](references/inputs.md) gives the shape of each file the options name: load it the first time
-you pass a roster, reachable list, forms map or register, or when `decide.py` refuses or cannot read one.
+you name a roster, reachable list or forms map, or when `decide.py` refuses or cannot read one.
 
-The script reads custody first, from the register where you give one, then asks the part's decisions: the effort
-decision, then the keep-or-send decision last. It writes the member's pending triage file,
-`<ledger>/.pending/<session id>/triage-<member>-<attempt>.json`, and prints its path as `pending_file`.
+The reachable list is the one `--reachable` names, else the one the setting `reachable` names. With neither, no model
+is chosen: the output carries a `warning`, and you tell the user.
+
+The script asks the part's decisions, the keep-or-send decision last, after the effort. It writes the member's pending
+triage file, `<ledger>/.pending/<session id>/triage-<member>-<attempt>.json`, and prints its path as `pending_file`.
 
 Read the output:
 
@@ -241,13 +243,6 @@ Read the output:
   of its own. Never dispatch the part as it stands: it has no persona and no pending file, so it would go out untriaged.
 - **A part read as `user-decision`** is the user's to settle. Ask the user, with the harness's question tool, before
   you write its brief or send anything, or the member works to terms the user may refuse.
-- **Custody** is read before any answer, by exact rule from the part's write set and text, never by a decision. A
-  part that writes within a unit the register records goes only to that unit's custodians, and a stage's or build
-  part's figure must be one of them. [`references/inputs.md`](references/inputs.md), 'The register', says what binds
-  a part. Where custody sends the part back, `persona.answer` reads `none adequate (...)` and names the units, their
-  custodians and, where a builder's or a pipeline's figure is not one, that the register must name it. The part goes
-  back to you as a finding: send it to no one else, and do not keep it. The persona decision's record holds what custody read, at
-  `exact_evidence.custody`: read it before you keep or override a part.
 - **`persona.persona`** is the persona chosen. Where `persona.below_line` is `true`, the adequacy answer was below
   its line: the part still goes to the persona ranked first, and its brief and its record say no persona was found
   adequate. Where `persona.answer` reads `none adequate (...)`, no persona was eligible, and the part goes back to
@@ -258,10 +253,7 @@ Read the output:
   that has a persona. `send`: send the part. `keep`: do it yourself and record it ('Override a decision'); for a part
   of a delegation the Triage Subagent divided, leave it out of the plan's members. `unrecorded (...)`: the request
   failed, and the part is sent. `not asked (...)`: no keep-or-send applies, because the part goes back to you, or the
-  pipeline fixes a stage's figure and the stage is sent. A part custody binds is asked too, but the answer alone does
-  not settle it: you may keep it, or override the answer, only where your own persona is among its custodians.
-  Otherwise it goes to a custodian. Whether you are one is read when you keep or override, never by the decision,
-  which never reads who sent the part.
+  pipeline fixes a stage's figure and the stage is sent. The decision never reads who sent the part.
 
 Where a request to Jev failed or was held, exiting 3, the output and the pending file record the reason. The
 dispatch check still lets the dispatch through, provided the call carries the effort decided, or your override's. Where
@@ -316,14 +308,10 @@ capture writes the kept record and removes the file. Send no member for the part
 dispatch. Where the shell call fails, the file stays, and the capture writes the record at your next shell call that
 succeeds.
 
-The script refuses a keep, and the part goes to a custodian or back to you as a finding, where:
+The script also refuses a keep where:
 
-- custody binds the part and your own persona, `--parent-persona` on `decide.py`, is not among its custodians, or you
-  gave none;
-- custody sent the part back because the form's builder or the pipeline's figure is not a custodian: the parent does
-  not take its place, whether or not it is a custodian;
-- the part is a stage whose figure is not your own persona, or whose independence condition excludes your harness or
-  model; or
+- the part is a stage whose figure is not the persona you gave `decide.py` as `--parent-persona`, or you gave none;
+- the part is a stage whose independence condition excludes your harness or model; or
 - the file records a dispatch with no persona.
 
 A kept part that you then dispatch is a fault, `a kept part was sent`, which the ledger's count check reports and
@@ -331,21 +319,18 @@ A kept part that you then dispatch is a fault, `a kept part was sent`, which the
 too. To send a part you answered `keep`, override the answer to `sent` first.
 
 **No persona.** A dispatch you send with no persona still goes through the triage, as an override with your reason.
-Record it before you send it, and the dispatch check lets it through, at the recorded effort where the triage decided
-one:
+Record it before you send it, and the dispatch check lets it through, at the recorded effort where there is one:
 
 ```bash
-python3 <skill>/scripts/override.py --decision no-persona --pending <pending file> --reason "<why>"
-python3 <skill>/scripts/override.py --decision no-persona --ledger <ledger> --session <session id> --member <id> --attempt <n> --reason "<why>"
+python3 <skill>/scripts/override.py --decision no-persona --pending <pending file> --reason "<why>" [--model <model>] [--level <level>]
+python3 <skill>/scripts/override.py --decision no-persona --ledger <ledger> --session <session id> --member <id> --attempt <n> --reason "<why>" [--model <model>] [--level <level>]
 ```
 
 Use the first where the triage wrote the member's pending file. Use the second where no triage ran for the member:
-it writes a pending file holding the override alone, and no decision is asked. The script refuses the override for a
-part custody binds, and says which units and custodians bind it: such a part goes to a custodian. Where no triage ran,
-or the file holds no custody record, give `--brief` and the register options `decide.py` takes, and it reads custody
-from the brief. The brief writer names a persona in
-every brief it writes, so write this member's brief by hand, as
-[`references/brief-format.md`](references/brief-format.md), 'A brief with no persona', says.
+it writes a pending file holding the override alone, and no decision is asked. For a search, or for reading logs, give
+`--model` the lightest model on the reachable list. Where the triage already assigned the member a model or an effort,
+change it with its own override. The brief writer names a persona in every brief it writes, so write this member's
+brief by hand, as [`references/brief-format.md`](references/brief-format.md), 'A brief with no persona', says.
 
 ## Write each brief
 
@@ -363,12 +348,13 @@ before you write one by hand, and its 'The options `brief.py` takes' before you 
 another repository or a pending file kept elsewhere.
 
 The task is what the part asks for, the files it reads and changes, each named as this section's last paragraph says,
-and what done looks like. Where the delegation comes from a specification, a build specification, a DESIGN.md or a
-commission, give each passage the part carries by `--source`, once for each: the file's path, `#` and the section's
-heading, less its `#` marks. The script quotes each section whole, so the task quotes its source and does not restate
-it. The `--body` file then holds only what the source lacks. Give `--source`, `--body` or both. The brief writer never
-reads the part file, so the `--body` file may carry what 'Ask each part's decisions' keeps out of it, such as how the
-member is to end its report.
+and what done looks like. Where a command can check the work, name it in the brief, so the member checks before it
+returns. Where the delegation comes from a specification, a build specification, a DESIGN.md or a commission, give
+each passage the part carries by `--source`, once for each: the file's path, `#` and the section's heading, less its
+`#` marks. The script quotes each section whole, so the task quotes its source and does not restate it. The `--body`
+file then holds only what the source lacks. Give `--source`, `--body` or both. The brief writer never reads the part
+file, so the `--body` file may carry what 'Ask each part's decisions' keeps out of it, such as how the member is to
+end its report.
 
 Each absolute path the task names must exist when the brief is written, or the writer refuses it. So name by
 absolute path only a file the member reads, never the brief's own path. Name a file the member changes or creates
@@ -462,26 +448,29 @@ Dispatch each member as the plan's parallel order says:
 - the member runs on the harness you run in, through its own subagent tool: the skill dispatches on no other. Where
   `harness.pass` names another, override it to yours first (`--decision d6-harness --harness <yours>`), so the record
   shows it. Where the reachable list does not name yours, that override is refused: ask the part's decisions again
-  with a list that names it, or with no `--reachable`, so your own, `--parent-harness`, is passed;
+  with a list that names it;
 - the `model` input carries `model.pass`, or your model override's;
 - the `effort` input carries `effort.pass`, or your effort override's level; and
 - a writer runs in its own worktree (in Claude Code, the Agent tool's `isolation: "worktree"`).
 
-A member whose pending file records no model and no effort goes with neither: the Triage Subagent, and a dispatch with
-no persona where no triage ran. 'Leave these alone' forbids passing a value the file does not record, and `close`
-checks neither. A part you triaged and then send with no persona carries the model and effort its file records.
+A member goes with the model and effort its pending file records. Where no triage ran for it, as for the Triage
+Subagent and a dispatch with no persona you did not triage, pass only what the file records, if anything: 'Leave these
+alone' forbids passing any other value, and `close` checks neither there.
 
-The tool asks for `effort` only when you are told to give it, and this is that instruction. `close` checks each
-value you pass against the one recorded. The dispatch check, where the user has placed it, checks the effort before the
-call goes.
+The tool asks for `effort` only when you are told to give it, and this is that instruction. For a part you triaged,
+`close` checks each value you pass against the one recorded. The dispatch check, where the user has placed it, checks
+the effort before the call goes, and the model where a no-persona override records one.
 
 That check refuses:
 
-- a call with no pending triage file for its member and attempt, unless it is the Triage Subagent's; and
-- a call whose `effort` is absent or is not the recorded one: your last effort override's level, else the effort
-  decision's. Send the call again with the level the refusal names. To pass another level, first record an effort
-  override with the command the refusal prints. The refused call keeps its pending file, so it needs neither a new
-  triage nor the no-persona path.
+- a call with no pending triage file for its member and attempt, unless it is the Triage Subagent's;
+- a call whose `model` is absent or is not the one your last no-persona override records. Send the call again with the
+  model the refusal names, or record that override again with every value the call goes out with; and
+- a call whose `effort` is absent or is not the recorded one: your last effort override's level, else the one your
+  last no-persona override gives, else the effort decision's. Send the call again with the level the refusal names. To
+  pass another level, first record an effort override with the command the refusal prints or, where the no-persona
+  override gave the level, record that override again with every value the call goes out with. The refused call keeps
+  its pending file, so it needs neither a new triage nor the no-persona path.
 
 [`references/brief-format.md`](references/brief-format.md), 'The dispatch check', gives its full rules: load it when it
 refuses a dispatch.
@@ -491,10 +480,20 @@ until you record your decision. Record it first.
 
 ## Re-dispatch a member whose work you reject
 
-A re-dispatch is your act, at a level you choose. For the next attempt:
+A re-dispatch is your act, at a level you choose. Where the brief was at fault, correct the brief and change nothing
+else. Otherwise take these in order, one for each attempt:
+
+1. Give the member a way to check its own work, such as a test or a script, where its brief gave none.
+2. Raise the effort one level.
+3. Pass the next model up on the reachable list, at a lower effort than the last attempt's.
+
+From `high` upward, weigh 3 before 2: one more level can cost as much as the next model.
+
+For the next attempt:
 
 - where a `fail` stands on the last attempt, record `re-dispatched` with the `subagent-return` skill;
-- ask the part's decisions again, with `--attempt` one higher, and override the effort where you pass another level;
+- ask the part's decisions again, with `--attempt` one higher, and override the effort or the model where you pass
+  another;
 - write a new brief with that attempt, in the plan folder in the main checkout; and
 - list it in the plan, with your reason:
 

@@ -1,5 +1,5 @@
 {
-  "description": "Whether the parent keeps a part and does it itself, or sends it to the model brought in. Asked last, after the effort decision, for a part that has a persona, a part on a registered unit included: whether the parent may keep it is read at the keep. One Noul on a single proposition: sending does the work better. Its line is 0.5, version 0, provisional, until calibration replaces it. At or above the line the answer is send; below it, keep.",
+  "description": "Whether the parent keeps a part and does it itself, or sends it to the model brought in. Asked last, after the effort decision, for a part that has a persona. One Noul on a single proposition: sending does the work better. Its line is 0.5, version 0, provisional, until calibration replaces it. At or above the line the answer is send; below it, keep.",
   "id": "d8-keep",
   "question": "Does sending this part to the model brought in do the work better than the parent doing it itself?",
   "definition_version": 0,
@@ -12,8 +12,7 @@
     "asked_only_where": [
       "the act decision read one kind, and that kind is not user-decision",
       "the form decision, where asked, did not read both",
-      "a persona is chosen for the part, and the part is not a stage of a ratified pipeline: a stage is never asked",
-      "custody does not settle whether it is asked: a part on a registered unit is asked, and whether the parent may keep it, as one of its custodians, is read at the keep, never by this decision"
+      "a persona is chosen for the part, and the part is not a stage of a ratified pipeline: a stage is never asked"
     ],
     "sent_way": {
       "state": [
@@ -86,7 +85,7 @@
   },
   "calibration": {
     "measure": "agreement with labels naming, for each part, whether sending or keeping did the work better, on the held-out half",
-    "minimum_held_out": "10 parts that custody leaves open, with both answers labelled in both halves",
+    "minimum_held_out": "10 parts, with both answers labelled in both halves",
     "revision": "each version tested on a fresh held-out half; the next written from calibration misses only"
   }
 }

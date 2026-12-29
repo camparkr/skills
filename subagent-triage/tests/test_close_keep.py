@@ -1,13 +1,13 @@
 """Tests for what the close reports of a part answered keep and sent with no override.
 
 Where a plan was written, each of the parent's dispatches in the close's reading whose record carries the keep-or-send
-answer `keep` and no override of that decision is a fault, worded as the ledger's count check words it. The close
-passes over a dispatch whose record shows `custody_binds` true and its `sender` not among its `custodians`: custody,
-not the parent, sent the part. Where a record does not carry the values the check reads under the ledger's field
-setting, the close says so and leaves its exit as the rest of the report gives it. A dispatch whose member and attempt
-match a kept record's is the fault 'a kept part was sent', and is not reported under both. A kept record naming the
-plan's request, whose member and attempt are a planned entry's, clears that entry: the part is counted under `kept`
-and is not listed among the entries not dispatched.
+answer `keep` and no override of that decision is a fault, worded as the ledger's count check words it. No script
+writes `custodians` or `custody_binds` now. The close passes over an old record that shows `custody_binds` true and
+its `sender` not among its `custodians`: custody, not the parent, sent the part. Where a record does not carry the
+values the check reads under the ledger's field setting, the close says so and leaves its exit as the rest of the
+report gives it. A dispatch whose member and attempt match a kept record's is the fault 'a kept part was sent', and is
+not reported under both. A kept record naming the plan's request, whose member and attempt are a planned entry's,
+clears that entry: the part is counted under `kept` and is not listed among the entries not dispatched.
 
 Each test writes its records through the ledger skill's own writer into a temporary ledger folder proved so before
 anything runs, and closes the plan with close.py, as the parent does.
@@ -94,8 +94,9 @@ class CloseKeep(unittest.TestCase):
         return path
 
     def dispatch(self, call, member, answer='send', override=False, binds=False, custodians=(), sender='lead',
-                 attempt=1, request='plan-1'):
-        """The parent's dispatch of a planned part, its triage values copied from its pending file, each stamped."""
+                 attempt=1, request='plan-1', old=True):
+        """The parent's dispatch of a planned part, its triage values copied from its pending file, each stamped: an
+        `old` record carries the two custody values, and a new one says its pending file carries neither."""
         when = at(1)
         fields = {'session': SESSION, 'call_id': call, 'agent_id': 'unrecorded (not yet returned)',
                   'dispatched_at': when, 'route': 'subagent', 'harness': 'claude-code', 'caller': 'parent',
@@ -114,6 +115,9 @@ class CloseKeep(unittest.TestCase):
                                          'at': when}] if override else [], when),
                   'sender': stamped(sender, when), 'custodians': stamped(list(custodians), when),
                   'custody_binds': stamped(binds, when)}
+        if not old:
+            for name in ('custodians', 'custody_binds'):
+                fields[name] = 'unrecorded (the pending triage file carries no %s)' % name
         written = ledger.dispatch(ledger=str(self.ledger), brief='A brief for %s.' % member, **fields)
         self.assertTrue(written.ok, written)
 
@@ -172,7 +176,7 @@ class CloseKeep(unittest.TestCase):
         self.assertEqual((out['keep_answers']['answered_keep'], out['keep_answers']['sent_against_keep']), (1, 0))
         self.assertEqual(calls.keep_faults(self.records()), {})
 
-    def test_a_part_custody_binds_answered_keep_whose_sender_is_not_a_custodian_is_no_fault(self):
+    def test_an_old_record_custody_binds_answered_keep_whose_sender_is_not_a_custodian_is_no_fault(self):
         path = self.plan()
         self.dispatch('toolu_m1', 'm1', answer='send')
         self.dispatch('toolu_m2', 'm2', answer='keep', binds=True, custodians=['keeper'], sender='lead')
@@ -181,6 +185,16 @@ class CloseKeep(unittest.TestCase):
         self.assertEqual([d['call_id'] for d in out['keep_answers']['custody_sent']], ['toolu_m2'])
         self.assertEqual(out['keep_answers']['sent_against_keep'], 0)
         self.assertEqual(calls.keep_faults(self.records()), {})
+
+    def test_control_a_new_record_with_no_custody_values_answered_keep_with_no_override_is_the_fault(self):
+        path = self.plan()
+        self.dispatch('toolu_m1', 'm1', answer='send', old=False)
+        self.dispatch('toolu_m2', 'm2', answer='keep', old=False)
+        code, out = self.close(path)
+        self.assertEqual(code, 3, out)
+        self.assertEqual(self.against_keep(out), ['toolu_m2'])
+        self.assertEqual((out['keep_answers']['read'], out['keep_answers']['unrecorded']), (2, []))
+        self.assertEqual(calls.keep_faults(self.records()), {FAULT_SENT_AGAINST_KEEP: 1})
 
     def test_control_the_same_where_the_sender_is_a_custodian_is_the_fault(self):
         path = self.plan()

@@ -35,6 +35,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -712,73 +713,6 @@ class DecideTests(unittest.TestCase):
         self.assertIn('d3-figure', out['error'])
         self.assertIn('d1-act', out['error'])
 
-
-    # -- The custodian rule (d3-figure's third eligibility rule) -----------------------------------------------------
-    # Custody reaches only a writer, so each part here carries a write set; test_custody.py tests the write set's reach.
-
-    CUSTODIAN_RULE = 'the part works on a unit the register records against other personas only'
-
-    def test_custodian_a_part_naming_a_unit_reaches_only_its_custodian(self):
-        # The builder's goal carries MARK-ADEQUATE, so without the rule the Choice would give it the part.
-        code, out = self.run_decide('roster-two.yaml', part='part-unit.md', member='m30',
-                                    extra=['--register', str(FIXTURES / 'register.yaml')])
-        self.assertEqual(code, 0, out)
-        self.assertEqual(out['persona']['eligible'], ['cataloguer'])
-        self.assertIn(self.CUSTODIAN_RULE, out['persona']['excluded']['builder'])
-        self.assertIn('shelves/catalogue/entry.md', out['persona']['excluded']['builder'])
-        self.assertEqual(out['persona']['persona'], 'cataloguer')
-        self.assertEqual(out['persona']['units_named'], ['shelves/catalogue/entry.md'])
-        record, = [r for r in out['decision_records'] if r['question'] == 'd3-figure']
-        self.assertEqual(record['exact_evidence']['units_named'], ['shelves/catalogue/entry.md'])
-        data = self.pending(member='m30')
-        self.assertEqual(data['persona_facts']['value']['eligible'], ['cataloguer'])
-        self.check_schema(data)
-
-    def test_custodian_the_register_s_keys_are_named_as_the_roster_s_are(self):
-        code, out = self.run_decide('roster-two.yaml', part='part-unit.md', member='m31',
-                                    extra=['--register', str(FIXTURES / 'register-keys.json'),
-                                           '--register-rows-key', 'custody.entries', '--unit-key', 'item',
-                                           '--custodian-key', 'keeper'])
-        self.assertEqual(code, 0, out)
-        self.assertEqual(out['persona']['eligible'], ['cataloguer'])
-
-    def test_custodian_likeness_a_path_like_the_unit_is_not_the_unit(self):
-        # An absolute path ending in the unit, and the unit with a suffix: neither is matched, so nothing changes.
-        code, out = self.run_decide('roster-two.yaml', part='part-unit-likeness.md', member='m32',
-                                    extra=['--register', str(FIXTURES / 'register.yaml')])
-        self.assertEqual(code, 0, out)
-        self.assertEqual(out['persona']['eligible'], ['cataloguer', 'builder'])
-        self.assertEqual(out['persona']['units_named'], [])
-        self.assertEqual(out['persona']['persona'], 'builder')
-
-    def test_custodian_a_part_naming_no_unit_changes_nothing(self):
-        code, out = self.run_decide('roster-two.yaml', member='m33',
-                                    extra=['--register', str(FIXTURES / 'register.yaml')])
-        self.assertEqual(code, 0, out)
-        self.assertEqual(out['persona']['eligible'], ['cataloguer', 'builder'])
-        self.assertEqual(out['persona']['excluded'], {})
-        self.assertEqual(out['persona']['persona'], 'builder')
-
-    def test_custodian_two_units_need_a_persona_recorded_against_each(self):
-        code, out = self.run_decide('roster-two.yaml', part='part-two-units.md', member='m34',
-                                    extra=['--register', str(FIXTURES / 'register.yaml')])
-        self.assertEqual(code, 0, out)
-        self.assertEqual(out['persona']['eligible'], [])
-        self.assertTrue(out['persona']['answer'].startswith('none adequate ('), out['persona']['answer'])
-        # No persona is a custodian of both, so the part goes back as a finding naming the units and their custodians.
-        for text in ('shelves/catalogue/entry.md, kept by cataloguer', 'shelves/workshop/bench.md, kept by builder'):
-            self.assertIn(text, out['persona']['answer'])
-        self.assertIn(self.CUSTODIAN_RULE, out['persona']['excluded']['cataloguer'])
-        self.assertEqual(sorted(out['persona']['units_named']),
-                         ['shelves/catalogue/entry.md', 'shelves/workshop/bench.md'])
-
-    def test_custodian_an_unreadable_register_cannot_run(self):
-        code, out = self.run_decide('roster-two.yaml', part='part-unit.md', member='m35',
-                                    extra=['--register', str(self.tmp / 'missing.yaml')])
-        self.assertEqual(code, 2, out)
-        self.assertIn('missing.yaml', out['error'])
-        self.assertFalse(self.pending_path(member='m35').exists())
-
     # -- The figure rests on the work, never on the sender ---------------------------------------------------------
 
     def persona_request(self):
@@ -1029,6 +963,187 @@ class DecideTests(unittest.TestCase):
         self.assertFalse([body for body in self.jev.seen if list(body['questions']) in (['harness'], ['model'])])
         effort_q, = [b for b in self.jev.seen if list(b['questions']) == ['effort']]
         self.assertEqual(list(effort_q['questions']['effort']['criteria']), ['low', 'high'])
+
+    # -- Where the reachable list is found ---------------------------------------------------------------------------
+
+    NO_LIST = 'no reachable list: the model was not chosen, and your own is passed'
+    OWN = ['--parent-harness', 'harness-p', '--parent-model', 'model-p']
+
+    def set_list(self, name, held=None):
+        """config.json's `reachable` naming a list by a path read against the ledger folder: `held`, or a copy of the
+        fixture `name`."""
+        text = (FIXTURES / name).read_text(encoding='utf-8') if held is None else held
+        (self.ledger / 'lists').mkdir(exist_ok=True)
+        (self.ledger / 'lists' / name).write_text(text, encoding='utf-8')
+        classify(self.ledger, settings={'reachable': 'lists/%s' % name})
+
+    def test_the_list_is_the_option_s_else_the_setting_s_and_the_option_wins(self):
+        option = ['--reachable', str(FIXTURES / 'reachable-two.json')]
+        for case, setting, extra, model in (('option', None, option, 'model-b2'),
+                                            ('setting', 'reachable-one.json', [], 'model-only'),
+                                            ('both', 'reachable-one.json', option, 'model-b2')):
+            with self.subTest(case=case):
+                classify(self.ledger)
+                if setting:
+                    self.set_list(setting)
+                code, out = self.run_decide('roster-two.yaml', member='list-%s' % case, extra=self.OWN + extra)
+                self.assertEqual(code, 0, out)
+                self.assertEqual(out['model']['pass'], model)
+                self.assertEqual(self.d(out, 'd7-model')['answer'], model)
+                self.assertNotIn('warning', out)
+
+    def test_empty_no_list_and_no_config_passes_the_parent_s_model_with_the_warning(self):
+        (self.ledger / 'config.json').unlink()
+        code, out = self.run_decide('roster-two.yaml', member='list-none', extra=self.OWN)
+        # With no config.json no classification is set either, so each request is held and the exit is 3.
+        self.assertEqual(code, 3, out)
+        self.assertEqual(out['model']['pass'], 'model-p')
+        self.assertEqual(out['warning'], self.NO_LIST)
+
+    def test_empty_a_config_naming_no_list_gives_the_warning(self):
+        code, out = self.run_decide('roster-two.yaml', member='list-unset', extra=self.OWN)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out['model']['pass'], 'model-p')
+        self.assertEqual(out['warning'], self.NO_LIST)
+
+    def break_config(self, case):
+        """Make config.json one that stands and cannot be read: a broken link, a folder, text or a list."""
+        path = self.ledger / 'config.json'
+        if path.is_dir():
+            path.rmdir()
+        elif path.is_symlink() or path.exists():
+            path.unlink()
+        if case == 'broken link':
+            path.symlink_to(self.ledger / 'nowhere.json')
+        elif case == 'folder':
+            path.mkdir()
+        else:
+            path.write_text('{not json' if case == 'not JSON' else '["reachable"]', encoding='utf-8')
+
+    def test_a_config_that_stands_and_cannot_be_read_is_named_by_the_warning(self):
+        for number, case in enumerate(('broken link', 'folder', 'not JSON', 'a list')):
+            with self.subTest(case=case):
+                self.break_config(case)
+                code, out = self.run_decide('roster-two.yaml', member='config-%d' % number, extra=self.OWN)
+                self.assertEqual(code, 3, out)
+                self.assertEqual(out['model']['pass'], 'model-p')
+                self.assertIn('config.json could not be read', out['warning'])
+                self.assertTrue(out['warning'].startswith('no reachable list, since '), out['warning'])
+                self.assertTrue(out['warning'].endswith(': the model was not chosen, and your own is passed'))
+
+    def test_a_list_the_setting_names_and_that_cannot_be_read_stops_the_script(self):
+        for case, held, setting in (('missing', None, 'lists/missing.json'), ('no list', '{"harnesses": "none"}', None),
+                                    ('not a path', None, 7)):
+            with self.subTest(case=case):
+                if held is not None:
+                    self.set_list('held.json', held)
+                else:
+                    classify(self.ledger, settings={'reachable': setting})
+                code, out = self.run_decide('roster-two.yaml', member='list-bad', extra=self.OWN)
+                self.assertEqual(code, 2, out)
+                self.assertIn('reachable list', out['error'])
+                self.assertFalse(self.pending_path(member='list-bad').exists())
+
+    # -- The model and the effort of a dispatch with no persona --------------------------------------------------------
+
+    def no_persona(self, *extra, member='np'):
+        return self.run_override(['--decision', 'no-persona', '--ledger', str(self.ledger), '--session', SESSION,
+                                  '--member', member, '--reason', 'a read-only search'] + list(extra))
+
+    def test_a_dispatch_with_no_persona_records_a_listed_model_and_a_level_it_is_offered(self):
+        self.set_list('reachable-two.json')
+        for number, (given, held) in enumerate((
+                (['--model', 'model-a1', '--level', 'medium'], {'model_passed': 'model-a1', 'level_passed': 'medium'}),
+                (['--model', 'model-a2'], {'model_passed': 'model-a2'}),
+                (['--level', 'medium'], {'level_passed': 'medium'}))):
+            with self.subTest(given=given):
+                member = 'np%d' % number
+                code, out = self.no_persona(*given, '--parent-harness', 'harness-a', member=member)
+                self.assertEqual(code, 0, out)
+                entry, = self.pending(member=member)['overrides']['value']
+                self.assertEqual(entry, out['override'])
+                self.assertEqual(dict((k, v) for k, v in entry.items() if k.endswith('_passed')), held)
+                self.check_schema(self.pending(member=member))
+
+    def test_a_dispatch_with_no_persona_finds_the_list_by_the_option_and_from_a_named_pending_file(self):
+        code, out = self.no_persona()
+        self.assertEqual(code, 0, out)
+        named = ['--decision', 'no-persona', '--pending', str(self.pending_path(member='np')), '--reason', 'r',
+                 '--model', 'model-only', '--parent-harness', 'harness-only']
+        code, out = self.run_override(named + ['--reachable', str(FIXTURES / 'reachable-one.json')])
+        self.assertEqual((code, out.get('override', {}).get('model_passed')), (0, 'model-only'), out)
+        self.set_list('reachable-one.json')
+        code, out = self.run_override(named)
+        self.assertEqual((code, out.get('override', {}).get('model_passed')), (0, 'model-only'), out)
+
+    def test_a_dispatch_with_no_persona_takes_the_calling_session_s_harness_not_the_list_s_first(self):
+        self.set_list('own-second.json', json.dumps({'harnesses': [
+            {'name': 'harness-a', 'models': [{'name': 'model-a1', 'levels': ['low']}]},
+            {'name': 'claude-code', 'models': [{'name': 'model-own', 'levels': ['high']}]}]}))
+        with unittest.mock.patch.dict(os.environ, {'CLAUDE_CODE_SESSION_ID': SESSION}):
+            os.environ.pop('CODEX_THREAD_ID', None)
+            code, out = self.no_persona('--model', 'model-own', '--level', 'high')
+            self.assertEqual(code, 0, out)
+            self.assertEqual((out['override']['model_passed'], out['override']['level_passed']), ('model-own', 'high'))
+            self.assert_no_persona_refused(['--model', 'model-a1'], ['model-a1', 'claude-code: model-own'])
+            self.assert_no_persona_refused(['--level', 'low'], ['low', 'claude-code'])
+
+    def test_control_a_dispatch_with_no_persona_and_neither_value_records_neither_and_reads_no_list(self):
+        classify(self.ledger, settings={'reachable': 'lists/missing.json'})
+        code, out = self.no_persona()
+        self.assertEqual(code, 0, out)
+        entry, = self.pending(member='np')['overrides']['value']
+        self.assertEqual([key for key in entry if key.endswith('_passed')], [])
+        self.assertEqual((entry['decision'], entry['reason']), ('no-persona', 'a read-only search'))
+
+    def assert_no_persona_refused(self, given, words, member='np', code=1):
+        path = self.pending_path(member=member)
+        before = path.read_bytes()
+        found, out = self.no_persona(*given, member=member)
+        self.assertEqual(found, code, out)
+        for text in words:
+            self.assertIn(text, out['error'])
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_a_dispatch_with_no_persona_is_refused_a_value_its_list_does_not_offer(self):
+        self.assertEqual(self.no_persona()[0], 0)
+        self.set_list('reachable-two.json')
+        own = ['--parent-harness', 'harness-a']
+        for given, words in ((['--model', 'model-x'], ['model-x', 'model-a1, model-a2']),
+                             (['--model', 'model-b1'], ['model-b1', 'harness-a']),
+                             (['--model', 'model-a2', '--level', 'medium'], ['medium', 'model-a2', 'low, high']),
+                             (['--level', 'max'], ['max', 'harness-a']),
+                             (['--level', 'huge'], ['unknown level'])):
+            with self.subTest(given=given):
+                self.assert_no_persona_refused(given + own, words)
+        self.assert_no_persona_refused(['--model', 'model-a1', '--parent-harness', 'harness-x'], ['harness-x'])
+
+    def test_a_dispatch_with_no_persona_is_refused_either_value_where_no_list_is_found(self):
+        self.assertEqual(self.no_persona()[0], 0)
+        for given in (['--model', 'model-a1'], ['--level', 'low']):
+            with self.subTest(given=given):
+                self.assert_no_persona_refused(given + ['--parent-harness', 'harness-a'], ['no reachable list'])
+        self.break_config('not JSON')
+        self.assert_no_persona_refused(['--model', 'model-a1'], ['config.json could not be read'])
+        classify(self.ledger, settings={'reachable': 'lists/missing.json'})
+        self.assert_no_persona_refused(['--model', 'model-a1'], ['missing.json'], code=2)
+
+    def test_a_dispatch_with_no_persona_is_refused_a_value_the_triage_assigned(self):
+        self.set_list('reachable-two.json')
+        code, out = self.run_decide('roster-two.yaml', member='np', extra=self.OWN)
+        self.assertEqual(code, 0, out)
+        for given, override in ((['--model', 'model-a1'], '--decision d7-model'),
+                                (['--level', 'low'], '--decision d4-effort')):
+            with self.subTest(given=given):
+                self.assert_no_persona_refused(given + ['--parent-harness', 'harness-a'], [override])
+
+    def test_an_effort_override_of_a_dispatch_with_no_persona_says_how_its_level_is_recorded(self):
+        self.assertEqual(self.no_persona()[0], 0)
+        code, out = self.run_override(['--pending', str(self.pending_path(member='np')), '--decision', 'd4-effort',
+                                       '--level', 'low', '--reason', 'r'])
+        self.assertEqual(code, 1, out)
+        self.assertIn('no d4-effort record', out['error'])
+        self.assertIn('--decision no-persona', out['error'])
 
     def test_likeness_an_answer_off_the_list_is_never_assigned(self):
         code, out = self.run_decide('roster-two.yaml', part='part-offlist.md', member='m63',

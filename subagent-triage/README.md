@@ -159,12 +159,9 @@ file then carries every answer onto its dispatch record.
 
 ### Keep or send
 
-Asked last, after the effort: does sending the part to the model brought in do the work better than the parent doing it
-itself? A stage is not asked. A part custody binds, one that works on a unit the register records, is asked like any
-other, but the answer alone does not settle it. The parent may keep it, or override the answer, only where its own
-persona is among the part's custodians. Otherwise the keep and any override are refused, and the part goes to a
-custodian. Whether the parent is a custodian is read when it keeps or overrides, never by the decision. A planned part
-the parent keeps clears its entry in the plan: the close counts it as kept, not as planned but not dispatched.
+Asked last, after the effort: does sending the part to the model brought in do the work better than the parent doing
+it itself? A stage is not asked. The parent may override the answer. A planned part the parent keeps clears its entry
+in the plan: the close counts it as kept, not as planned but not dispatched.
 
 ### Pipeline stages
 
@@ -270,7 +267,7 @@ This skill's triage is not the ledger's own `triage_command`, which reads a brie
   dispatch that names his plan request, or an output that names his plan or a brief, and the next delegation of the
   same pattern runs without him where it was not.
 - **Eligibility trusts its sources.** A persona's standing comes from its file's ratified declaration, and the skill
-  checks only that the mark is there. A register of capabilities narrows the set only where the parent names one.
+  checks only that the mark is there.
 - **The dispatch check is evidence, not a lock.** It finds a pending triage file for the member and attempt, and
   compares the effort passed with the level that file records. A parent that writes that file by hand gets past it.
 - **Claude Code only.** Other harnesses wait on probes of whether they take a per-call effort and carry a brief's
@@ -334,10 +331,10 @@ Invoke the skill before every Agent or Task call, and close the plan when a plan
 
 The scripts take most settings as options, so they read any project without knowing its layout.
 
-**The input files** (`decide.py`). The roster, the reachable list, the forms map and the register are JSON or YAML
-files. `skill/references/inputs.md` gives the shape of each, with an example, and the options that say where each
-keeps its keys. Every persona on the roster needs a file whose front matter carries its declared goal and a ratified
-mark.
+**The input files** (`decide.py`). The roster, the reachable list and the forms map are JSON or YAML files.
+`skill/references/inputs.md` gives the shape of each, with an example, and the options that say where each keeps its
+keys. The reachable list is the one `--reachable` names, else the one the setting `reachable` below names. Every
+persona on the roster needs a file whose front matter carries its declared goal and a ratified mark.
 
 **The stage** (`stage.py`, and `decide.py` with the same options). `skill/references/decisions.md`, 'The task's
 stage', gives the rule and its options.
@@ -380,6 +377,7 @@ instruction. The dispatch check runs as `checks.dispatch`, as 'Install' shows. T
 |---|---|---|
 | `classification` | the path of the record that gives each session's classification, which decides whether its work may go to Jev. `decide.py` has it read before each request, in the folder `--ledger` names. The `subagent-ledger` skill's README, 'Settings', gives the record's form | every request is held |
 | `classifications_sent` | the classifications whose work may go to Jev. The same README section gives the rule, and what to check before you add one | only `public` may go |
+| `reachable` | the path of the reachable list, read against the ledger folder. `--reachable` wins where both name one. A dispatch with no persona that records a model or an effort needs a list too | no model is chosen: the parent's own is passed, and the output carries a `warning` |
 | `memory_index` | the path of each persona's memory index, read against the persona file's folder. `skill/references/brief-format.md`, 'The opening instruction', says how a brief names it | `index.md` |
 | `brief_frontmatter` | front-matter fields every brief carries first, such as the `type` your validator requires: an object mapping each key, dotted for nesting, to a one-line string or a whole number. The brief writer refuses a key the capture reads | nothing extra |
 | `commit_without_asking` | whether the parent commits a writer's changed write-set files before its dispatch without asking. The `subagent-return` skill owns this setting, and its README says what it covers | off |
@@ -441,7 +439,7 @@ no earlier label or heading with one of those names.
 - `skill/references/brief-format.md`: the brief every member gets, the options `brief.py` takes and the dispatch
   check.
 - `skill/references/plan-format.md`: the plan file, its proposal and what `close` reports.
-- `skill/references/inputs.md`: the shape of the roster, the reachable list, the forms map and the register.
+- `skill/references/inputs.md`: the shape of the roster, the reachable list and the forms map.
 - `skill/scripts/`: the scripts. Each states what it does in its first docstring line and prints its exits with
   `--help`.
 - `tests/`: the tests, listed in `tests/index.md`. Run them from this folder with

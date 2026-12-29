@@ -13,40 +13,33 @@ and each run is {"done": true|false, "tokens": {"parent": {<counter>: <count>, .
 "brought_in": {<counter>: <count>, ...}}}. `done` says whether the run's work met the test of done the part's brief
 names, as its command's exit or its judge found. `parent` holds the parent's counters for the run, `brought_in` the
 model brought in's, which a kept run may leave out or leave empty. Which counters a run carries is the set's to say:
-every counter given is counted. `runs` may be left out of a part custody binds.
+every counter given is counted.
 
-From the record it reads the keep-or-send answer, the last decision record whose question is `d8-keep`, and custody,
-as the keep script reads it: a part is bound where its record shows custody binding it and the parent's persona, the
-record's `sender`, not among its `custodians`; otherwise it is open. Overrides are not read: the key compares the
-answer, and the ledger's count check reports a part sent against `keep` with no override.
+From the record it reads the keep-or-send answer, the last decision record whose question is `d8-keep`. Overrides are
+not read: the key compares the answer, and the ledger's count check reports a part sent against `keep` with no
+override.
 
-**Custody.** A bound part is left out of the comparison. Its record is checked to go to a custodian: a dispatch record
-whose `persona-name` is among its custodians. A kept record, or a dispatch to any other persona or naming none, is a
-custody fault. A record whose custody cannot be read (no `custody_binds` and no custody in its persona record) is
-listed under `custody_unread` and left out of the comparison.
-
-**Settling.** An open part's better run is the one whose work met its test of done. Where both met it, the one that
+**Settling.** A part's better run is the one whose work met its test of done. Where both met it, the one that
 used fewer tokens, the parent's and the model brought in's summed over every counter, each counter also reported; a
 tie settles as kept, since a part is sent only where sending does the work better. Where neither met it, the part is
 unsettled, and counted in the settled share.
 
-**Matching.** On the settled open parts, an answer `keep` matches a better kept run, and `send` a better sent run.
-Always sending matches every better sent run. Any other answer, such as `unrecorded (<reason>)`, matches neither run.
+**Matching.** On the settled parts, an answer `keep` matches a better kept run, and `send` a better sent run. Always
+sending matches every better sent run. Any other answer, such as `unrecorded (<reason>)`, matches neither run.
 
-**The key.** Refused, with nothing read, where the set holds fewer than ten parts. Where fewer than ten open parts are
+**The key.** Refused, with nothing read, where the set holds fewer than ten parts. Where fewer than ten parts are
 settled, the key reads `not run (<n> settled)`, never a pass. Otherwise it reads `yes` where the answer matches more
-settled open parts than always sending does, no bound part has a custody fault, no part's custody is unread, and every
-part's record carries an answer; else `no`, with the reasons. An answer `unrecorded (<reason>)` or `not asked
-(<reason>)` is an answer the record carries; a record with no `d8-keep` answer, or whose decision records it does not
-carry, has none. Each count is reported with its exact binomial interval (Clopper-Pearson, 95 per cent).
+settled parts than always sending does, and every part's record carries an answer; else `no`, with the reasons. An
+answer `unrecorded (<reason>)` or `not asked (<reason>)` is an answer the record carries; a record with no `d8-keep`
+answer, or whose decision records it does not carry, has none. Each count is reported with its exact binomial interval
+(Clopper-Pearson, 95 per cent).
 
 It takes no line, no definition and no setting from the set, so nothing is tuned on it.
 
-Output: one JSON object, {"set", "parts", "open", "bound", "settled", "answer", "always_send", "interval",
-"custody_faults", "custody_unread", "no_answer", "key", "reasons", "items"}; each count as {"count" or "matches",
-"of", "interval"}. Exit codes: 0 read (whatever the key); 1 refused (the set unreadable, an item not in the shape
-above, or fewer than ten parts). --help prints this text and exits 0; an argument it cannot read exits 1. It writes
-nothing.
+Output: one JSON object, {"set", "parts", "settled", "answer", "always_send", "interval", "no_answer", "key",
+"reasons", "items"}; each count as {"count" or "matches", "of", "interval"}. Exit codes: 0 read (whatever the key); 1
+refused (the set unreadable, an item not in the shape above, or fewer than ten parts). --help prints this text and
+exits 0; an argument it cannot read exits 1. It writes nothing.
 """
 
 import json
@@ -120,27 +113,6 @@ def answer_of(row):
     return None
 
 
-def custody_of(row):
-    """`bound`, `open`, or None where the record carries no custody to read."""
-    if not isinstance(common.value_of(row, 'custody_binds'), bool) and common.custody_record(row) is None:
-        return None
-    return 'bound' if common.parent_outside_custody(row) else 'open'
-
-
-def custody_fault(row):
-    """Why a bound part's record does not show it went to a custodian, or None."""
-    custodians = common.value_of(row, 'custodians')
-    custodians = custodians if isinstance(custodians, list) else []
-    if row.get('record') == 'kept':
-        return 'a part custody binds was kept'
-    persona = row.get('persona-name')
-    if not common.text(persona) or persona.startswith('unrecorded ('):
-        return 'its dispatch record names no persona, so it is not shown to go to a custodian'
-    if persona not in custodians:
-        return 'sent to %s, not among its custodians (%s)' % (persona, ', '.join(custodians) or 'none')
-    return None
-
-
 def read_run(name, run):
     """{done, parent, brought_in, counters, total} for a run, or Refused naming what is wrong."""
     if not isinstance(run, dict) or not isinstance(run.get('done'), bool):
@@ -201,30 +173,18 @@ def read_set(path):
 
 
 def key(parts):
-    out = {'parts': len(parts), 'custody_faults': [], 'custody_unread': [], 'no_answer': [], 'items': []}
-    opened = settled = matched = always = bound = 0
+    out = {'parts': len(parts), 'no_answer': [], 'items': []}
+    settled = matched = always = 0
     for part in parts:
         name, row = part['part'], part['record']
         answer = answer_of(row)
         if answer is None:
             out['no_answer'].append(name)
-        custody = custody_of(row)
-        found = {'part': name, 'record': row.get('record'), 'answer': answer, 'custody': custody}
+        found = {'part': name, 'record': row.get('record'), 'answer': answer}
         out['items'].append(found)
-        if custody is None:
-            out['custody_unread'].append(name)
-            continue
-        if custody == 'bound':
-            bound += 1
-            fault = custody_fault(row)
-            found['custody_fault'] = fault
-            if fault:
-                out['custody_faults'].append({'part': name, 'fault': fault})
-            continue
-        opened += 1
         runs = part.get('runs')
         if not isinstance(runs, dict):
-            raise Refused('open part %s carries no runs' % name)
+            raise Refused('part %s carries no runs' % name)
         try:
             read = {way: read_run(way, runs.get(way)) for way in ('kept', 'sent')}
         except Refused as exc:
@@ -237,17 +197,13 @@ def key(parts):
         found['matches'] = (answer == KEEP and better == 'kept') or (answer == SEND and better == 'sent')
         matched += found['matches']
         always += better == 'sent'
-    out.update(open=opened, bound=bound, settled=count(settled, opened), answer=count(matched, settled, 'matches'),
+    out.update(settled=count(settled, len(parts)), answer=count(matched, settled, 'matches'),
                always_send=count(always, settled, 'matches'),
                interval={'method': 'exact binomial (Clopper-Pearson)', 'level': LEVEL})
     reasons = []
     if matched <= always:
-        reasons.append('the answer matches the better run on %d settled open parts, always sending on %d: not more'
+        reasons.append('the answer matches the better run on %d settled parts, always sending on %d: not more'
                        % (matched, always))
-    if out['custody_faults']:
-        reasons.append('%d parts custody binds are not shown to go to a custodian' % len(out['custody_faults']))
-    if out['custody_unread']:
-        reasons.append("%d parts' custody could not be read from their records" % len(out['custody_unread']))
     if out['no_answer']:
         reasons.append("%d parts' records carry no keep-or-send answer" % len(out['no_answer']))
     if settled < MINIMUM:

@@ -15,11 +15,6 @@ the ledger's capture writes the file as a kept record, which is no call, and rem
 It refuses, with exit 1 and the file unchanged:
 
   * a file that does not exist, cannot be read or is already marked kept;
-  * a part custody binds where the parent's own persona, the file's `sender`, is not a custodian of every unit the
-    part works on (`custody_binds` and `custodians`): such a part goes only to a custodian. Where the sender is
-    unrecorded, the parent is no custodian. The comparison chooses no figure, and no decision reads it;
-  * a part custody sent back to the parent as a finding because the form's builder, or a stage's pipeline figure,
-    is not a custodian: no one takes its place, the parent included, until the register names that figure;
   * a stage a pipeline fixes, unless the figure it fixes is the parent's own persona and no independence condition the
     stage carries excludes the parent's own harness or model (the harness and model decisions' records);
   * a part whose keep-or-send answer is `send` or `unrecorded (<reason>)`, where no override of the answer chose
@@ -41,8 +36,8 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from common import (DISPATCHING_AGENT, FIXED_BY, HARNESS_DECISION, KEEP_DECISION, KEPT, MODEL_DECISION,  # noqa: E402
-                    NO_PERSONA, PERSONA_DECISION, PIPELINE_RULE, BUILDER_RULE, PLANNING_SKILL, custody_record, fail,
-                    parent_outside_custody, read_arguments, records_of, stamped, text, value_of)
+                    NO_PERSONA, PERSONA_DECISION, PLANNING_SKILL, fail, read_arguments, records_of, stamped, text,
+                    value_of)
 from common import parser as make_parser  # noqa: E402
 
 KEPT_MARK = 'kept'
@@ -78,14 +73,6 @@ def keep(data):
         raise ValueError('the part is already marked kept')
     if any(o.get('decision') == NO_PERSONA for o in overrides_of(data)):
         raise ValueError('the file records a dispatch with no persona: the part is to be sent, not kept')
-    held = custody_record(data) or {}
-    if held.get('sends_back') in (BUILDER_RULE, PIPELINE_RULE):
-        raise ValueError('custody sent the part back to the parent as a finding (%s): no one takes it in that '
-                         'figure\'s place, the parent included, until the register names it a custodian'
-                         % held['sends_back'])
-    outside = parent_outside_custody(data, held or None)
-    if outside:
-        raise ValueError(outside)
     found = records_of(data, PERSONA_DECISION)
     basis = found[-1].get('uncertainty_basis') if found else None
     pipeline = basis.get('fixed_by') if isinstance(basis, dict) else None

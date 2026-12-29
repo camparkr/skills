@@ -15,10 +15,10 @@ generated: { by: process:okf-projectdocs }
 * [test_classification_gate.py](test_classification_gate.py) - Tests that decide.py asks Jev only for a session whose classification may go, and records the answer.
 * [test_close.py](test_close.py) - Tests for close.py, which runs mark_hops.py and team_report.py: closing a plan. It marks each hop cited or not
 * [test_close_keep.py](test_close_keep.py) - Tests for what the close reports of a part answered keep and sent with no override.
-* [test_custody.py](test_custody.py) - Tests for custody by write set: which register units a part works on, and so which personas it may go to.
+* [test_custody.py](test_custody.py) - Tests that no script reads custody: a part, a stage, a keep and a dispatch with no persona that write inside a
 * [test_decide.py](test_decide.py) - Tests for decide.py: the act, form, persona, harness, model and effort decisions for one part, asked of a stand-in
 * [test_dispatch_check.py](test_dispatch_check.py) - Tests for dispatch_check.py: the check the ledger's wrapper runs at the parent's PreToolUse on Agent and Task. It
-* [test_dispatch_effort.py](test_dispatch_effort.py) - Tests for dispatch_check.py's effort rule: a call goes out at the effort its pending triage file records, or is
+* [test_dispatch_effort.py](test_dispatch_effort.py) - Tests for dispatch_check.py's effort and model rules: a call goes out at the effort its pending triage file records,
 * [test_exits.py](test_exits.py) - Every script with a command line exits alike on --help and on an argument it cannot read (dry runs 18 and 20):
 * [test_keep.py](test_keep.py) - Tests for keep or send: the decision decide.py asks last, after the effort, for each part the triage gives a
 * [test_keep_key.py](test_keep_key.py) - Tests for keep_key.py: the keep-or-send decision's answer key, read on a labelled set of parts, each run once kept

@@ -198,7 +198,7 @@ worktree.
 
 The delegation: <the delegation, with each piece under the name you gave planner.py>
 
-Options for decide.py and brief.py: <the roster, the stage, your own persona and any register, forms map or
+Options for decide.py and brief.py: <the roster, the stage, your own persona and any forms map or
 reachable list>
 Plan folder: <relative to the repository's root>. Its part files, briefs, proposal and plan file go here.
 Main checkout: <folder>. Give it brief.py as --repository for each writer's brief, and plan.py as --main.
@@ -296,18 +296,21 @@ the capture does, the first readable file the prompt names, and reads its member
 reason:
 
 - a call that has no pending triage file for its member and attempt and is not the Triage Subagent's. Where the brief
-  names its member, the refusal prints the no-persona override's command for it; and
+  names its member, the refusal prints the no-persona override's command for it;
+- a call whose model is absent or is not the one the last no-persona override in its pending triage file records. The
+  refusal gives the model passed and the model recorded, and prints that override's command; and
 - a call whose effort is absent or is not the level its pending triage file records. That level is the last effort
-  override's, else the effort decision's. The refusal gives the effort passed and the level recorded, and prints the
-  effort override's command. Send the call again with the recorded level, or first record another level and your reason
-  with that command.
+  override's, else the one the last no-persona override gives, else the effort decision's. The refusal gives the effort
+  passed and the level recorded, and prints the command that records another level: the effort override's or, where the
+  no-persona override gave the level, that override's. Send the call again with the recorded level, or first record
+  another level and your reason with that command.
 
-The second rule holds even where the file records that another decision failed, or that the part goes with no persona.
+The effort rule holds even where the file records that another decision failed, or that the part goes with no persona.
 At the recorded level, both calls go through. The check never holds these to an effort:
 
 - the Triage Subagent's dispatch;
 - a call whose pending triage file records no level, because the effort decision failed, the model is offered no level
-  or no triage ran before the no-persona override;
+  or no triage ran and the no-persona override gives no level;
 - a call whose pending triage file cannot be read;
 - a call whose tool takes no effort;
 - a message to a running member, which never reaches the check; and
@@ -316,5 +319,5 @@ At the recorded level, both calls go through. The check never holds these to an 
 Where the triage ran but the file records no level, your unaided effort is the one to pass. The check lets a call
 without it through, and `close` still reports that call as a fault.
 
-A call refused for its effort, or by the `subagent-return` skill's gate, keeps its pending triage file, so the corrected
-call needs no new triage. A check that errors refuses nothing.
+A call refused for its model or effort, or by the `subagent-return` skill's gate, keeps its pending triage file, so
+the corrected call needs no new triage. A check that errors refuses nothing.

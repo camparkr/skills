@@ -1,7 +1,7 @@
 # The input files
 
-Load this file only the first time you pass `decide.py` a roster, a reachable list, a forms map or a register, or
-when `decide.py` refuses or cannot read one. Do not load it for a file `decide.py` has read before without complaint.
+Load this file only the first time you name a roster, a reachable list or a forms map for `decide.py`, or when
+`decide.py` refuses or cannot read one. Do not load it for a file `decide.py` has read before without complaint.
 
 Each file is JSON or YAML; YAML needs PyYAML. Each option that names a key takes a dotted name for a nested key, so
 `team.rows` is `rows` nested under `team`. Where a list is called for, the file may also be the list itself, with no
@@ -59,7 +59,10 @@ adequate`. A value there that is not a list stops the script with exit 2.
 
 ## The reachable list
 
-`--reachable`. A list at `--reachable-key` (`harnesses`) of the harnesses you can reach. Each has a `name` and a
+`--reachable`, else the setting `reachable` in the ledger folder's `config.json`, a path read against that folder. Where
+both name a list, the option wins. `override.py --decision no-persona` finds the list the same way.
+
+The file holds a list at `--reachable-key` (`harnesses`) of the harnesses you can reach. Each has a `name` and a
 `description`, and its `models`, each with a `name`, a `description` and the effort `levels` it is offered on that
 harness. These keys are fixed:
 
@@ -68,21 +71,28 @@ harnesses:
 - name: claude-code
   description: Runs subagents through the Agent tool.
   models:
-  - name: <fast model>
-    description: Short reads and small edits.
-    levels: [low, medium, high]
   - name: <deep model>
     description: Long reasoning and design.
     levels: [low, medium, high, xhigh, max]
+  - name: <fast model>
+    description: Short reads and small edits.
+    levels: [low, medium, high]
 ```
+
+List the models from the most capable to the lightest, since a re-dispatch reads the order. Describe the work each
+suits, not its version or price, which go stale.
 
 The harness and model decisions read each `description` as the criterion they choose by, so say what each is suited
 to. A model with no `levels` is offered every level, `low` to `max`. Name your own harness as `decide.py` names it,
 such as `claude-code` in Claude Code, so an override to it at 'Dispatch' is not refused.
 
 A list that cannot be read, that holds no list at `--reachable-key` or that gives a harness or model with no name
-stops the script with exit 2, as do `levels` that are not a list of names. With no `--reachable`, your own harness
-and model, `--parent-harness` and `--parent-model`, are passed.
+stops the script with exit 2, whichever named it, as do `levels` that are not a list of names and a setting that is not
+a path.
+
+Where neither names a list, no model is chosen: your own harness and model, `--parent-harness` and `--parent-model`,
+are passed, and the output carries a `warning`. Where `config.json` could not be read, the `warning` says so. A
+no-persona override then refuses `--model` and `--level`.
 
 ## The forms map
 
@@ -97,69 +107,3 @@ builders:
 Each persona it names must be eligible on the roster. A build part whose form is read as `code` or `model` goes back
 to you as a finding, with no persona, where no forms map is given, it cannot be read, it names no builder for that
 form or the builder it names is not eligible.
-
-## The register
-
-`--register`. A list at `--register-rows-key` (`rows`) of capabilities and their custodians, each row with a unit at
-`--unit-key` (`unit`) and a custodian at `--custodian-key` (`custodian`):
-
-```yaml
-rows:
-- unit: skills/report-tables/SKILL.md
-  custodian: builder
-- unit: skills/report-tables/SKILL.md
-  custodian: reviewer
-```
-
-A unit with more than one row has more than one custodian. Custody reads each unit as a path from `--unit-root` (the
-current folder, where it is not given), by exact rule and never by a decision.
-
-**What binds a part.** Custody reaches a writer, a part whose delegation carries a `## Write set`, and never a
-read-only part. A writer works on a unit, and goes only to its custodians, where either holds:
-
-- one of its write-set paths lies within the unit's reach, or holds that reach or any part of it. A write set that
-  names a folder holds the reach of each unit in it. The paths are read against `--repository`, the repository the
-  write set lies in, by default the git working tree the current folder lies in; or
-- its text names the unit, standing whole. A unit is not named where a path character joins it, so an absolute path
-  ending in the unit, or the unit with a suffix, is not it. This also covers a unit that is not a path.
-
-A unit's **reach** is: for a `SKILL.md`, the folder that holds it, subfolders included; for a folder, that folder; for
-a Python script, its own file and each module in its own folder that it imports, directly or through another such
-module, read from its import lines; for any other file, that file alone. So a write to a script's helper module binds
-the custodians of each script that imports it, and a write to a file beside a unit that nothing imports binds no one.
-
-Every unit and write-set path is compared by its canonical path, with links resolved. A part naming several units
-needs a persona recorded against each: its candidates are the personas recorded against every unit it works on. Where
-none is eligible, the part goes back to you as a finding naming the units and their custodians.
-
-**The repository names.** Where a register names one repository by more than one name, such as a public name and the
-folder it is developed in, the settings file `--register-keys` names says which local folders each name stands for.
-It holds an object at `repositories`, mapping each name the register uses to a list of folders, each read against
-`--unit-root`:
-
-```json
-{"repositories": {"<name>": ["<folder>", "<other folder>"]}}
-```
-
-A folder may stand for more than one name, and a path is compared under each. So a unit written as `<name>/skill/SKILL.md`
-and a write under `<folder>/skill/` name the same capability. With no such file, or no `repositories` object, each
-path is compared as it stands. A settings file that cannot be read, or a `repositories` value that is not names mapped
-to lists of folders, stops the script with exit 2.
-
-**A unit in no repository.** A unit whose every path lies in no git repository cannot be changed by a writer sent to
-it, since a worktree holds only a repository's files. A writer working on it goes back to you as a finding, and no member is sent. You may keep
-it where you are a custodian, unless the builder rule below sent it back too.
-
-**The builder, and a stage's figure.** Where the part builds a capability, custody must include the persona the forms
-map names for its form. Where it does not, the part goes back to you as a finding naming the builder, the units and
-their custodians, and saying the register must name the builder as a custodian of those units for the part to go
-ahead. No other custodian takes its place, and you do not keep the part. A stage goes through custody the same way,
-with the persona its pipeline fixes in the builder's place.
-
-**Where you are a custodian.** A part whose custodians include your own persona, `--parent-persona`, is open: the
-keep-or-send answer stands, you may override it, and a part you send still goes to a custodian. Custody is read for
-this at the keep and at an override, never by a decision.
-
-With no `--register`, no part is bound, and each record says no register was read. A register that cannot be read, or
-holds no list at `--register-rows-key`, stops the script with exit 2. A row without a unit or a custodian is passed
-over.

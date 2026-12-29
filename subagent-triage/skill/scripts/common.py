@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Hold the functions the triage skill's scripts share. It is a library with no command line.
 
-They cover finding the other two skills, reading files, the custodian register, stamps, the plan file, the team's
-records and how a script fails. No script runs this module.
+They cover finding the other two skills, reading files, the reachable list, stamps, the plan file, the team's records
+and how a script fails. No script runs this module.
 
 Each function here has one home. A script that needs one imports this module and calls it here; no script keeps a
 copy. Dependence runs one way: the triage calls the return skill's functions and the ledger skill's, and neither of
@@ -219,241 +219,102 @@ def memory_index(ledger_folder, persona_file):
 
 
 # ---------------------------------------------------------------------------
-# The custodian register
+# The reachable list: the harnesses and models a dispatch may go to
 # ---------------------------------------------------------------------------
 
-CUSTODIAN_RULE = 'the part works on a unit the register records against other personas only'
-# Why custody sends a part back to the parent as a finding where no keep may take its place: the form's builder, or a
-# stage's pipeline figure, is not a custodian of every unit the part works on. The custody record names it at
-# `sends_back`.
-BUILDER_RULE = "the form's builder is not a custodian"
-PIPELINE_RULE = "the pipeline's figure is not a custodian"
-NO_REGISTER = 'none: no register was read, so no part is bound'
-READ_ONLY = 'none: the part has no write set, and custody reaches only a part that would change a capability'
-REPOSITORIES_KEY = 'repositories'
+REACHABLE_KEY = 'reachable'  # the ledger folder's config.json: the reachable list, read against that folder
+NO_REACHABLE = 'no reachable list'  # why there is none, where neither the option nor the setting names one
 
 
-def add_register_arguments(made):
-    """The options that name a custodian register, where its rows keep each unit and its custodian, the settings file
-    that holds the repository-names setting, the folder the register's units are read from and the repository a
-    part's write set is read against, as decide.py takes them."""
-    made.add_argument('--register')
-    made.add_argument('--register-rows-key', default='rows')
-    made.add_argument('--unit-key', default='unit')
-    made.add_argument('--custodian-key', default='custodian')
-    made.add_argument('--register-keys')
-    made.add_argument('--unit-root')
-    made.add_argument('--repository')
+def add_reachable_arguments(made):
+    """The options that name a reachable list, where it holds its harnesses, and the parent's own harness."""
+    made.add_argument('--reachable')
+    made.add_argument('--reachable-key', default='harnesses')
+    made.add_argument('--parent-harness')
 
 
-def read_register(args):
-    """{unit: [custodian, ...]} from the register --register names, or None where it names none."""
-    if not args.register:
-        return None
+def reachable_path(args, ledger_folder):
+    """(the path of the reachable list or None, why there is none): the path --reachable names, else the one the
+    setting `reachable` in the ledger folder's config.json names, read against that folder. A config.json that stands
+    and cannot be read, a broken link or a folder among them, names no list, and the reason says so."""
+    if args.reachable:
+        return args.reachable, None
+    path = Path(ledger_folder) / 'config.json'
+    if not os.path.lexists(str(path)):
+        return None, NO_REACHABLE
     try:
-        data = read_structured(args.register)
+        config = json.loads(path.read_text(encoding='utf-8'))
+        if not isinstance(config, dict):
+            raise ValueError('it holds no JSON object')
     except (OSError, ValueError) as exc:
-        raise CannotRun('the register %s could not be read: %s' % (args.register, exc))
+        return None, '%s, since %s could not be read (%s)' % (NO_REACHABLE, path, exc)
+    named = config.get(REACHABLE_KEY)
+    if named is None:
+        return None, NO_REACHABLE
+    if not isinstance(named, str) or not named.strip():
+        raise CannotRun('%s names the reachable list by %r, which is no path' % (path, named))
+    return str(Path(ledger_folder) / os.path.expanduser(named.strip())), None
+
+
+def read_reachable(args, ledger_folder):
+    """(the reachable list as [{name, description, models: [{name, description, levels}]}], None); or ([], why
+    there is none) where none is named. A list that is named and cannot be read, or a harness or model with no name,
+    stops the script."""
+    source, why = reachable_path(args, ledger_folder)
+    if source is None:
+        return [], why
+    try:
+        data = read_structured(source)
     except CannotRun:
         raise
     except Exception as exc:
-        raise CannotRun('the register %s could not be read: %s: %s' % (args.register, type(exc).__name__, exc))
-    rows = data if isinstance(data, list) else dig(data, args.register_rows_key) if isinstance(data, dict) else None
+        raise CannotRun('the reachable list %s could not be read: %s: %s' % (source, type(exc).__name__, exc))
+    rows = data if isinstance(data, list) else dig(data, args.reachable_key) if isinstance(data, dict) else None
     if not isinstance(rows, list):
-        raise CannotRun('the register %s holds no list at %r' % (args.register, args.register_rows_key))
-    held = {}
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        unit, custodian = dig(row, args.unit_key), dig(row, args.custodian_key)
-        if isinstance(unit, str) and unit.strip() and isinstance(custodian, str) and custodian.strip():
-            held.setdefault(unit.strip(), [])
-            if custodian.strip() not in held[unit.strip()]:
-                held[unit.strip()].append(custodian.strip())
-    return held
+        raise CannotRun('the reachable list %s holds no list at %r' % (source, args.reachable_key))
 
+    def named(row, what):
+        name = row.get('name') if isinstance(row, dict) else None
+        if not isinstance(name, str) or not name.strip():
+            raise CannotRun('the reachable list %s holds a %s with no name' % (source, what))
+        return name.strip(), ' '.join(str(row.get('description') or '').split())
 
-def canonical(path):
-    """The canonical path: absolute, `~` expanded and every symbolic link resolved, as the worktree check compares
-    paths. A path still to be created resolves as far as it exists."""
-    return os.path.realpath(os.path.expanduser(str(path)))
-
-
-def unit_root(args):
-    """The folder the register's units are read from: --unit-root, else the current folder."""
-    return canonical(args.unit_root or os.getcwd())
-
-
-def write_root(args):
-    """The folder a write set's relative paths are read from: --repository, else the top folder of the git working
-    tree the current folder lies in, else the current folder."""
-    if args.repository:
-        return canonical(args.repository)
-    return canonical(git_top(os.getcwd()) or os.getcwd())
-
-
-def git_top(folder):
-    """The top folder of the git working tree `folder`, or the nearest folder above it that exists, lies in; or None
-    where it lies in none."""
-    import subprocess
-    probe = Path(folder)
-    while not probe.exists() and probe != probe.parent:
-        probe = probe.parent
-    probe = probe if probe.is_dir() else probe.parent
-    try:
-        done = subprocess.run(['git', '-C', str(probe), 'rev-parse', '--show-toplevel'], capture_output=True,
-                              text=True, timeout=20)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return done.stdout.strip() if done.returncode == 0 and done.stdout.strip() else None
-
-
-def read_repository_names(args, root):
-    """[(name, canonical folder)] from the repository-names setting: the object at `repositories` in the settings
-    file --register-keys names, mapping each name the register's units use for a repository to the list of local
-    folders it stands for, each read against `root`. A folder may stand for more than one name. [] where no file is
-    named or it holds no such object. A file that cannot be read, or a setting that is not names mapped to lists of
-    folders, cannot run."""
-    if not args.register_keys:
-        return []
-    try:
-        data = read_structured(args.register_keys)
-    except CannotRun:
-        raise
-    except Exception as exc:
-        raise CannotRun('the settings file %s could not be read: %s: %s' % (args.register_keys, type(exc).__name__,
-                                                                            exc))
-    names = data.get(REPOSITORIES_KEY) if isinstance(data, dict) else None
-    if names is None:
-        return []
-    if not isinstance(names, dict) or not all(
-            isinstance(name, str) and name.strip() and isinstance(folders, list) and folders and all(
-                isinstance(folder, str) and folder.strip() for folder in folders) for name, folders in names.items()):
-        raise CannotRun('the settings file %s holds no repository names at %r: give each name a list of the local '
-                        'folders it stands for' % (args.register_keys, REPOSITORIES_KEY))
-    return [(name.strip().rstrip('/'), canonical(os.path.join(root, folder.strip())))
-            for name, folders in names.items() for folder in folders]
-
-
-def forms_of(path, names):
-    """Every form a canonical path is compared under: the path itself, and, for each name whose folder holds it, the
-    name joined to the rest of the path."""
-    found = [path]
-    for name, folder in names:
-        if path == folder:
-            found.append(name)
-        elif path.startswith(folder.rstrip(os.sep) + os.sep):
-            found.append(name + '/' + path[len(folder.rstrip(os.sep)) + 1:].replace(os.sep, '/'))
-    return found
-
-
-def unit_paths(unit, root, names):
-    """The canonical paths that exist for a register unit: the unit read against `root`, and, where it begins with a
-    repository name, the rest of it read in each folder that name stands for. [] for a unit that is no path."""
-    found = []
-    for name, folder in names:
-        if unit.startswith(name + '/'):
-            found.append(os.path.join(folder, unit[len(name) + 1:]))
-    found.append(os.path.join(root, unit))
     out = []
-    for path in found:
-        if os.path.exists(path) and canonical(path) not in out:
-            out.append(canonical(path))
-    return out
+    for row in rows:
+        name, description = named(row, 'harness')
+        models = []
+        for entry in row.get('models') or []:
+            model, text = named(entry, 'model')
+            levels = entry.get('levels')
+            if levels is not None and (not isinstance(levels, list) or not all(isinstance(x, str) for x in levels)):
+                raise CannotRun('the reachable list %s gives %s levels that are not a list of names' % (source, model))
+            models.append({'name': model, 'description': text, 'levels': levels})
+        out.append({'name': name, 'description': description, 'models': models})
+    return out, None
 
 
-IMPORT_LINE = re.compile(r'^\s*(?:from\s+\.*([A-Za-z_]\w*)[\w.]*\s+import|import\s+([A-Za-z_]\w*))', re.MULTILINE)
+def models_of(harnesses, harness):
+    for entry in harnesses:
+        if entry['name'] == harness:
+            return entry['models']
+    return []
 
 
-def imported_names(path):
-    """The first name of each module the Python file at `path` imports, read from its import lines; for a relative
-    import with no module (`from . import x`), each name it imports."""
-    import ast
-    text = Path(path).read_text(encoding='utf-8', errors='replace')
-    try:
-        tree = ast.parse(text)
-    except (SyntaxError, ValueError):
-        return [a or b for a, b in IMPORT_LINE.findall(text)]
-    found = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            found += [alias.name.split('.')[0] for alias in node.names]
-        elif isinstance(node, ast.ImportFrom):
-            if node.module:
-                found.append(node.module.split('.')[0])
-            elif node.level:
-                found += [alias.name for alias in node.names]
-    return found
+def levels_for(harnesses, harness, model):
+    """The levels the reachable list gives `model` on `harness`, in LEVELS order; every level where it gives none."""
+    for entry in models_of(harnesses, harness):
+        if entry['name'] == model and entry['levels'] is not None:
+            return [level for level in LEVELS if level in entry['levels']]
+    return list(LEVELS)
 
 
-def unit_reach(path):
-    """[(canonical path, whether it is a folder)] a unit at the canonical `path` reaches. A `SKILL.md` reaches the
-    folder that holds it, subfolders included; a folder reaches itself; a Python script reaches its own file and each
-    module in its own folder that it imports, directly or through another such module; any other file reaches
-    itself alone."""
-    if os.path.isdir(path):
-        return [(path, True)]
-    if os.path.basename(path) == 'SKILL.md':
-        return [(os.path.dirname(path), True)]
-    if not path.endswith('.py'):
-        return [(path, False)]
-    folder, reached, todo = os.path.dirname(path), [path], [path]
-    while todo:
-        for name in imported_names(todo.pop()):
-            module = canonical(os.path.join(folder, name + '.py'))
-            if os.path.isfile(module) and module not in reached:
-                reached.append(module)
-                todo.append(module)
-    return [(module, False) for module in reached]
-
-
-def units_named(text, register):
-    """The register's units the text names, in register order. A unit is named where it stands whole: no path
-    character joins it on either side, so an absolute path ending in the unit, or the unit with a suffix, is not it."""
-    return [unit for unit in register or {}
-            if re.search(r'(?<![\w/.~-])' + re.escape(unit) + r'(?![\w/~-])(?!\.\w)', text)]
-
-
-def custody(register, write_set, text, root, write_from, names, register_path):
-    """What custody reads for one part: the units it works on and their custodians, by exact rule.
-
-    `register` is read_register()'s {unit: [custodian]}, or None where none was read: then no part is bound. A part
-    with no write set (`write_set` None) changes no capability, so no unit binds it. A writer works on a unit where
-    one of its write-set paths (read against `write_from` unless absolute) lies within the unit's reach
-    (unit_reach()) or holds that reach or any part of it, or where its text names the unit, standing whole
-    (units_named()). Paths are compared by their canonical forms, each also under every repository name (`names`)
-    whose folder holds it. A unit that exists, and
-    whose every path lies in no git repository, is listed under `no_repository`. The candidates are the personas
-    recorded against every unit the part works on, in the first unit's order."""
-    if register is None:
-        return {'register': NO_REGISTER, 'bound': False}
-    out = {'register': str(register_path), 'writer': write_set is not None}
-    if write_set is None:
-        out.update(units=[], bound=False, reason=READ_ONLY)
-        return out
-    written = []
-    for line in write_set:
-        path = os.path.expanduser(line.strip())
-        written.append(forms_of(canonical(path if os.path.isabs(path) else os.path.join(write_from, path)), names))
-    reached_by, targets = {}, {}
-    for unit in register:
-        targets[unit] = unit_paths(unit, root, names)
-        reach = [(form, folder) for target in targets[unit] for found, folder in unit_reach(target)
-                 for form in forms_of(found, names)]
-        if any(form == held or (folder and form.startswith(held + '/')) or held.startswith(form.rstrip('/') + '/')
-               for forms in written for form in forms for held, folder in reach):
-            reached_by[unit] = 'write set'
-    for unit in units_named(text, register):
-        reached_by[unit] = 'write set and text' if unit in reached_by else 'text'
-    units = [unit for unit in register if unit in reached_by]
-    candidates = [name for name in (register[units[0]] if units else [])
-                  if all(name in register[unit] for unit in units)]
-    out.update(units=units, reached_by=dict((unit, reached_by[unit]) for unit in units),
-               custodians=dict((unit, list(register[unit])) for unit in units), bound=bool(units),
-               candidates=candidates if units else None,
-               no_repository=[unit for unit in units if targets[unit] and not any(git_top(path)
-                                                                                    for path in targets[unit])])
-    return out
+def calling_harness():
+    found = [harness for name, harness in (('CLAUDE_CODE_SESSION_ID', 'claude-code'), ('CODEX_THREAD_ID', 'codex'))
+             if os.environ.get(name)]
+    if len(found) == 1:
+        return found[0]
+    return 'unrecorded (none of CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID is set)' if not found else \
+        'unrecorded (more than one harness session variable is set)'
 
 
 # ---------------------------------------------------------------------------
@@ -773,47 +634,18 @@ BY_OVERRIDE, BY_DECISION = 'override', 'decision'
 def recorded_level(held):
     """(level, source): the effort level recorded for a part, and whether an override or the decision gave it. `held` is
     a pending triage file's data or a dispatch record, which hold the two values alike. The level is the last effort
-    override's, as written; else the effort decision's, where that is a level; else None, with no source. The dispatch
-    check and the close both read it here, so the two agree."""
+    override's, as written; else the one the last no-persona override records, where it records one; else the effort
+    decision's, where that is a level; else None, with no source. The dispatch check and the close both read it here,
+    so the two agree."""
     if not isinstance(held, dict):
         return None, None
-    chosen = [o for o in value_of(held, 'overrides') or [] if isinstance(o, dict)
-              and o.get('decision') == EFFORT_DECISION]
+    entries = [o for o in value_of(held, 'overrides') or [] if isinstance(o, dict)]
+    chosen = [o for o in entries if o.get('decision') == EFFORT_DECISION]
     if chosen:
         return chosen[-1].get('level_passed'), BY_OVERRIDE
+    unnamed = [o for o in entries if o.get('decision') == NO_PERSONA]
+    if unnamed and unnamed[-1].get('level_passed'):
+        return unnamed[-1]['level_passed'], BY_OVERRIDE
     found = records_of(held, EFFORT_DECISION)
     answer = found[-1].get('answer') if found else None
     return (answer, BY_DECISION) if answer in LEVELS else (None, None)
-
-
-def custody_record(data):
-    """The custody record the file's last persona record holds (its exact evidence's `custody`), or None."""
-    found = records_of(data, PERSONA_DECISION)
-    exact = found[-1].get('exact_evidence') if found else None
-    held = exact.get('custody') if isinstance(exact, dict) else None
-    return held if isinstance(held, dict) else None
-
-
-def parent_outside_custody(data, held=None):
-    """Why custody restrains the parent's keep of the part, or None: the part works on units the register records,
-    and the parent's own persona, the file's `sender`, is not among the custodians of every one. Where the sender is
-    unrecorded, the parent is no custodian. The comparison chooses no figure; no decision reads it."""
-    held = custody_record(data) if held is None else held
-    binds = value_of(data, 'custody_binds')
-    if binds is None and isinstance(held, dict):
-        binds = held.get('bound')
-    if not binds:
-        return None
-    custodians = value_of(data, 'custodians')
-    if not isinstance(custodians, list):
-        custodians = (held or {}).get('candidates') or []
-    sender = value_of(data, 'sender')
-    if text(sender) and not sender.startswith('unrecorded (') and sender in custodians:
-        return None
-    units = (held or {}).get('units') or []
-    kept_by = (held or {}).get('custodians') or {}
-    named = '; '.join('%s, kept by %s' % (unit, ' and '.join(kept_by.get(unit) or [])) for unit in units)
-    who = sender if text(sender) and not sender.startswith('unrecorded (') else 'the parent, which gave no persona,'
-    return '%s is not a custodian of every unit the part works on (%s): custody binds the part, so it goes only to ' \
-           'one of %s, and is never kept' % (who, named or 'units the register records', ', '.join(custodians) or
-                                             'no persona')

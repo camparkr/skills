@@ -255,6 +255,7 @@ TRIAGE_FAILED = 'unrecorded (the triage failed: %s)'
 NO_KIND_TRIAGE_NONE = 'unrecorded (the brief names no kind; the triage read none)'
 NO_KIND_TRIAGE_FAILED = 'unrecorded (the brief names no kind; the triage failed)'
 TRIAGE_REASON_LIMIT = 300
+NO_HEAD = 'unrecorded (git could not read HEAD in the working folder: %s)'
 # effort_assigned: the effort the dispatching agent set for this call, read from the dispatch tool's
 # input at the key subagent-tools.json names for that tool (`effort_keys`).
 NO_EFFORT_SETTING = 'unrecorded (the harness lets the caller set no effort for this call)'
@@ -504,7 +505,7 @@ def pre_agent(payload, folder, held):
         if taken is not None:
             fields.update(taken.values)
             if taken.problem:
-                held.error(folder, 'pending', 'the pending triage file is malformed: %s' % taken.problem,
+                held.error(folder, 'pending', ledger.within('the pending triage file is malformed: %s', taken.problem),
                            record='dispatch')
         if is_writer(brief):
             fields['baseline'] = baseline_of(payload.get('cwd'))
@@ -547,7 +548,7 @@ def refused_dispatch(payload, folder, text):
             fields = common(payload, folder, route='subagent')
             fields.update({
                 'call_id': held.call_id, 'agent_id': REFUSED_AGENT, 'outcome': 'failed',
-                'outcome_reason': {'class': REFUSED_CLASS, 'text': str(text)[:ledger.REASON_LIMIT]},
+                'outcome_reason': {'class': REFUSED_CLASS, 'text': ledger.shorten(str(text), ledger.REASON_LIMIT)},
                 'cost': SUBAGENT_COST, 'spend_line': NOT_A_SCRIPT, 'model': REFUSED_RUN, 'tokens': REFUSED_RUN,
                 'effort': REFUSED_RUN, 'isolation': REFUSED_RUN, 'answer_source': REFUSED_RUN,
                 'harness_payload': without_texts(payload, given.get('prompt'), ON_DISPATCH_BRIEF),
@@ -629,8 +630,8 @@ def write_dispositions(payload, folder, held):
         found = pending.take_dispositions(directory, ledger.validate)
         for path, data, problem in found:
             if problem:
-                held.error(folder, 'pending', 'the pending disposition file %s is malformed: %s' % (path.name, problem),
-                           record='disposition')
+                held.error(folder, 'pending', ledger.within('the pending disposition file %s is malformed: %s',
+                                                            ledger.shorten(path.name), problem), record='disposition')
             else:
                 fields = dict({'agent_id': None, 'member': None, 'attempt': None}, **data)
                 written = ledger.disposition(ledger=folder, session=held.session, recorded_at_call=held.call_id,
@@ -651,8 +652,8 @@ def write_kept(payload, folder, held):
     with pending_lock(folder, held.session):
         for path, values, problem in pending.take_kept(directory, ledger.validate):
             if problem:
-                held.error(folder, 'pending', "the kept part's pending file %s is malformed: %s" % (path.name, problem),
-                           record='kept')
+                held.error(folder, 'pending', ledger.within("the kept part's pending file %s is malformed: %s",
+                                                            ledger.shorten(path.name), problem), record='kept')
             else:
                 written = ledger.kept(ledger=folder, session=held.session, recorded_at_call=held.call_id, **values)
                 if not getattr(written, 'ok', False):
@@ -744,16 +745,15 @@ def baseline_of(cwd):
     Read with git. Like the triage, it is given no time limit, and it never stops or changes the call.
     """
     if not isinstance(cwd, str) or not cwd:
-        return 'unrecorded (git could not read HEAD in the working folder: cwd absent from the payload)'
+        return NO_HEAD % 'cwd absent from the payload'
     try:
         head = subprocess.run(['git', '-C', cwd, 'rev-parse', 'HEAD'], capture_output=True, text=True)
         if head.returncode != 0:
-            return 'unrecorded (git could not read HEAD in the working folder: %s)' % _one_line(
-                head.stderr or 'exit %d' % head.returncode)
+            return ledger.within(NO_HEAD, _one_line(head.stderr or 'exit %d' % head.returncode))
         branch = subprocess.run(['git', '-C', cwd, 'rev-parse', '--abbrev-ref', 'HEAD'], capture_output=True,
                                 text=True)
     except (OSError, subprocess.SubprocessError) as exc:
-        return 'unrecorded (git could not read HEAD in the working folder: %s)' % _one_line(exc)
+        return ledger.within(NO_HEAD, _one_line(exc))
     name = branch.stdout.strip() if branch.returncode == 0 and branch.stdout.strip() else 'unrecorded (no branch)'
     return {'commit': head.stdout.strip(), 'branch': name, 'read_at': ledger.now()}
 
@@ -1681,7 +1681,7 @@ def agent_outcome(status, answer):
             return 'served', 'none (served)'
         return 'empty', dict(EMPTY_REASON)
     text = status if isinstance(status, str) and status else 'the tool response carried no status'
-    return 'failed', {'class': 'harness_error', 'text': text[:ledger.REASON_LIMIT]}
+    return 'failed', {'class': 'harness_error', 'text': ledger.shorten(text, ledger.REASON_LIMIT)}
 
 
 def answer_text(content):
@@ -2598,9 +2598,10 @@ def is_kind(value):
     return isinstance(value, str) and bool(value) and not value.startswith(('unrecorded (', 'none ('))
 
 
-def _one_line(text):
-    text = ' '.join(str(text).split())
-    return text if len(text) <= TRIAGE_REASON_LIMIT else text[:TRIAGE_REASON_LIMIT - 3] + '...'
+def _one_line(text, before='', last_line=False):
+    """The text on one line, or its last line alone, with the fixed words `before` it, cut to the limit."""
+    return ledger.within(before + '%s', ledger.shorten(str(text), TRIAGE_REASON_LIMIT - len(before), one_line=True,
+                                                       last_line=last_line))
 
 
 def run_triage(folder, text, held):
@@ -2629,7 +2630,7 @@ def run_triage(folder, text, held):
         done = subprocess.run(command, shell=True, input=text if isinstance(text, str) else '',
                               capture_output=True, text=True, env=env)
     except (OSError, ValueError) as exc:
-        return (TRIAGE_FAILED % _one_line('it could not be started: %s' % exc),
+        return (ledger.within(TRIAGE_FAILED, _one_line('it could not be started: %s' % exc)),
                 round(time.monotonic() - started, 3))
     return triage_reading(done.returncode, done.stdout, done.stderr), round(time.monotonic() - started, 3)
 
@@ -2673,9 +2674,9 @@ def triage_reading(code, out, err):
         answer = None
     reason = answer.get('reason') if isinstance(answer, dict) else None
     if code != 0:
-        why = reason if isinstance(reason, str) and reason.strip() else (
-            (err or '').strip().splitlines()[-1] if (err or '').strip() else 'it gave no reason')
-        return TRIAGE_FAILED % _one_line('it exited %d: %s' % (code, why))
+        given = isinstance(reason, str) and reason.strip()
+        why = reason if given else err if (err or '').strip() else 'it gave no reason'
+        return ledger.within(TRIAGE_FAILED, _one_line(why, before='it exited %d: ' % code, last_line=not given))
     if not isinstance(answer, dict):
         return TRIAGE_FAILED % 'its output is not one JSON object'
     kind = answer.get('kind')
@@ -2687,7 +2688,7 @@ def triage_reading(code, out, err):
     if isinstance(kind, str) and kind in names:
         return kind
     if isinstance(kind, str) and kind:
-        return TRIAGE_FAILED % _one_line('%s is not a kind' % kind)
+        return ledger.within(TRIAGE_FAILED, _one_line('%s is not a kind' % kind))
     return TRIAGE_FAILED % 'its output names no kind'
 
 

@@ -30,7 +30,10 @@ runs it never blocks or changes a call.
 Before a record is written the writer applies the field setting (a witness line, a label line, a
 disposition line and a kept record take none), validates the record against
 `record.schema.json`, replaces every credential it can recognise with `[withheld]`, and copies the
-brief and the answer into the ledger folder, recording their paths in place of the text. A record
+brief and the answer into the ledger folder, recording their paths in place of the text. A text too
+long to keep whole is shortened by shorten(), or taken from a Marked text. Each searches the whole
+of it for credentials before it cuts: a credential that a cut divides can no longer be recognised.
+What they give is a Searched text, which the writer does not search again. A record
 that fails at any of these stages, or whose write fails, is not written: one line goes to
 `<ledger>/capture-errors.jsonl` naming the stage, the session and call id the caller passed, the
 reason, and the names (never the values) of the fields passed. If that line cannot be written
@@ -49,6 +52,7 @@ import contextlib
 import datetime
 import errno
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -76,6 +80,7 @@ REASON_LIMIT = 400
 # `1` or `true` would otherwise be replaced wherever it appears in a record.
 SHORTEST_SECRET = 8
 SECRET_NAME_PARTS = ('KEY', 'TOKEN', 'SECRET', 'PASSWORD', 'PASSWD')
+WITHHELD = '[withheld]'
 
 FRAME = ('call_id', 'agent_id', 'session', 'dispatched_at', 'returned_at', 'outcome')
 STRUCTURAL = ('schema', 'record', 'fields_on', 'fields_not_chosen', 'withheld')
@@ -269,13 +274,14 @@ def reason_for(harness, *texts, fallback=None, fixed=None):
 
     `fixed` is a class the caller already knows (a 429 is `rate_limited` whatever it says); otherwise
     the harness's patterns in reasons.json, then the default patterns, are tried against each text
-    in order. No match gives `fallback`, or `other`.
+    in order. No match gives `fallback`, or `other`. The class is read from the whole text, before
+    anything is removed; shorten() then gives the text kept.
     """
     texts = [t if isinstance(t, str) else json.dumps(t, ensure_ascii=False) for t in texts
              if t not in (None, '')]
     first = texts[0] if texts else 'no text came back with the failure'
     if fixed:
-        return {'class': fixed, 'text': first[:REASON_LIMIT]}
+        return {'class': fixed, 'text': shorten(first, REASON_LIMIT)}
     try:
         table = json.loads(REASONS_FILE.read_text(encoding='utf-8'))['patterns']
     except (OSError, ValueError, KeyError):
@@ -283,8 +289,90 @@ def reason_for(harness, *texts, fallback=None, fixed=None):
     for entry in list(table.get(harness) or []) + list(table.get('default') or []):
         for text in texts:
             if re.search(entry['pattern'], text, re.IGNORECASE):
-                return {'class': entry['class'], 'text': text[:REASON_LIMIT]}
-    return {'class': fallback or 'other', 'text': first[:REASON_LIMIT]}
+                return {'class': entry['class'], 'text': shorten(text, REASON_LIMIT)}
+    return {'class': fallback or 'other', 'text': shorten(first, REASON_LIMIT)}
+
+
+class Searched(str):
+    """A text already searched whole for credentials, each of which now reads [withheld]. `withheld` is how many of them
+    it still shows. The writer adds that to its count and does not search the text again.
+
+    Only searched() makes one, so nothing a text says passes for a search. A change to one, such as joining it to other
+    words, gives a plain text, which the writer searches."""
+
+    withheld = 0
+
+
+class Marked:
+    """A text searched whole for credentials, so that a part can be taken from it. `text` is the text with a mark in
+    place of each credential: ten characters, one for each of [withheld], that the text itself does not hold. kept()
+    gives a part as the record holds it.
+
+    Where the credential shapes cannot be read, only the environment's values are found, and kept() gives a plain
+    text: the writer's own search then fails, and the record is not written."""
+
+    def __init__(self, text):
+        held = set(text)
+        unheld = (chr(n) for n in range(sys.maxunicode, 0, -1) if chr(n) not in held)
+        self._mark = ''.join(itertools.islice(unheld, len(WITHHELD)))
+        self._secrets = _secrets()
+        try:
+            self._shapes = _shapes()
+        except Exception:
+            self._shapes = None
+        self.text = self.search(text)
+
+    def search(self, text):
+        """`text`, made from this one's words, with each credential in it marked: a credential can take its shape as
+        words are joined or cut."""
+        return _withhold(text, self._secrets, self._shapes or [], self._mark)[0]
+
+    def kept(self, part):
+        """A part of `text`, with [withheld] for each mark. A mark the cut divided is counted, and keeps its length."""
+        shown = part.translate(str.maketrans(self._mark, WITHHELD))
+        if self._shapes is None:
+            return shown
+        first, rest = self._mark[0], self._mark[1:]
+        return searched(shown, len(re.findall('%s[%s]*|^[%s]+' % (first, rest, rest), part)))
+
+
+def searched(text, withheld):
+    """`text` as a Searched one. Only for a text this skill has itself searched whole."""
+    made = Searched(text)
+    made.withheld = withheld
+    return made
+
+
+def within(words, *texts):
+    """`words`, a fixed text of this skill's own, with each of `texts` put in for a %s. The result counts as searched
+    only where every one of them does."""
+    made = words % texts
+    if all(isinstance(text, Searched) for text in texts):
+        return searched(made, sum(text.withheld for text in texts))
+    return made
+
+
+def shorten(text, limit=None, last=False, one_line=False, last_line=False):
+    """The first `limit` characters of a text, or with `last` its last, once the whole has been searched for
+    credentials. With no `limit`, the whole of it. With `last_line`, only its last line is taken. With `one_line`, each
+    run of white space becomes one space, and a text that is cut ends in `...`. A text already searched that fits comes
+    back as it is.
+
+    Every text a record holds in part is cut here, or taken from a Marked text, and nowhere else.
+    """
+    if isinstance(text, Searched) and (limit is None or len(text) <= limit):
+        return text
+    whole = Marked(text)
+    text = whole.text
+    if last_line:
+        text = text.strip().splitlines()[-1]
+    if one_line:
+        text = whole.search(' '.join(text.split()))
+    if last:
+        text = whole.search(text[-limit:])
+    if one_line and len(text) > limit:
+        return within('%s...', whole.kept(text[:limit - 3]))
+    return whole.kept(text[:limit])
 
 
 def read_stdin_text():
@@ -344,6 +432,7 @@ def server_listed(server, names):
         for name in names)
 
 
+_SHAPES = {}
 _SCHEMA = {}
 
 
@@ -594,23 +683,36 @@ def _secrets():
 
 
 def _shapes():
-    data = json.loads(REASONS_FILE.read_text(encoding='utf-8'))
-    return [re.compile(pattern) for pattern in data['credential_shapes']]
+    """The credential shapes, read once per process for each state of their file."""
+    stamp = (str(REASONS_FILE), REASONS_FILE.stat().st_mtime_ns)
+    if _SHAPES.get('stamp') != stamp:
+        data = json.loads(REASONS_FILE.read_text(encoding='utf-8'))
+        _SHAPES['shapes'] = [re.compile(pattern) for pattern in data['credential_shapes']]
+        _SHAPES['stamp'] = stamp
+    return _SHAPES['shapes']
+
+
+def _withhold(text, secrets, shapes, mark):
+    """The text with every credential replaced by `mark`, and how many were replaced."""
+    count = 0
+    for secret in secrets:
+        found = text.count(secret)
+        if found:
+            text = text.replace(secret, mark)
+            count += found
+    for shape in shapes:
+        text, found = shape.subn(mark, text)
+        count += found
+    return text, count
 
 
 def _scrub(value, secrets, shapes):
-    """The value with every credential replaced by [withheld], and how many were replaced."""
+    """The value with every credential replaced by [withheld], and how many were replaced, those a Searched text shows
+    among them."""
+    if isinstance(value, Searched):
+        return str(value), value.withheld
     if isinstance(value, str):
-        count = 0
-        for secret in secrets:
-            found = value.count(secret)
-            if found:
-                value = value.replace(secret, '[withheld]')
-                count += found
-        for shape in shapes:
-            value, found = shape.subn('[withheld]', value)
-            count += found
-        return value, count
+        return _withhold(value, secrets, shapes, WITHHELD)
     if isinstance(value, dict):
         out, count = {}, 0
         for key, item in value.items():
@@ -789,13 +891,13 @@ def _error_line(folder, stage, reason, held, keys, requested=False):
     Returns a failed Result, since the record it stands for was not written; when the error line
     itself was what the caller asked for (`requested`), a written line is a success.
     """
-    reason = str(reason)
+    reason = reason if isinstance(reason, Searched) else str(reason)
     if held.get('reason_extra'):
         reason = '%s (the ledger folder could not be named: %s)' % (reason, held['reason_extra'])
     line = {'schema': ERROR_SCHEMA, 'at': now(), 'session': held['session'],
             'call_id': held['call_id'], 'agent_id': held['agent_id'], 'record': held['record'],
             'harness': held['harness'], 'event': held['event'], 'stage': stage,
-            'reason': reason[:REASON_LIMIT], 'payload_keys': [str(k) for k in keys]}
+            'reason': shorten(reason, REASON_LIMIT), 'payload_keys': [str(k) for k in keys]}
     try:
         line, _count = _scrub(line, _secrets(), _shapes())
     except Exception:

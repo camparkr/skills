@@ -426,11 +426,22 @@ def _absolute(value, folder):
 ABSOLUTE = re.compile(r'''(?:^|[\s'"=:(])((?:~|/)[^\s'";|&<>()]*)''')
 
 
+def _shown(paths, command, whole):
+    """The paths a command names, each as the record shows it: `whole` is the command as a Marked text. A path the
+    marked command no longer holds is part of a credential, and is withheld."""
+    if whole.text == command:
+        return paths
+    left = set(ABSOLUTE.findall(whole.text))
+    marked = [path if path in left else whole.search(path) for path in paths]
+    return [whole.kept(path) if path in left else ledger.searched(ledger.WITHHELD, 1) for path in marked]
+
+
 def isolation(reading):
     """What the run touched outside its folder, read from its own transcript.
 
     A listed command is cut to its first COMMAND_CUT characters; where it was cut, `command_chars` gives its full
-    length. `paths` lists every outside path the whole command names, wherever it stands in it."""
+    length. `paths` lists every outside path the whole command names, wherever it stands in it. A path that is part
+    of a credential, such as an address's user and password, is withheld: the path alone no longer shows what it is."""
     folder = reading.get('cwd')
     if not folder:
         return 'unrecorded (the transcript records no working folder)'
@@ -453,8 +464,10 @@ def isolation(reading):
             named = [found for found in ABSOLUTE.findall(value)
                      if not _inside(_absolute(found, folder), folder)]
             if named:
-                entry = {'tool': use.get('name'), key: value[:COMMAND_CUT], 'paths': named}
-                if len(value) > COMMAND_CUT:
+                whole = ledger.Marked(value)
+                entry = {'tool': use.get('name'), key: whole.kept(whole.text[:COMMAND_CUT]),
+                         'paths': _shown(named, value, whole)}
+                if max(len(value), len(whole.text)) > COMMAND_CUT:  # a mark can be longer than what it replaced
                     entry['command_chars'] = len(value)
                 outside.append(entry)
     return {'folder': folder, 'outside': outside, 'read_from': reading.get('path'),

@@ -177,24 +177,24 @@ def run_check(command, text, folder, session, bound):
     except subprocess.TimeoutExpired:
         return False, None, {}, TIMED_OUT, round(time.monotonic() - began, 3)
     except (OSError, ValueError) as exc:
-        return False, None, {}, CHECK_ERROR % one_line(exc), round(time.monotonic() - began, 3)
+        return False, None, {}, ledger.within(CHECK_ERROR, one_line(exc)), round(time.monotonic() - began, 3)
     seconds = round(time.monotonic() - began, 3)
     if done.returncode != 0:
-        return False, None, {}, CHECK_ERROR % one_line(done.stderr or 'exit %d' % done.returncode), seconds
+        return False, None, {}, ledger.within(
+            CHECK_ERROR, one_line(done.stderr or 'exit %d' % done.returncode)), seconds
     try:
         said = json.loads(done.stdout)
         if not isinstance(said, dict) or not isinstance(said.get('refuse'), bool):
             raise ValueError('the check printed no object with a true or false `refuse`')
     except ValueError as exc:
-        return False, None, {}, CHECK_ERROR % one_line(exc), seconds
+        return False, None, {}, ledger.within(CHECK_ERROR, one_line(exc)), seconds
     reason = said.get('reason') if isinstance(said.get('reason'), str) else ''
     own = dict((key, value) for key, value in said.items() if key not in ('refuse', 'reason'))
     return said['refuse'], reason, own, said.get('result', CHECKED), seconds
 
 
 def one_line(text):
-    text = ' '.join(str(text).split())
-    return text if len(text) <= 200 else text[:197] + '...'
+    return ledger.shorten(str(text), 200, one_line=True)
 
 
 def now():

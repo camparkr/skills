@@ -6,7 +6,7 @@ description: What the subagent-ledger skill records, and how to install, use and
 # subagent-ledger
 
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](../LICENSE)
-![Version](https://img.shields.io/badge/version-0.2.9-green.svg)
+![Version](https://img.shields.io/badge/version-0.2.10-green.svg)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)
 ![OS](https://img.shields.io/badge/OS-macOS%20%7C%20Linux-lightgrey.svg)
 ![Platforms](https://img.shields.io/badge/platforms-Claude%20Code%20%7C%20Codex%20%7C%20OpenCode%20%7C%20Gemini%20CLI%20%7C%20Cursor-lightgrey.svg)
@@ -183,7 +183,11 @@ The skill has these limits today:
   message, where the subagent hands its answer back by a tool call. Each such return counts every earlier turn as well
   as its own. From 0.2.5, a return counts its own turn alone.
 - **A command in a record's outside list** keeps its first 200 characters, with its full length in `command_chars` and
-  its paths listed whole. The subagent's own transcript holds the whole command.
+  its paths listed whole. A path that is part of a credential is withheld. The subagent's own transcript holds the
+  whole command.
+- **A long text**, such as a failure's message, is kept only in part. The writer searches the whole text for
+  credentials before it cuts, so a credential at the cut is removed too, and its `[withheld]` may itself be cut short.
+  `withheld` counts a credential where any of its mark is kept, and not one that stood wholly in the part left out.
 - **Two messages a subagent answers in one turn** each carry that turn's answer and counts, so adding `tokens` across
   records counts that turn twice. Add each turn once.
 - **The prune never removes copies in `unattributed/`**, the folder for calls the capture could not tie to a session.
@@ -388,7 +392,8 @@ is a generated list of its files. Each file does this:
 - `skill/SKILL.md`: what an agent does before each call, and how it reads the ledger.
 - `skill/scripts/ledger.py`: the one writer. Every line in the ledger goes through it. It checks each line against the
   schema and removes anything that looks like a secret. Then it keeps the brief and the answer as files, with a
-  fingerprint of each, and appends the line.
+  fingerprint of each, and appends the line. The other scripts shorten a long text through it, so each text is searched
+  for secrets whole before it is cut.
 - `skill/scripts/capture_claude_code.py`: Claude Code's hook command. It writes both records for each subagent call,
   each message to a running subagent, each model call made through the command line, and each search, fetch and MCP
   read.

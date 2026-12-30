@@ -43,14 +43,21 @@ continued_call() joins a resumption to the dispatch it continues, by agent id: t
 call's PostToolUse writes, or, once that is gone, through the return record that names the agent. It returns the
 call id, member and attempt of that dispatch.
 
-This module is imported by the capture; it has no command line. Standard library only.
+This module is imported by the capture; it has no command line. Standard library only. It shortens the text of a
+problem with ledger.py's shorten(), so ledger.py must stand beside it.
 """
 
 import json
 import re
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+import ledger  # noqa: E402
+
 SCHEMA_FILE = HERE / 'pending.schema.json'
 TRIAGE_PREFIX = 'triage-'
 # The planning skill's own dispatch: its pending file is planner-<plan-request-id>.json, and its brief names that id.
@@ -97,8 +104,7 @@ def triage_file_name(member, attempt, safe):
 
 
 def _short(text):
-    text = ' '.join(str(text).split())
-    return text if len(text) <= REASON_LIMIT else text[:REASON_LIMIT - 3] + '...'
+    return ledger.shorten(str(text), REASON_LIMIT, one_line=True)
 
 
 def take_triage(directory, member, attempt, safe, validate):
@@ -126,7 +132,8 @@ def take_triage(directory, member, attempt, safe, validate):
         problems = ['%s: %s' % (type(exc).__name__, exc)]
     if problems:
         problem = _short('; '.join(problems))
-        return Taken(name, path, values=_unreadable(name, problem), problem='%s: %s' % (name, problem))
+        return Taken(name, path, values=_unreadable(name, problem),
+                     problem=ledger.within('%s: %s', ledger.shorten(name), problem))
     values = dict((key, data[key]) if key in data else (key, NO_OVERRIDE if key == OVERRIDES else NOT_CARRIED % key)
                   for key in COPIED)
     kind = data[KIND]['value'] if KIND in data else None
@@ -158,8 +165,11 @@ def take_planner(directory, text):
 CHECK_PREFIX = 'check-'
 NO_RESULT = 'unrecorded (no check result when the return was written)'
 BAD_RESULT = 'unrecorded (a kept check result could not be read: %s)'
+# How many credentials the kept `result` shows as [withheld], where it was searched whole before it was shortened. Only
+# keep_result() writes it, from the result's own type: a check that prints this key does not set it.
+RESULT_WITHHELD = 'result_withheld'
 # Keys the capture adds to a kept result and removes before it goes on the return.
-OWN_KEYS = ('seen', 'missing')
+OWN_KEYS = ('seen', 'missing', RESULT_WITHHELD)
 
 
 def _kept_paths(directory, agent, safe):
@@ -178,6 +188,9 @@ def keep_result(directory, agent, data, safe):
     stem = safe('%s%s-' % (CHECK_PREFIX, agent))
     numbers = [int(path.name[len(stem):-len('.json')]) for path in _kept_paths(directory, agent, safe)]
     path = directory / ('%s%04d.json' % (stem, (max(numbers) if numbers else 0) + 1))
+    data = dict((key, value) for key, value in data.items() if key != RESULT_WITHHELD)
+    if isinstance(data.get('result'), ledger.Searched):
+        data[RESULT_WITHHELD] = data['result'].withheld
     path.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
     return path
 
@@ -190,6 +203,14 @@ def _read_result(path):
     except (OSError, ValueError) as exc:
         return None, '%s: %s' % (type(exc).__name__, exc)
     return data, None
+
+
+def _entry(data):
+    """A kept result as the record holds it: less the capture's own keys, and its `result` still known as searched."""
+    out = dict((key, value) for key, value in data.items() if key not in OWN_KEYS)
+    if RESULT_WITHHELD in data and isinstance(out.get('result'), str):
+        out['result'] = ledger.searched(out['result'], data[RESULT_WITHHELD])
+    return out
 
 
 def take_stop_result(directory, agent, safe, validate, check_on):
@@ -222,7 +243,7 @@ def unseen_stop_results(directory, agent, safe, validate):
         if problem or validate(data, load_schema(), ref='#/$defs/checkResult'):
             continue
         if data.get('event') == 'SubagentStop' and not data.get('seen') and not data.get('missing'):
-            out.append(dict((key, value) for key, value in data.items() if key not in OWN_KEYS))
+            out.append(_entry(data))
     return out
 
 
@@ -304,11 +325,11 @@ def results_for_return(directory, agent, safe, validate):
             found = validate(data, load_schema(), ref='#/$defs/checkResult')
             problem = '; '.join(found) if found else None
         if problem:
-            entries.append(BAD_RESULT % _short(problem))
+            entries.append(ledger.within(BAD_RESULT, _short(problem)))
         elif data.get('missing'):
             entries.append(NO_RESULT)
         else:
-            entries.append(dict((key, value) for key, value in data.items() if key not in OWN_KEYS))
+            entries.append(_entry(data))
     return entries, paths
 
 
@@ -323,7 +344,7 @@ def remove_paths(directory, paths):
 
 
 def _unreadable(name, problem):
-    reason = UNREADABLE % (name, problem)
+    reason = ledger.within(UNREADABLE, ledger.shorten(name), problem)
     return dict((key, reason) for key in COPIED)
 
 

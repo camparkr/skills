@@ -39,14 +39,22 @@ text, with no model and no network; each is named in RULES, so a test can switch
     folder, writes its own records, and is not matched;
   * `host`: Python program text naming a host in cli-patterns.json `model_hosts` is a call.
 
-A site's `where` names the part's program and call marker, or the script's path, never the prompt. A part that
-matches with no rule's help has `how` `direct`.
+A site's `where` names the part's program and call marker, or the script's path, never the prompt. It is taken from
+the command once ledger.py has searched the whole for credentials, and only then cut, so ledger.py must stand beside
+this file. A part that matches with no rule's help has `how` `direct`.
 """
 
 import ast
 import os
 import re
 import shlex
+import sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+import ledger  # noqa: E402
 
 HEREDOC = re.compile(r"<<(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
 SEPARATORS = {';', '&&', '||', '|', '&', '|&', ';;', '(', ')', '((', '))', '{', '}'}
@@ -68,7 +76,6 @@ DEPTH = 2
 SCRIPT_LIMIT = 1000000
 WHERE_LIMIT = 200
 LEDGER_MARKERS = ('SUBAGENT_LEDGER_SCRIPTS', 'SUBAGENT_LEDGER_DIR')
-HERE = os.path.dirname(os.path.realpath(__file__))
 VARIABLE = re.compile(r'\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)')
 RUNNERS = {'run', 'Popen', 'call', 'check_call', 'check_output', 'getoutput', 'getstatusoutput', 'system',
            'popen', 'create_subprocess_exec', 'create_subprocess_shell', 'execvp', 'execv', 'spawnvp'}
@@ -222,16 +229,20 @@ class Reading:
         self.sites = []
         self.calls = []
         self.notes = []
+        self._seen = set()
 
-    def add(self, how, where, entry=None, words=None, host=None):
+    def add(self, how, where, entry=None, words=None, host=None, shown=None):
+        """Add one site. `shown` is `where` as the record holds it, where the caller has it. Two sites are the same by
+        `where` itself, so two that differ only in a credential stay two."""
         site = {'how': how}
         if entry is not None:
             site['program'] = entry['program']
         else:
             site['host'] = host
-        site['where'] = (where or '')[:WHERE_LIMIT]
-        if site not in self.sites:
-            self.sites.append(site)
+        key = (how, site.get('program'), host, (where or '')[:WHERE_LIMIT])
+        if key not in self._seen:
+            self._seen.add(key)
+            self.sites.append(dict(site, where=shown or ledger.shorten(where or '', WHERE_LIMIT)))
             if entry is not None:
                 self.calls.append((entry, list(words or [])))
 
@@ -302,6 +313,24 @@ def where_of(words, start, entry):
         if words[at] in entry['flags'] or (at == start + 1 and words[at] in entry['subcommands']):
             return ' '.join(words[:at + 1])
     return ' '.join(words[:start + 1])
+
+
+def marked_parts(command):
+    """(the command as a Marked text, its parts read once each credential in it is marked; none where it holds none)."""
+    whole = ledger.Marked(command)
+    return whole, parts(whole.text, _skip_words(RULES)) if whole.text != command else []
+
+
+def marked_where(marked, number, count, entry, patterns):
+    """where_of(), shortened, for the part `number` of `count` of a command marked_parts() read, since the quotes
+    round a password are gone from the part's own words. None where the command holds no credential, or where marking
+    one changed how many parts there are."""
+    whole, found = marked
+    if len(found) != count or not found[number].words:
+        return None
+    words = found[number].words
+    left = unwrap(words, patterns.get('wrappers') if 'wrapper' in RULES else None)[0]
+    return whole.kept(whole.search(where_of(words, len(words) - len(left), entry))[:WHERE_LIMIT])
 
 
 def substitutions(word):
@@ -389,7 +418,9 @@ def _read(command, patterns, out, cwd, environ, level, how, at, seen):
     rules = RULES
     here = cwd
     assigned = {}
-    for part in parts(command, _skip_words(rules)):
+    split = parts(command, _skip_words(rules))
+    marked = None  # read once, at the first call the command makes
+    for number, part in enumerate(split):
         assigned.update(getattr(part, 'assigned', None) or {})
         full = part.words
         if not full and 'compound' in rules:
@@ -413,7 +444,10 @@ def _read(command, patterns, out, cwd, environ, level, how, at, seen):
         entry = program_entry(words, patterns)
         if entry is not None:
             kind = how or ('loop' if compound else 'wrapper' if passed else 'direct')
-            out.add(kind, at or where_of(full, len(full) - len(words), entry), entry=entry, words=words)
+            where = at or where_of(full, len(full) - len(words), entry)
+            marked = marked or marked_parts(command)
+            out.add(kind, where, entry=entry, words=words,
+                    shown=None if at else marked_where(marked, number, len(split), entry, patterns))
             continue
         program = os.path.basename(words[0])
         fed = getattr(part, 'fed', None) or []

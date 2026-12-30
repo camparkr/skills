@@ -22,3 +22,5 @@ x-component:
 # Commands
 
 Splits a shell command into the parts the shell runs, so a model call inside a longer command is found.
+
+Where it names the part that makes the call, it takes the words from the command once `ledger.py` has searched the whole of it for secrets, so `ledger.py` must stand beside it.

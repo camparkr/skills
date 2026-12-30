@@ -157,16 +157,17 @@ def main(argv=None):
     try:
         done = launch(command_for(args.harness, brief, args.model), work, env)
     except OSError as exc:
-        return finish(folder, base, 'failed', {'class': 'harness_error', 'text': str(exc)[:ledger.REASON_LIMIT]},
+        return finish(folder, base, 'failed', {'class': 'harness_error',
+                                               'text': ledger.shorten(str(exc), ledger.REASON_LIMIT)},
                       payload={'called_harness': args.harness, 'working_folder': work}, answer=None)
 
     envelope = envelope_of(done.stdout)
     payload = {'called_harness': args.harness, 'command': command, 'working_folder': work,
-               'exit_code': done.returncode, 'stderr': (done.stderr or '')[-STDERR_KEPT:]}
+               'exit_code': done.returncode, 'stderr': ledger.shorten(done.stderr or '', STDERR_KEPT, last=True)}
     if envelope is not None:
         payload['envelope'] = dict((k, v) for k, v in envelope.items() if k not in ('response', 'result'))
     elif done.stdout:
-        payload['stdout'] = done.stdout[-STDERR_KEPT:]
+        payload['stdout'] = ledger.shorten(done.stdout, STDERR_KEPT, last=True)
     reader = read_gemini if args.harness == 'gemini-cli' else read_cursor
     outcome, reason, answer = outcome_of(args.harness, done, envelope)
     fields = reader(envelope or {}, env.get(spec['variable']), work)
@@ -293,8 +294,8 @@ def outcome_of(harness, done, envelope):
             texts = ['the harness exited %d and printed nothing' % done.returncode]
         return 'failed', ledger.reason_for(harness, *texts, fallback='harness_error'), answer
     if envelope is None:
-        return 'failed', {'class': 'unreadable', 'text': ('the harness printed no JSON envelope: %s'
-                                                          % (done.stdout or '')[:300])}, None
+        return 'failed', {'class': 'unreadable', 'text': ledger.within(
+            'the harness printed no JSON envelope: %s', ledger.shorten(done.stdout or '', 300))}, None
     if answer is None:
         return 'failed', {'class': 'unreadable', 'text': 'the envelope carries no answer'}, None
     if not answer.strip():

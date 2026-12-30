@@ -15,6 +15,8 @@ The repository holds these skills:
   line that lowered the score, with the skill's files listed in `persona-judge/index.md`;
 - `agent-identity/`, which shows what an agent may reach and who answers for it, from the agent's definition file, with
   the skill's files listed in `agent-identity/index.md`;
+- `session-handoff/`, which starts an agent's working session and, when you ask, closes it, so that the next one
+  begins from a written brief, with the skill's files listed in `session-handoff/index.md`;
 - `subagent-ledger/`, which keeps a record of every call a session makes to a subagent or another model, written by
   hooks rather than the agent, with the skill's files listed in `subagent-ledger/index.md`;
 - `subagent-triage/`, which plans a team of subagents before any is sent, choosing for each part who takes it, on which

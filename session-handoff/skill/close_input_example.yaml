@@ -1,0 +1,235 @@
+# close_input_example.yaml: a worked close input, the shape of every field in one place.
+#
+# Take each field's shape from here; never copy a value. The input is <temp>/close-<session-id>/close-input.yaml;
+# session-close.md, "How to run a command", gives <temp>. This example is a close that
+# holds one task, stays active and hands to one role. Each field carries a one-line comment: its
+# shape, and where its value comes from. A field that applies only sometimes, or that excludes
+# another, stands as a commented line; uncomment it where it applies. Fields close_derive.py reads
+# for itself (held-task-ids, invoking-figure, task-line, kickoff-home, stage-output, artifact,
+# phase-artifacts, commit-message) are left out; give one only where it reports the field unread.
+# The next step is written once, as kickoff-goal and kickoff-task-line; close_derive.py fills from
+# them kickoff-parts' description, task-title and ground-truth (the last from read-order),
+# postbox-heading's brief, postbox-body, queue-notes for each held task and each close-out item's
+# outcome. A value given here wins over what it reads or fills. A field for something your settings do
+# not name, such as task records or roles, is not needed.
+# In the field names a role is a `figure`: `invoking-figure` is the role this session worked as.
+
+# Text: the role this session worked as. close_derive.py reads it from the queue's pickup postscript; give it only where unread.
+# invoking-figure: designer
+
+# A list, one item per session handed to: the role from the user's word; the rest as below.
+handoff-to:
+  - figure: builder                   # the role that takes the work on, from the user's word; self, or triage where nobody is named
+    # task-id: 2026-01-31-notes-export   # only where the close hands on more than one piece of work; then each item carries its own kickoff-parts, read-order, kickoff-goal, kickoff-task-line and postbox-heading
+    # environment: laptop             # optional: the machine the next session should run on, a folder under the settings' environment-dir; never a group of roles
+    kickoff: true                     # true: a kickoff file is written; false: none (the queue's kickoff: null)
+    # kickoff-home: notes-app         # read by close_derive.py; give it only where unread: this repository's folder name, or a project repository from the workspace root, such as projects/notes-app
+    branch: export-fixes on notes-app # optional: `<branch> on <repo>` parts joined by `; `, for repositories the queue's branch: does not name
+
+# One of active, completed or blocked: whether the task goes on, from the session and the user.
+close-status: active
+
+# A list of task ids this session held, primary first. close_derive.py reads them from the queue; give them where
+# it reports them unread (more than one held task: which is primary is judgement), or [] for a session holding none.
+# held-task-ids:
+#   - 2026-01-31-notes-export
+
+# A succession only: the follow-on task's id, and what becomes of this one (remains-active, completed, superseded or blocked).
+# follow-on-task-id: 2026-01-31-notes-import
+# source-task-disposition: remains-active
+
+# true or false: whether this session found work that passed its check and was hollow; m7-artefact its path where true.
+m7-discovered: false
+# m7-artefact: docs/the-hollow-file.md
+
+# Text: the user's answer to the sensitive-material question at the reflection.
+sensitive-material: none
+
+# A list of {claim, why-unverifiable, resolution-path}, one per thing you could not verify; u-id only for one raised at an earlier close.
+flagged-uncertainties:
+  - claim: The export will rarely meet a note of more than 10 MB.
+    why-unverifiable: No real notebook has been exported yet.
+    resolution-path: Read the first real export's log and report.
+
+# A list of {u-id, disposition, basis}, disposition one of verified, accepted-as-risk or escalated.
+# uncertainty-dispositions:
+#   - u-id: 2026-01-31-notes-export-U1
+#     disposition: accepted-as-risk
+#     basis: The user accepted it when they approved the design.
+
+# A block scalar. The reflection as drafted goes here before the review, where stamp_review_brief.py reads it;
+# when the user confirms it, replace it with the text they confirmed, verbatim. Required once close-stamps.yaml holds
+# reflection-at-close-finished, unless the agent-ethics skill kept it in its entries file.
+reflection: |
+  Confirmed by the user: the build kept to the named tests, and stopped where the specification left a choice open.
+
+# A list, one mapping per reflection item the user confirmed that has a destination, in the entry's own fields
+# (memory-fields.md sets each form's), where no agent-ethics entries file holds them. memory_write.py writes
+# them and the reviewer is not dispatched. Leave it out where the entries file holds them, or nothing has a destination.
+reflection-entries:
+  - description: The build ran a check against the old path after the move and reported it passing.
+    mode: repeated-work               # the failure's name, as your notes on failures name it (a lesson names a strength)
+    rule_that_should_have_fired: Re-read a moved path before a check reports on it.
+    counterweight: Re-ran the check against the new path.
+    destination: docs/gotchas.md      # one file: the settings' gotchas or lessons, the role's memory or rules, another role's quarantine
+    workspace:                        # what the form needs beyond the entry: a gotcha's title and root_cause
+      title: A check passed against a moved path
+      root_cause: The check's path was read before the move and not again.
+  - description: Stopped where the specification left a choice open.
+    mode: repeated-work
+    rule_that_should_have_fired: none
+    counterweight: none
+    destination: memory-designer.md
+
+# A mapping of the task-close survey's answers, verbatim, where a survey ran; null where none did.
+survey-answers: null
+
+# Text: the user's words to the reviewer dispatch, verbatim; leave it out where they gave none. A mapping is refused.
+directions: <the user's words, verbatim>
+
+# A list of paths: the kickoff's read order, composed by you.
+read-order:
+  - docs/export-specification.md
+
+# One line: this session's task line, which the session log's heading takes. close_derive.py reads it from the
+# kickoff this session picked up; give it only where unread, as at a close holding no task, where it is required.
+# task-line: Design the notes export
+
+# A block scalar: the delegation entry's body in the receiving role's postbox. Filled from kickoff-goal.
+# postbox-body: |
+#   Build the export from the specification, and return the delivery report.
+
+# A mapping {words, said-at}: the user's words authorising the push, quoted, and the date they were said. Absent or false holds the push.
+# push-authorised:
+#   words: Yes, push it.
+#   said-at: '2026-01-31'
+
+# A list of {task-id, ruling}: tasks completed on the user's word that this session did not hold, their words verbatim.
+# completed-on-ruling:
+#   - task-id: 2026-01-31-a-task-not-held
+#     ruling: "Close it, it is done."
+
+# A mapping {<task-id>: <text>}: a note per task, written verbatim after its queue postscript. Filled from
+# kickoff-task-line for each held task; give a note only where it should say something else.
+# queue-notes:
+#   2026-01-31-notes-export: The export is built; the import is next.
+
+# A list of task ids this session closes beside as a peer.
+# peer-task-ids:
+#   - 2026-01-31-a-peer-task
+
+# A mapping: the kickoff's composed parts. Text: track (full pipeline: design, review
+# and build; compressed: some of the design left out; build-only: the design is settled).
+# Lists: tags (the task's own; the script adds kickoff and the role), stopping-conditions,
+# output-shape, tools-required, tools-excluded. description, task-title and ground-truth are filled.
+# Each stopping condition reads "Stop and ask <the settings' `user`> when …".
+kickoff-parts:
+  track: build-only
+  tags:
+    - notes-export
+  stopping-conditions:
+    - Stop and ask the user when a test passes against its broken form.
+  output-shape:
+    - Each finding in the message of the commit that carries it.
+  tools-required:
+    - git
+  tools-excluded:
+    - git push
+
+# A mapping {context}: the delegation entry's heading, `From <Invoking> (<context>) — <brief>`; brief is filled.
+postbox-heading:
+  context: the export's design approved
+
+# A list of {task-id, date, postbox}, one per task whose commissioning postbox entry needs more than the facts give;
+# a held task's outcome is filled.
+# close-out:
+#   - task-id: 2026-01-31-notes-export
+#     date: '2026-01-31'
+
+# A mapping {title, body}: the close commit's message, the body ending with the attribution lines.
+# close_derive.py reads it from the session's commits where it can; add it here only where it reports it unread.
+# commit-message:
+#   title: Close session 11111111, handing the export to the builder
+#   body: |
+#     Records the close of the session that designed the export.
+#
+#     Co-Authored-By: Your Agent <agent@example.com>
+
+# Where reflection-entries holds the items, memory_write.py writes this field at Prepare; leave it out.
+# A mapping {agent-ids, manifest}, added after the reviewer dispatch returns: the agent ids from
+# the dispatch results, one per dispatch in order, and the last dispatch's manifest copied whole. Its first line
+# names the settings' `reviewer`. No elapsed time in the manifest: a script derives it.
+# reviewer-manifest:
+#   agent-ids:
+#     - a1111111111111111
+#   manifest: |
+#     Reviewer manifest — 11111111-2222-4333-8444-555555555555
+#     status: complete
+#     files-written: docs/gotchas.md
+#     sensitive-material: none
+#     notes: one gotcha written.
+
+# The next step, written once: the next session's goal and one-line task line. The kickoff, the postbox entry,
+# the queue note and the close-out take them. The input check refuses every kickoff without both.
+kickoff-goal: |
+  Build the notes export to its specification.
+kickoff-task-line: Build the notes export
+
+# A mapping {<phase block>: <artefact>}; close_derive.py reads it from the session's commits. Give it only where it reports it unread.
+# phase-artifacts:
+#   phase_5_build: notes-app export-fixes 1a2b3c4d
+
+# A mapping {classification, track, track-rationale, component}: the values create-task-records.py
+# needs at a task's first close, checked against its vocabulary.
+# task-records:
+#   classification: internal
+#   track: build-only
+#   track-rationale: A build of an approved specification.
+
+# Where the register gives the invoking role no stage: the lifecycle stage (an integer or null) and
+# the envelope phase block this session's records go under. Refused where it gives one.
+# stage: 11
+# envelope-phase: phase_5_build
+
+# One line: what this session produced, for the lifecycle entry's output. close_derive.py reads it; give it only where unread.
+# stage-output: The export's specification, approved.
+
+# One line: this session's artefact, a path or commit, or `none (<reason>)`. close_derive.py reads it; give it only where unread.
+# artifact: docs/export-specification.md
+
+# A list of {phase, notes}: the phase blocks this session finished, each with its summary.
+phase-complete:
+  - phase: phase_4_design
+    notes: The export's specification written and approved.
+
+# A mapping {scope, cause: {originating-stage, originating-actor, criterion-id, description}}: a rework; absent means none.
+# rework:
+#   scope: single-fix
+#   cause:
+#     originating-stage: 11
+#     originating-actor: tester
+#     criterion-id: C-1
+#     description: What the verdict found.
+
+# A list of reasons, one per escalation: blocker, spec-incomplete or novel-decision.
+# escalations:
+#   - novel-decision
+
+# A mapping checked against the invoking role's keys in the figure-log template.
+# figure-specific:
+#   commission_ref: docs/the-commission.md
+
+# A mapping {outcome, shipping-status, outcome-notes}: required where close-status is completed and a task is held.
+# totals:
+#   outcome: shipped
+#   shipping-status: merged
+#   outcome-notes: What shipped.
+
+# A list of {decision, why}: the decisions this session made, verbatim in the session log.
+decisions:
+  - decision: Export one file for each note.
+    why: A single file was too large to open.
+
+# One word: the kind of work this session did, the name of a file under the settings' work-kinds-dir other than index and
+# about. Not needed where the settings name no such folder.
+work-kind: build

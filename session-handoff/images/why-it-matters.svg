@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 657" width="880" height="657" role="img" aria-labelledby="t d">
+<title id="t">Why the ceremony matters</title><desc id="d">A close you can trust. Can you trust what an agent says it did? The close gives you a record, a second opinion and the last word. No orphaned sessions: Every close goes in the session log. A task that goes on is handed to a role you name, or waits in the queue. Accounting you can see: Name your cost tool and each session&#8217;s tokens, calls and cost are read and recorded, not guessed. Your time, kept for judgement: Scripts do the bookkeeping. You are asked who takes the work on, whether the account is right, and whether to push. A clean hand-over: The work-queue line, the brief and the opening prompt are written for the next session to pick up. Every claim checked: A second agent, started fresh, checks the account against the record. Scripts check each file the close names before it commits. No loose ends: Open questions and unfinished work go in the next session&#8217;s brief. It lives in your repository with the queue and the log, not in an agent&#8217;s memory.</desc>
+<style>
+.bg{fill:#ffffff;stroke:#e5e5e5}.card{fill:#f5f5f5}.fg{fill:#0a0a0a}.mu{fill:#6b6b6b}.ln{stroke:#8a8a8a}.ring{fill:#ffffff;stroke:#0d9488;stroke-opacity:.5}.ic{stroke:#0a0a0a}.dash{stroke:#0d9488;stroke-opacity:.5}.acc{fill:#0d9488}.tile{fill:#f0fdfa;stroke:#99f6e4}.dev{fill:#ffffff;stroke:#0d9488;stroke-dasharray:4 3}
+.f{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#30363d}.card{fill:#161b22}.fg{fill:#e6edf3}.mu{fill:#9198a1}.ln{stroke:#6e7681}.ring{fill:#0d1117;stroke:#2dd4bf}.ic{stroke:#e6edf3}.dash{stroke:#2dd4bf}.acc{fill:#14b8a6}.tile{fill:#042f2e;stroke:#115e59}.dev{fill:#0d1117;stroke:#2dd4bf}}
+</style>
+<rect class="bg" x="1" y="1" width="878" height="655" rx="20"/>
+<rect class="bg" x="374" y="34" width="132" height="28" rx="14"/>
+<g transform="translate(386 41) scale(0.58)" fill="none" class="ic" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></g>
+<text class="f fg" x="406" y="53" font-size="13" font-weight="500">Why it matters</text>
+<text class="f fg" x="440" y="112" text-anchor="middle" font-size="32" font-weight="750">A close you can trust</text>
+<text class="f mu" x="440" y="146" text-anchor="middle" font-size="16">Can you trust what an agent says it did? The close gives you a record,</text>
+<text class="f mu" x="440" y="169" text-anchor="middle" font-size="16">a second opinion and the last word.</text>
+<rect class="card" x="32" y="210" width="264" height="189" rx="14"/>
+<rect class="tile" x="50" y="228" width="40" height="40" rx="10"/>
+<g transform="translate(62 240) scale(0.6667)" fill="none" class="ic" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18.84 12.25 1.72-1.71a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="m5.17 11.75-1.71 1.71a5 5 0 0 0 7.07 7.07l1.71-1.71"/><path d="M8 2v3"/><path d="M2 8h3"/><path d="M16 22v-3"/><path d="M22 16h-3"/></g>
+<text class="f fg" x="50" y="294" font-size="16" font-weight="650">No orphaned sessions</text>
+<text class="f mu" x="50" y="318" font-size="13.5">Every close goes in the session log.</text>
+<text class="f mu" x="50" y="337" font-size="13.5">A task that goes on is handed to a</text>
+<text class="f mu" x="50" y="356" font-size="13.5">role you name, or waits in the queue.</text>
+<rect class="card" x="308" y="210" width="264" height="189" rx="14"/>
+<rect class="tile" x="326" y="228" width="40" height="40" rx="10"/>
+<g transform="translate(338 240) scale(0.6667)" fill="none" class="ic" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></g>
+<text class="f fg" x="326" y="294" font-size="16" font-weight="650">Accounting you can see</text>
+<text class="f mu" x="326" y="318" font-size="13.5">Name your cost tool and each</text>
+<text class="f mu" x="326" y="337" font-size="13.5">session&#8217;s tokens, calls and cost are</text>
+<text class="f mu" x="326" y="356" font-size="13.5">read and recorded, not guessed.</text>
+<rect class="card" x="584" y="210" width="264" height="189" rx="14"/>
+<rect class="tile" x="602" y="228" width="40" height="40" rx="10"/>
+<g transform="translate(614 240) scale(0.6667)" fill="none" class="ic" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/></g>
+<text class="f fg" x="602" y="294" font-size="16" font-weight="650">Your time, kept for judgement</text>
+<text class="f mu" x="602" y="318" font-size="13.5">Scripts do the bookkeeping. You are</text>
+<text class="f mu" x="602" y="337" font-size="13.5">asked who takes the work on,</text>
+<text class="f mu" x="602" y="356" font-size="13.5">whether the account is right, and</text>
+<text class="f mu" x="602" y="375" font-size="13.5">whether to push.</text>
+<rect class="card" x="32" y="415" width="264" height="208" rx="14"/>
+<rect class="tile" x="50" y="433" width="40" height="40" rx="10"/>
+<g transform="translate(62 445) scale(0.6667)" fill="none" class="ic" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></g>
+<text class="f fg" x="50" y="499" font-size="16" font-weight="650">A clean hand-over</text>
+<text class="f mu" x="50" y="523" font-size="13.5">The work-queue line, the brief and</text>
+<text class="f mu" x="50" y="542" font-size="13.5">the opening prompt are written for</text>
+<text class="f mu" x="50" y="561" font-size="13.5">the next session to pick up.</text>
+<rect class="card" x="308" y="415" width="264" height="208" rx="14"/>
+<rect class="tile" x="326" y="433" width="40" height="40" rx="10"/>
+<g transform="translate(338 445) scale(0.6667)" fill="none" class="ic" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></g>
+<text class="f fg" x="326" y="499" font-size="16" font-weight="650">Every claim checked</text>
+<text class="f mu" x="326" y="523" font-size="13.5">A second agent, started fresh,</text>
+<text class="f mu" x="326" y="542" font-size="13.5">checks the account against the</text>
+<text class="f mu" x="326" y="561" font-size="13.5">record. Scripts check each file the</text>
+<text class="f mu" x="326" y="580" font-size="13.5">close names before it commits.</text>
+<rect class="card" x="584" y="415" width="264" height="208" rx="14"/>
+<rect class="tile" x="602" y="433" width="40" height="40" rx="10"/>
+<g transform="translate(614 445) scale(0.6667)" fill="none" class="ic" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></g>
+<text class="f fg" x="602" y="499" font-size="16" font-weight="650">No loose ends</text>
+<text class="f mu" x="602" y="523" font-size="13.5">Open questions and unfinished work</text>
+<text class="f mu" x="602" y="542" font-size="13.5">go in the next session&#8217;s brief. It</text>
+<text class="f mu" x="602" y="561" font-size="13.5">lives in your repository with the</text>
+<text class="f mu" x="602" y="580" font-size="13.5">queue and the log, not in an agent&#8217;s</text>
+<text class="f mu" x="602" y="599" font-size="13.5">memory.</text>
+</svg>

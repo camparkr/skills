@@ -10,6 +10,7 @@ The collection holds these skills:
 | [*dry-run*](dry-run/) | Tests a planned change before the change is merged, published or put to use, to find what the change would break. Every check must first show that the check can fail, and the agent commits its predictions before looking. |
 | [*persona-judge*](persona-judge/) | Reviews dedicated agent personas, such as subagents and custom agents, and scores each out of five stars. Every line that lowered the score is quoted, and no file is changed. |
 | [*agent-identity*](agent-identity/) | Shows what an agent may reach, and who answers for it, from its definition file. It scores each file on nine questions, quotes the lines behind the score and changes no file. Pre-release. |
+| [*session-handoff*](session-handoff/) | Starts an agent's working session and, when you ask, closes it. The agent accounts for its work, a second agent checks the account, scripts write the records, and the next session gets a brief. Nothing is pushed until you say so. |
 | [*subagent-ledger*](subagent-ledger/) | Keeps a record of every call a session makes to a subagent or another model. Hooks write a record when each call goes out and when it comes back, so the agent never writes its own. |
 | [*subagent-triage*](subagent-triage/) | Plans a team of subagents before any is sent. For each part it chooses who takes it, on which harness and model and at what effort, writes the part's brief and records why. Pre-release. |
 | [*subagent-return*](subagent-return/) | Checks each subagent's report as it comes back, before you act on it, and records each result. A failure holds the session until you record what you decided. Pre-release. |
@@ -33,7 +34,7 @@ In Claude Code, *persona-judge* and *agent-identity* also install as plugins fro
 /plugin install agent-identity@camparkr-skills
 ```
 
-*subagent-triage* and *subagent-return* have no installer yet. Each README's 'Install' section says how to link them by hand, beside *subagent-ledger*.
+*session-handoff*, *subagent-triage* and *subagent-return* have no installer yet. Each README's 'Install' section says how to link them by hand, the last two beside *subagent-ledger*.
 
 Each skill's README covers the skill's purpose, its audience and its use.
 

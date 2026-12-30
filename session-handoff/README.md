@@ -115,8 +115,8 @@ file is not there.
 
 ## Skills it works with
 
-- **agent-ethics**, not yet public, drafts the session's account. Without it, the agent reflects by hand, as the
-  close procedure says.
+- **agent-ethics**, a pre-release in this collection, drafts the session's account. Without it, the agent reflects by
+  hand, as the close procedure says.
 - **subagent-ledger** keeps the ledger: every call a session makes outside itself, with its cost.
 - **subagent-triage** plans the second agent: its model, effort and brief.
 - **subagent-return** checks what the second agent hands back against what it actually wrote.

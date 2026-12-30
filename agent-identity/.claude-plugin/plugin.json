@@ -1,0 +1,15 @@
+{
+  "name": "agent-identity",
+  "version": "0.1.0",
+  "description": "Shows what an AI agent can reach and who answers for it, from its definition file. Reviews Claude Code and Gemini CLI subagents (.claude/agents/*.md, .gemini/agents/*.md) and Codex and GitHub Copilot custom agents (.codex/agents/*.toml, .github/agents/*.agent.md), and scores each on access and accountability with the lines behind the score. Use when someone asks what an agent can do, touch, run or connect to, whether it has more tools or permissions than its job needs, whether it can delete or send without asking, whether its file holds a key, who owns it, when it was last reviewed or where its actions are logged, or wants to check an agent someone else wrote before installing it. Triggers: /agent-identity, review an agent's access, check a subagent's permissions, find an agent's owner. Changes no file. Not for how well an agent's instructions are written or why it ignores them (use persona-judge), CLAUDE.md or AGENTS.md, skills, settings, hooks or server configuration, or writing an agent.",
+  "author": {
+    "name": "camparkr"
+  },
+  "skills": [
+    "./skill"
+  ],
+  "agents": [
+    "./plugin/agents/agent-identity-reviewer.md"
+  ],
+  "hooks": "./plugin/hooks/hooks.json"
+}

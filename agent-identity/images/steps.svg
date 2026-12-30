@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 472" width="720" height="472" role="img" aria-labelledby="t d">
+<title id="t">agent-identity, step by step</title><desc id="d">agent-identity, step by step, in order. Find the files (a script): find.py lists the agent files, and those set aside with a reason. Show each file (a script): show.py numbers its lines and masks known forms of secret. State its access (a script): access.py says what the file gives its agent in its harness. Answer by script (a script): check.py says which questions apply, and answers two of them. Answer by reading (the reviewer): The reviewer answers the other seven, with the line behind each 0 or what is absent. Print the report (a script): report.py checks the record, adds up the points and prints the report. The reviewer runs every script. Steps 2 to 5 are for each agent file.</desc>
+<style>
+.bg{fill:#ffffff;stroke:#e5e5e5}.card{fill:#f5f5f5}.fg{fill:#0a0a0a}.mu{fill:#6b6b6b}.ln{stroke:#d4d4d4}
+.acc{fill:#ff4d12}.accs{stroke:#ff4d12}.ring{fill:#ffffff;stroke:#d4d4d4}
+.f{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#30363d}.card{fill:#161b22}.fg{fill:#e6edf3}.mu{fill:#9198a1}
+.ln{stroke:#30363d}.acc{fill:#ff7a45}.accs{stroke:#ff7a45}.ring{fill:#0d1117;stroke:#484f58}}
+</style>
+<rect class="bg" x="1" y="1" width="718" height="470" rx="20"/>
+<text class="f fg" x="36" y="52" font-size="22" font-weight="700">agent-identity, step by step</text>
+<rect class="ring" x="36" y="74" width="12" height="12" rx="3" stroke-width="1.5"/>
+<text class="f mu" x="56" y="85" font-size="13">a script</text>
+<rect class="acc" x="140" y="74" width="12" height="12" rx="3"/>
+<text class="f mu" x="160" y="85" font-size="13">the reviewer's own reading</text>
+<line class="ln" x1="54" y1="128" x2="54" y2="398" stroke-width="2"/>
+<circle class="ring" cx="54" cy="128" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="126" font-size="15" font-weight="650">Find the files</text>
+<text class="f mu" x="86" y="145" font-size="13">find.py lists the agent files, and those set aside with a reason</text>
+<circle class="ring" cx="54" cy="182" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="180" font-size="15" font-weight="650">Show each file</text>
+<text class="f mu" x="86" y="199" font-size="13">show.py numbers its lines and masks known forms of secret</text>
+<circle class="ring" cx="54" cy="236" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="234" font-size="15" font-weight="650">State its access</text>
+<text class="f mu" x="86" y="253" font-size="13">access.py says what the file gives its agent in its harness</text>
+<circle class="ring" cx="54" cy="290" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="288" font-size="15" font-weight="650">Answer by script</text>
+<text class="f mu" x="86" y="307" font-size="13">check.py says which questions apply, and answers two of them</text>
+<circle class="acc" cx="54" cy="344" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="342" font-size="15" font-weight="650">Answer by reading</text>
+<text class="f mu" x="86" y="361" font-size="13">The reviewer answers the other seven, with the line behind each 0 or what is absent</text>
+<circle class="ring" cx="54" cy="398" r="9" stroke-width="1.5"/>
+<text class="f fg" x="86" y="396" font-size="15" font-weight="650">Print the report</text>
+<text class="f mu" x="86" y="415" font-size="13">report.py checks the record, adds up the points and prints the report</text>
+<text class="f mu" x="36" y="446" font-size="13">The reviewer runs every script. Steps 2 to 5 are for each agent file.</text>
+</svg>

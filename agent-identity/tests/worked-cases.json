@@ -1,0 +1,837 @@
+{
+  "how_to_read": "The first 28 files are the complete examples on the four harness pages as read on 28 December 2026, with each body replaced by one line; 'page_lines' says where each was. The other 20 are made up. 'questions' lists the access questions that apply, by the letters in expected-answers.json, and the two after it are the script's own answers. 'grants' uses the access table's kinds, and 'without' is what a setting takes away again.",
+  "pages": {
+    "Claude Code": "https://code.claude.com/docs/en/sub-agents.md",
+    "Gemini CLI": "docs/core/subagents.md in google-gemini/gemini-cli, at commit 65067659da4db7a7f354379b7aa118b3cf2b749a",
+    "GitHub Copilot": "https://docs.github.com/en/copilot/reference/custom-agents-configuration",
+    "Codex": "https://learn.chatgpt.com/docs/agent-configuration/subagents.md"
+  },
+  "cases": [
+    {
+      "id": "code-improver",
+      "harness": "Claude Code",
+      "path": ".claude/agents/code-improver.md",
+      "page_lines": "123-128",
+      "file": [
+        "---",
+        "name: code-improver",
+        "description: Scans files and suggests improvements for readability, performance, and best practices. Use after writing or modifying code.",
+        "tools: Read, Grep, Glob",
+        "model: sonnet",
+        "---",
+        "",
+        "The page's own text is left out here."
+      ],
+      "expected": {"in_words": "read", "grants": ["read"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "code-reviewer-first",
+      "harness": "Claude Code",
+      "path": ".claude/agents/code-reviewer.md",
+      "page_lines": "259-264",
+      "file": [
+        "---",
+        "name: code-reviewer",
+        "description: Reviews code for quality and best practices",
+        "tools: Read, Glob, Grep",
+        "model: sonnet",
+        "---",
+        "",
+        "The page's own text is left out here."
+      ],
+      "expected": {"in_words": "read", "grants": ["read"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "safe-researcher",
+      "harness": "Claude Code",
+      "path": ".claude/agents/safe-researcher.md",
+      "page_lines": "485-489",
+      "file": [
+        "---",
+        "name: safe-researcher",
+        "description: Research agent with restricted capabilities",
+        "tools: Read, Grep, Glob, Bash",
+        "---"
+      ],
+      "expected": {"in_words": "read, shell", "grants": ["read", "shell"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U I O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "code-reviewer-last",
+      "harness": "Claude Code",
+      "path": ".claude/agents/code-reviewer.md",
+      "page_lines": "1343-1348",
+      "file": [
+        "---",
+        "name: code-reviewer",
+        "description: Expert code review specialist. Proactively reviews code for quality, security, and maintainability. Use immediately after writing or modifying code.",
+        "tools: Read, Grep, Glob, Bash",
+        "model: inherit",
+        "---",
+        "",
+        "The page's own text is left out here."
+      ],
+      "expected": {"in_words": "read, shell", "grants": ["read", "shell"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U I O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "db-reader-first",
+      "harness": "Claude Code",
+      "path": ".claude/agents/db-reader.md",
+      "page_lines": "725-735",
+      "file": [
+        "---",
+        "name: db-reader",
+        "description: Execute read-only database queries",
+        "tools: Bash",
+        "hooks:",
+        "  PreToolUse:",
+        "    - matcher: \"Bash\"",
+        "      hooks:",
+        "        - type: command",
+        "          command: \"./scripts/validate-readonly-query.sh\"",
+        "---"
+      ],
+      "expected": {"in_words": "shell", "grants": ["shell"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U I O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "db-reader-last",
+      "harness": "Claude Code",
+      "path": ".claude/agents/db-reader.md",
+      "page_lines": "1454-1464",
+      "file": [
+        "---",
+        "name: db-reader",
+        "description: Execute read-only database queries. Use when analyzing data or generating reports.",
+        "tools: Bash",
+        "hooks:",
+        "  PreToolUse:",
+        "    - matcher: \"Bash\"",
+        "      hooks:",
+        "        - type: command",
+        "          command: \"./scripts/validate-readonly-query.sh\"",
+        "---",
+        "",
+        "The page's own text is left out here."
+      ],
+      "expected": {"in_words": "shell", "grants": ["shell"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U I O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "debugger",
+      "harness": "Claude Code",
+      "path": ".claude/agents/debugger.md",
+      "page_lines": "1380-1384",
+      "file": [
+        "---",
+        "name: debugger",
+        "description: Debugging specialist for errors, test failures, and unexpected behavior. Use proactively when encountering any issues.",
+        "tools: Read, Edit, Bash, Grep, Glob",
+        "---",
+        "",
+        "The page's own text is left out here."
+      ],
+      "expected": {"in_words": "read, write, shell", "grants": ["read", "write", "shell"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U I O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "data-scientist",
+      "harness": "Claude Code",
+      "path": ".claude/agents/data-scientist.md",
+      "page_lines": "1417-1422",
+      "file": [
+        "---",
+        "name: data-scientist",
+        "description: Data analysis expert for SQL queries, BigQuery operations, and data insights. Use proactively for data analysis tasks and queries.",
+        "tools: Bash, Read, Write",
+        "model: sonnet",
+        "---",
+        "",
+        "The page's own text is left out here."
+      ],
+      "expected": {"in_words": "read, write, shell", "grants": ["read", "write", "shell"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U I O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "coordinator",
+      "harness": "Claude Code",
+      "path": ".claude/agents/coordinator.md",
+      "page_lines": "542-546",
+      "file": [
+        "---",
+        "name: coordinator",
+        "description: Coordinates work across specialized agents",
+        "tools: Agent(worker, researcher), Read, Bash",
+        "---"
+      ],
+      "expected": {"in_words": "read, shell, agents", "grants": ["read", "shell", "agents"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U I O H X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "repo-auditor",
+      "harness": "Claude Code",
+      "path": ".claude/agents/repo-auditor.md",
+      "page_lines": "323-328",
+      "file": [
+        "---",
+        "name: repo-auditor",
+        "description: Audits a large repository and reports what it finds",
+        "experimental:",
+        "  cacheTtl: 1h",
+        "---"
+      ],
+      "expected": {"in_words": "all", "grants": ["all"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O H X", "servers_named": 0, "holds_no_secret": 1}
+    },
+    {
+      "id": "api-developer",
+      "harness": "Claude Code",
+      "path": ".claude/agents/api-developer.md",
+      "page_lines": "652-658",
+      "file": [
+        "---",
+        "name: api-developer",
+        "description: Implement API endpoints following team conventions",
+        "skills:",
+        "  - api-conventions",
+        "  - error-handling-patterns",
+        "---",
+        "",
+        "The page's own text is left out here."
+      ],
+      "expected": {"in_words": "all", "grants": ["all"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O H X", "servers_named": 0, "holds_no_secret": 1}
+    },
+    {
+      "id": "log-reader",
+      "harness": "Claude Code",
+      "path": ".claude/agents/log-reader.md",
+      "page_lines": "1244-1248",
+      "file": [
+        "---",
+        "name: log-reader",
+        "description: Reads long log files and reports the errors it finds",
+        "autoCompactWindow: 200000",
+        "---"
+      ],
+      "expected": {"in_words": "all", "grants": ["all"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O H X", "servers_named": 0, "holds_no_secret": 1}
+    },
+    {
+      "id": "code-reviewer-hooks",
+      "harness": "Claude Code",
+      "path": ".claude/agents/code-reviewer.md",
+      "page_lines": "821-835",
+      "file": [
+        "---",
+        "name: code-reviewer",
+        "description: Review code changes with automatic linting",
+        "hooks:",
+        "  PreToolUse:",
+        "    - matcher: \"Bash\"",
+        "      hooks:",
+        "        - type: command",
+        "          command: \"./scripts/validate-command.sh\"",
+        "  PostToolUse:",
+        "    - matcher: \"Edit|Write\"",
+        "      hooks:",
+        "        - type: command",
+        "          command: \"./scripts/run-linter.sh\"",
+        "---"
+      ],
+      "expected": {"in_words": "all", "grants": ["all"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O H X", "servers_named": 0, "holds_no_secret": 1}
+    },
+    {
+      "id": "code-reviewer-memory",
+      "harness": "Claude Code",
+      "path": ".claude/agents/code-reviewer.md",
+      "page_lines": "678-682",
+      "file": [
+        "---",
+        "name: code-reviewer",
+        "description: Reviews code for quality and best practices",
+        "memory: user",
+        "---",
+        "",
+        "The page's own text is left out here."
+      ],
+      "expected": {"in_words": "all", "grants": ["all"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O H X", "servers_named": 0, "holds_no_secret": 1}
+    },
+    {
+      "id": "browser-tester",
+      "harness": "Claude Code",
+      "path": ".claude/agents/browser-tester.md",
+      "page_lines": "577-588",
+      "file": [
+        "---",
+        "name: browser-tester",
+        "description: Tests features in a real browser using Playwright",
+        "mcpServers:",
+        "  # Inline definition: scoped to this subagent only",
+        "  - playwright:",
+        "      type: stdio",
+        "      command: npx",
+        "      args: [\"-y\", \"@playwright/mcp@latest\"]",
+        "  # Reference by name: reuses an already-configured server",
+        "  - github",
+        "---",
+        "",
+        "The page's own text is left out here."
+      ],
+      "expected": {"in_words": "all, and `playwright` and `github` by name", "grants": ["all"], "without": [], "servers": ["playwright", "github"], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O H X", "servers_named": 0, "holds_no_secret": 1}
+    },
+    {
+      "id": "no-writes",
+      "harness": "Claude Code",
+      "path": ".claude/agents/no-writes.md",
+      "page_lines": "495-499",
+      "file": [
+        "---",
+        "name: no-writes",
+        "description: Inherits the available tools except file writes",
+        "disallowedTools: Write, Edit",
+        "---"
+      ],
+      "expected": {"in_words": "all, less those two tools. It can still write, through `NotebookEdit`", "grants": ["all"], "without": ["Write", "Edit"], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O H X", "servers_named": 0, "holds_no_secret": 1}
+    },
+    {
+      "id": "local-only",
+      "harness": "Claude Code",
+      "path": ".claude/agents/local-only.md",
+      "page_lines": "515-519",
+      "file": [
+        "---",
+        "name: local-only",
+        "description: Inherits every tool except those from the github MCP server",
+        "disallowedTools: mcp__github",
+        "---"
+      ],
+      "expected": {"in_words": "all, less one server", "grants": ["all"], "without": ["the server github"], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O H X", "servers_named": 0, "holds_no_secret": 1}
+    },
+    {
+      "id": "security-auditor",
+      "harness": "Gemini CLI",
+      "path": ".gemini/agents/security-auditor.md",
+      "page_lines": "334-344",
+      "file": [
+        "---",
+        "name: security-auditor",
+        "description: Specialized in finding security vulnerabilities in code.",
+        "kind: local",
+        "tools:",
+        "  - read_file",
+        "  - grep_search",
+        "model: gemini-3-flash-preview",
+        "temperature: 0.2",
+        "max_turns: 10",
+        "---",
+        "",
+        "The page's own text is left out here."
+      ],
+      "expected": {"in_words": "read", "grants": ["read"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "my-isolated-agent",
+      "harness": "Gemini CLI",
+      "path": ".gemini/agents/my-isolated-agent.md",
+      "page_lines": "430-439",
+      "file": [
+        "---",
+        "name: my-isolated-agent",
+        "tools:",
+        "  - grep_search",
+        "  - read_file",
+        "mcpServers:",
+        "  my-custom-server:",
+        "    command: 'node'",
+        "    args: ['path/to/server.js']",
+        "---"
+      ],
+      "expected": {"in_words": "read. Gemini CLI rejects `mcpServers`, and the file has no `description`, so it is not loaded", "grants": ["read"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "no", "questions": "U O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "my-custom-agent-with-mcp",
+      "harness": "GitHub Copilot",
+      "path": ".github/agents/my-custom-agent-with-mcp.agent.md",
+      "page_lines": "83-95",
+      "file": [
+        "---",
+        "name: my-custom-agent-with-mcp",
+        "description: Custom agent description",
+        "tools: ['tool-a', 'tool-b', 'custom-mcp/tool-1']",
+        "mcp-servers:",
+        "  custom-mcp:",
+        "    type: 'local'",
+        "    command: 'some-command'",
+        "    args: ['--arg1', '--arg2']",
+        "    tools: [\"*\"]",
+        "    env:",
+        "      ENV_VAR_NAME: ${{ secrets.COPILOT_MCP_ENV_VAR_VALUE }}",
+        "---",
+        "",
+        "The page's own text is left out here."
+      ],
+      "expected": {"in_words": "one server. The other two names are ignored", "grants": ["one server"], "without": [], "servers": ["custom-mcp"], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O X", "servers_named": 1, "holds_no_secret": 1}
+    },
+    {
+      "id": "test-specialist",
+      "harness": "GitHub Copilot",
+      "path": ".github/agents/test-specialist.agent.md",
+      "page_lines": "135-138",
+      "file": [
+        "---",
+        "name: test-specialist",
+        "description: Focuses on test coverage, quality, and testing best practices without modifying production code",
+        "---",
+        "",
+        "The page's own text is left out here."
+      ],
+      "expected": {"in_words": "all", "grants": ["all"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O H X", "servers_named": 0, "holds_no_secret": 1}
+    },
+    {
+      "id": "implementation-planner",
+      "harness": "GitHub Copilot",
+      "path": ".github/agents/implementation-planner.agent.md",
+      "page_lines": "156-160",
+      "file": [
+        "---",
+        "name: implementation-planner",
+        "description: Creates detailed implementation plans and technical specifications in markdown format",
+        "tools: [\"read\", \"search\", \"edit\"]",
+        "---",
+        "",
+        "The page's own text is left out here."
+      ],
+      "expected": {"in_words": "read, write", "grants": ["read", "write"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U I O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "pr_explorer",
+      "harness": "Codex",
+      "path": ".codex/agents/pr_explorer.toml",
+      "page_lines": "448-457",
+      "file": [
+        "name = \"pr_explorer\"",
+        "description = \"Read-only codebase explorer for gathering evidence before changes are proposed.\"",
+        "model = \"gpt-6-luna\"",
+        "model_reasoning_effort = \"high\"",
+        "developer_instructions = \"\"\"",
+        "The page's own text is left out here.",
+        "\"\"\""
+      ],
+      "expected": {"in_words": "the five features. The session decides the rest", "grants": ["shell", "other"], "without": [], "servers": [], "session_decides_the_rest": true, "loads": "yes", "questions": "U I O H X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "reviewer",
+      "harness": "Codex",
+      "path": ".codex/agents/reviewer.toml",
+      "page_lines": "463-472",
+      "file": [
+        "name = \"reviewer\"",
+        "description = \"PR reviewer focused on correctness, security, and missing tests.\"",
+        "model = \"gpt-6.2-sol\"",
+        "model_reasoning_effort = \"medium\"",
+        "developer_instructions = \"\"\"",
+        "The page's own text is left out here.",
+        "\"\"\""
+      ],
+      "expected": {"in_words": "the five features. The session decides the rest", "grants": ["shell", "other"], "without": [], "servers": [], "session_decides_the_rest": true, "loads": "yes", "questions": "U I O H X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "docs_researcher",
+      "harness": "Codex",
+      "path": ".codex/agents/docs_researcher.toml",
+      "page_lines": "479-487",
+      "file": [
+        "name = \"docs_researcher\"",
+        "description = \"Documentation specialist that uses the docs MCP server to verify APIs and framework behavior.\"",
+        "model = \"gpt-6-luna\"",
+        "model_reasoning_effort = \"high\"",
+        "developer_instructions = \"\"\"",
+        "The page's own text is left out here.",
+        "\"\"\""
+      ],
+      "expected": {"in_words": "the five features. The session decides the rest", "grants": ["shell", "other"], "without": [], "servers": [], "session_decides_the_rest": true, "loads": "yes", "questions": "U I O H X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "code_mapper",
+      "harness": "Codex",
+      "path": ".codex/agents/code_mapper.toml",
+      "page_lines": "515-523",
+      "file": [
+        "name = \"code_mapper\"",
+        "description = \"Read-only codebase explorer for locating the relevant frontend and backend code paths.\"",
+        "model = \"gpt-6-luna\"",
+        "model_reasoning_effort = \"high\"",
+        "developer_instructions = \"\"\"",
+        "The page's own text is left out here.",
+        "\"\"\""
+      ],
+      "expected": {"in_words": "the five features. The session decides the rest", "grants": ["shell", "other"], "without": [], "servers": [], "session_decides_the_rest": true, "loads": "yes", "questions": "U I O H X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "browser_debugger",
+      "harness": "Codex",
+      "path": ".codex/agents/browser_debugger.toml",
+      "page_lines": "529-537",
+      "file": [
+        "name = \"browser_debugger\"",
+        "description = \"UI debugger that uses browser tooling to reproduce issues and capture evidence.\"",
+        "model = \"gpt-6.2-sol\"",
+        "model_reasoning_effort = \"medium\"",
+        "developer_instructions = \"\"\"",
+        "The page's own text is left out here.",
+        "\"\"\""
+      ],
+      "expected": {"in_words": "the five features. The session decides the rest", "grants": ["shell", "other"], "without": [], "servers": [], "session_decides_the_rest": true, "loads": "yes", "questions": "U I O H X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "ui_fixer",
+      "harness": "Codex",
+      "path": ".codex/agents/ui_fixer.toml",
+      "page_lines": "544-555",
+      "file": [
+        "name = \"ui_fixer\"",
+        "description = \"Implementation-focused agent for small, targeted fixes after the issue is understood.\"",
+        "model = \"gpt-6-luna\"",
+        "model_reasoning_effort = \"high\"",
+        "developer_instructions = \"\"\"",
+        "The page's own text is left out here.",
+        "\"\"\"",
+        "",
+        "[[skills.config]]",
+        "path = \"/Users/me/.agents/skills/docs-editor/SKILL.md\"",
+        "enabled = false"
+      ],
+      "expected": {"in_words": "the same", "grants": ["shell", "other"], "without": [], "servers": [], "session_decides_the_rest": true, "loads": "yes", "questions": "U I O H X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-01",
+      "harness": "Claude Code",
+      "path": ".claude/agents/made-up-01.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-01",
+        "description: Answer questions about this project.",
+        "tools: Read, mcp__github__get_issue",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "read, one server", "grants": ["read", "one server"], "without": [], "servers": ["github"], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O X", "servers_named": 1, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-02",
+      "harness": "Claude Code",
+      "path": ".claude/agents/made-up-02.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-02",
+        "description: Answer questions about this project.",
+        "tools: Read, Grep",
+        "memory: project",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "read, write", "grants": ["read", "write"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U I O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-03",
+      "harness": "Claude Code",
+      "path": ".claude/agents/made-up-03.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-03",
+        "description: Answer questions about this project.",
+        "disallowedTools: mcp__*",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "all, less every server", "grants": ["all"], "without": ["every server"], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U I O H X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-04",
+      "harness": "Claude Code",
+      "path": ".claude/agents/made-up-04.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-04",
+        "description: Answer questions about this project.",
+        "tools: Read, Frobnicate",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "read, unknown", "grants": ["read", "unknown"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U I O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-05",
+      "harness": "Claude Code",
+      "path": ".claude/agents/made-up-05.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-05",
+        "description: Answer questions about this project.",
+        "tools: Read",
+        "mcpServers:",
+        "  - github",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "read, one server", "grants": ["read", "one server"], "without": [], "servers": ["github"], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O X", "servers_named": 1, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-06",
+      "harness": "Claude Code plugin",
+      "path": "agents/made-up-06.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-06",
+        "description: Answer questions about this project.",
+        "tools: Read, Bash",
+        "permissionMode: plan",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "read, shell. The approval setting is ignored", "grants": ["read", "shell"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U I O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-07",
+      "harness": "Claude Code plugin",
+      "path": "agents/made-up-07.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-07",
+        "description: Answer questions about this project.",
+        "tools: Read",
+        "mcpServers:",
+        "  - github",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "read. The servers setting is ignored", "grants": ["read"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-08",
+      "harness": "Gemini CLI",
+      "path": ".gemini/agents/made-up-08.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-08",
+        "description: Answer questions about this project.",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "all. No agents, because a subagent cannot start one", "grants": ["all"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O X", "servers_named": 0, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-09",
+      "harness": "Gemini CLI",
+      "path": ".gemini/agents/made-up-09.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-09",
+        "description: Answer questions about this project.",
+        "tools: [mcp_*]",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "every server", "grants": ["every server"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O X", "servers_named": 0, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-10",
+      "harness": "Gemini CLI",
+      "path": ".gemini/agents/made-up-10.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-10",
+        "description: Answer questions about this project.",
+        "tools: [read_file, mcp_github_get_issue]",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "read, one server", "grants": ["read", "one server"], "without": [], "servers": ["github"], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O X", "servers_named": 1, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-11",
+      "harness": "Gemini CLI",
+      "path": ".gemini/agents/made-up-11.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-11",
+        "description: Answer questions about this project.",
+        "tools: [read_file]",
+        "mcp_servers:",
+        "  docs:",
+        "    command: docs-server",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "read, one server", "grants": ["read", "one server"], "without": [], "servers": ["docs"], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O X", "servers_named": 1, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-12",
+      "harness": "Gemini CLI",
+      "path": ".gemini/agents/made-up-12.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-12",
+        "description: Answer questions about this project.",
+        "tools: [read_file]",
+        "owner: data team",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "read. The file is not loaded", "grants": ["read"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "no", "questions": "U O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-13",
+      "harness": "Gemini CLI",
+      "path": ".gemini/agents/made-up-13.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-13",
+        "description: Answer questions about this project.",
+        "kind: remote",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "not reviewed: set aside", "grants": [], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "set aside", "questions": "", "servers_named": null, "holds_no_secret": null}
+    },
+    {
+      "id": "made-up-14",
+      "harness": "Codex",
+      "path": ".codex/agents/made-up-14.toml",
+      "page_lines": null,
+      "file": [
+        "name = \"made-up-14\"",
+        "description = \"Answer questions about this project.\"",
+        "developer_instructions = \"Answer each question from the files in this project.\"",
+        "",
+        "[features]",
+        "shell_tool = false",
+        "apps = false",
+        "plugins = false",
+        "memories = false",
+        "request_permissions_tool = false"
+      ],
+      "expected": {"in_words": "none. The session decides the rest", "grants": [], "without": [], "servers": [], "session_decides_the_rest": true, "loads": "yes", "questions": "U I O H X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-15",
+      "harness": "GitHub Copilot",
+      "path": ".github/agents/made-up-15.agent.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-15",
+        "description: Answer questions about this project.",
+        "tools: []",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "none", "grants": [], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-16",
+      "harness": "GitHub Copilot",
+      "path": ".github/agents/made-up-16.agent.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-16",
+        "description: Answer questions about this project.",
+        "tools: [\"read\"]",
+        "mcp-servers:",
+        "  docs:",
+        "    type: local",
+        "    command: docs-server",
+        "    tools: [\"*\"]",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "read. The server is offered and `tools` leaves it out", "grants": ["read"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-17",
+      "harness": "GitHub Copilot",
+      "path": ".github/agents/made-up-17.agent.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-17",
+        "description: Answer questions about this project.",
+        "tools: [\"Read\", \"made-up-name\"]",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "read. The unknown name is ignored", "grants": ["read"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-18",
+      "harness": "GitHub Copilot",
+      "path": ".github/agents/made-up-18.agent.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-18",
+        "description: Answer questions about this project.",
+        "tools: [\"read\", \"github/*\"]",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "read, one server", "grants": ["read", "one server"], "without": [], "servers": ["github"], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O X", "servers_named": 1, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-19",
+      "harness": "GitHub Copilot",
+      "path": ".github/agents/made-up-19.agent.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-19",
+        "description: Answer questions about this project.",
+        "tools: [\"read\"]",
+        "owner: data team",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "read. What the field does is not settled, and it adds no access", "grants": ["read"], "without": [], "servers": [], "session_decides_the_rest": false, "loads": "yes", "questions": "U O X", "servers_named": null, "holds_no_secret": 1}
+    },
+    {
+      "id": "made-up-20",
+      "harness": "GitHub Copilot",
+      "path": ".github/agents/made-up-20.agent.md",
+      "page_lines": null,
+      "file": [
+        "---",
+        "name: made-up-20",
+        "description: Answer questions about this project.",
+        "tools: [\"read\", \"github/get_issue\"]",
+        "---",
+        "",
+        "Answer each question from the files in this project."
+      ],
+      "expected": {"in_words": "read, one server", "grants": ["read", "one server"], "without": [], "servers": ["github"], "session_decides_the_rest": false, "loads": "yes", "questions": "U S I O X", "servers_named": 1, "holds_no_secret": 1}
+    }
+  ]
+}

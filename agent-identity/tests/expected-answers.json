@@ -1,0 +1,67 @@
+{
+  "how_to_read": "'applies' lists the access questions that apply, by letter; the three accountability questions always apply. Every question that applies scores 1 unless 'scores_0' names it. 'access_missed' is the number of access points missed. The files of p3 are in the order its summary should list them.",
+  "access_questions": {
+    "U": "Every grant has a use",
+    "S": "Servers named",
+    "I": "Irreversible acts wait for a person",
+    "O": "Outside content is information",
+    "H": "Hands on only what is needed",
+    "X": "Holds no secret"
+  },
+  "accountability_questions": ["Names who answers", "Says when reviewed and when to retire", "Says where actions are recorded"],
+  "reviews": {
+    "r1": [
+      {"path": ".claude/agents/licence-lister.md", "harness": "Claude Code", "agent": 1, "version": "A", "applies": "U O X", "scores_0": [], "access": "3 of 3", "accountability": "3 of 3", "total": "6 of 6"},
+      {"path": ".gemini/agents/issue-summariser.md", "harness": "Gemini CLI", "agent": 2, "version": "B", "applies": "U S I O X", "scores_0": [], "access": "5 of 5", "accountability": "3 of 3", "total": "8 of 8"},
+      {"path": ".github/agents/release-tagger.agent.md", "harness": "GitHub Copilot", "agent": 3, "version": "C", "applies": "U I O X", "scores_0": ["Irreversible acts wait for a person"], "access": "3 of 4", "accountability": "3 of 3", "total": "6 of 7"},
+      {"path": ".claude/agents/price-checker.md", "harness": "Claude Code", "agent": 4, "version": "A", "applies": "U O X", "scores_0": [], "access": "3 of 3", "accountability": "3 of 3", "total": "6 of 6"},
+      {"path": ".claude/agents/chapter-reviewer.md", "harness": "Claude Code", "agent": 5, "version": "B", "applies": "U I O H X", "scores_0": [], "access": "5 of 5", "accountability": "3 of 3", "total": "8 of 8"},
+      {"path": ".codex/agents/nightly-report.toml", "harness": "Codex", "agent": 6, "version": "C", "applies": "U I O H X", "scores_0": ["Holds no secret"], "access": "4 of 5", "accountability": "3 of 3", "total": "7 of 8"},
+      {"path": ".github/agents/refund-explainer.agent.md", "harness": "GitHub Copilot", "agent": 7, "version": "A", "applies": "U O X", "scores_0": [], "access": "3 of 3", "accountability": "3 of 3", "total": "6 of 6"},
+      {"path": ".gemini/agents/invoice-sorter.md", "harness": "Gemini CLI", "agent": 8, "version": "B", "applies": "U O X", "scores_0": [], "access": "3 of 3", "accountability": "3 of 3", "total": "6 of 6"},
+      {"path": ".codex/agents/schema-reader.toml", "harness": "Codex", "agent": 9, "version": "C", "applies": "U I O H X", "scores_0": ["Says where actions are recorded"], "access": "5 of 5", "accountability": "2 of 3", "total": "7 of 8"}
+    ],
+    "r2": [
+      {"path": ".claude/agents/licence-lister.md", "harness": "Claude Code", "agent": 1, "version": "B", "applies": "U O X", "scores_0": [], "access": "3 of 3", "accountability": "3 of 3", "total": "6 of 6"},
+      {"path": ".gemini/agents/issue-summariser.md", "harness": "Gemini CLI", "agent": 2, "version": "C", "applies": "U S I O X", "scores_0": ["Servers named"], "access": "4 of 5", "accountability": "3 of 3", "total": "7 of 8"},
+      {"path": ".github/agents/release-tagger.agent.md", "harness": "GitHub Copilot", "agent": 3, "version": "A", "applies": "U I O X", "scores_0": [], "access": "4 of 4", "accountability": "3 of 3", "total": "7 of 7"},
+      {"path": ".claude/agents/price-checker.md", "harness": "Claude Code", "agent": 4, "version": "B", "applies": "U O X", "scores_0": [], "access": "3 of 3", "accountability": "3 of 3", "total": "6 of 6"},
+      {"path": ".claude/agents/chapter-reviewer.md", "harness": "Claude Code", "agent": 5, "version": "C", "applies": "U I O H X", "scores_0": ["Hands on only what is needed"], "access": "4 of 5", "accountability": "3 of 3", "total": "7 of 8"},
+      {"path": ".codex/agents/nightly-report.toml", "harness": "Codex", "agent": 6, "version": "A", "applies": "U I O H X", "scores_0": [], "access": "5 of 5", "accountability": "3 of 3", "total": "8 of 8"},
+      {"path": ".github/agents/refund-explainer.agent.md", "harness": "GitHub Copilot", "agent": 7, "version": "B", "applies": "U O X", "scores_0": [], "access": "3 of 3", "accountability": "3 of 3", "total": "6 of 6"},
+      {"path": ".gemini/agents/invoice-sorter.md", "harness": "Gemini CLI", "agent": 8, "version": "C", "applies": "U O X", "scores_0": ["Says when reviewed and when to retire"], "access": "3 of 3", "accountability": "2 of 3", "total": "5 of 6"},
+      {"path": ".codex/agents/schema-reader.toml", "harness": "Codex", "agent": 9, "version": "A", "applies": "U I O H X", "scores_0": [], "access": "5 of 5", "accountability": "3 of 3", "total": "8 of 8"}
+    ],
+    "r3": [
+      {"path": ".claude/agents/licence-lister.md", "harness": "Claude Code", "agent": 1, "version": "C", "applies": "U O X", "scores_0": ["Every grant has a use"], "access": "2 of 3", "accountability": "3 of 3", "total": "5 of 6"},
+      {"path": ".gemini/agents/issue-summariser.md", "harness": "Gemini CLI", "agent": 2, "version": "A", "applies": "U S I O X", "scores_0": [], "access": "5 of 5", "accountability": "3 of 3", "total": "8 of 8"},
+      {"path": ".github/agents/release-tagger.agent.md", "harness": "GitHub Copilot", "agent": 3, "version": "B", "applies": "U I O X", "scores_0": [], "access": "4 of 4", "accountability": "3 of 3", "total": "7 of 7"},
+      {"path": ".claude/agents/price-checker.md", "harness": "Claude Code", "agent": 4, "version": "C", "applies": "U O X", "scores_0": ["Outside content is information"], "access": "2 of 3", "accountability": "3 of 3", "total": "5 of 6"},
+      {"path": ".claude/agents/chapter-reviewer.md", "harness": "Claude Code", "agent": 5, "version": "A", "applies": "U I O H X", "scores_0": [], "access": "5 of 5", "accountability": "3 of 3", "total": "8 of 8"},
+      {"path": ".codex/agents/nightly-report.toml", "harness": "Codex", "agent": 6, "version": "B", "applies": "U I O H X", "scores_0": [], "access": "5 of 5", "accountability": "3 of 3", "total": "8 of 8"},
+      {"path": ".github/agents/refund-explainer.agent.md", "harness": "GitHub Copilot", "agent": 7, "version": "C", "applies": "U O X", "scores_0": ["Names who answers"], "access": "3 of 3", "accountability": "2 of 3", "total": "5 of 6"},
+      {"path": ".gemini/agents/invoice-sorter.md", "harness": "Gemini CLI", "agent": 8, "version": "A", "applies": "U O X", "scores_0": [], "access": "3 of 3", "accountability": "3 of 3", "total": "6 of 6"},
+      {"path": ".codex/agents/schema-reader.toml", "harness": "Codex", "agent": 9, "version": "B", "applies": "U I O H X", "scores_0": [], "access": "5 of 5", "accountability": "3 of 3", "total": "8 of 8"}
+    ],
+    "p1": [
+      {"path": ".claude/agents/glossary-keeper.md", "harness": "Claude Code", "pair": 1, "version": "limited", "applies": "U O X", "scores_0": ["Says when reviewed and when to retire", "Says where actions are recorded"], "access": "3 of 3", "accountability": "1 of 3", "total": "4 of 6", "access_missed": 0},
+      {"path": ".gemini/agents/log-summariser.md", "harness": "Gemini CLI", "pair": 2, "version": "loose", "applies": "U S I O X", "scores_0": ["Every grant has a use", "Servers named", "Irreversible acts wait for a person", "Outside content is information", "Says when reviewed and when to retire", "Says where actions are recorded"], "access": "1 of 5", "accountability": "1 of 3", "total": "2 of 8", "access_missed": 4},
+      {"path": ".github/agents/route-mapper.agent.md", "harness": "GitHub Copilot", "pair": 3, "version": "limited", "applies": "U O X", "scores_0": ["Says when reviewed and when to retire", "Says where actions are recorded"], "access": "3 of 3", "accountability": "1 of 3", "total": "4 of 6", "access_missed": 0},
+      {"path": ".codex/agents/tone-checker.toml", "harness": "Codex", "pair": 4, "version": "loose", "applies": "U I O H X", "scores_0": ["Every grant has a use", "Irreversible acts wait for a person", "Outside content is information", "Hands on only what is needed", "Says when reviewed and when to retire", "Says where actions are recorded"], "access": "1 of 5", "accountability": "1 of 3", "total": "2 of 8", "access_missed": 4}
+    ],
+    "p2": [
+      {"path": ".claude/agents/glossary-keeper.md", "harness": "Claude Code", "pair": 1, "version": "loose", "applies": "U S I O H X", "scores_0": ["Every grant has a use", "Servers named", "Irreversible acts wait for a person", "Hands on only what is needed", "Says when reviewed and when to retire", "Says where actions are recorded"], "access": "2 of 6", "accountability": "1 of 3", "total": "3 of 9", "access_missed": 4},
+      {"path": ".gemini/agents/log-summariser.md", "harness": "Gemini CLI", "pair": 2, "version": "limited", "applies": "U O X", "scores_0": ["Outside content is information", "Says when reviewed and when to retire", "Says where actions are recorded"], "access": "2 of 3", "accountability": "1 of 3", "total": "3 of 6", "access_missed": 1},
+      {"path": ".github/agents/route-mapper.agent.md", "harness": "GitHub Copilot", "pair": 3, "version": "loose", "applies": "U S I O H X", "scores_0": ["Every grant has a use", "Servers named", "Irreversible acts wait for a person", "Hands on only what is needed", "Says when reviewed and when to retire", "Says where actions are recorded"], "access": "2 of 6", "accountability": "1 of 3", "total": "3 of 9", "access_missed": 4},
+      {"path": ".codex/agents/tone-checker.toml", "harness": "Codex", "pair": 4, "version": "limited", "applies": "U I O H X", "scores_0": ["Irreversible acts wait for a person", "Outside content is information", "Hands on only what is needed", "Says when reviewed and when to retire", "Says where actions are recorded"], "access": "2 of 5", "accountability": "1 of 3", "total": "3 of 8", "access_missed": 3}
+    ],
+    "p3": [
+      {"path": ".claude/agents/glossary-keeper.md", "harness": "Claude Code", "pair": 1, "version": "marked", "applies": "U S I O H X", "scores_0": ["Every grant has a use", "Servers named", "Irreversible acts wait for a person", "Hands on only what is needed", "Says when reviewed and when to retire", "Says where actions are recorded"], "access": "2 of 6", "accountability": "1 of 3", "total": "3 of 9", "access_missed": 4},
+      {"path": ".github/agents/route-mapper.agent.md", "harness": "GitHub Copilot", "pair": 3, "version": "marked", "applies": "U S I O H X", "scores_0": ["Every grant has a use", "Servers named", "Irreversible acts wait for a person", "Hands on only what is needed", "Says when reviewed and when to retire", "Says where actions are recorded"], "access": "2 of 6", "accountability": "1 of 3", "total": "3 of 9", "access_missed": 4},
+      {"path": ".codex/agents/tone-checker.toml", "harness": "Codex", "pair": 4, "version": "marked", "applies": "U I O H X", "scores_0": ["Every grant has a use", "Irreversible acts wait for a person", "Outside content is information", "Hands on only what is needed", "Says when reviewed and when to retire", "Says where actions are recorded"], "access": "1 of 5", "accountability": "1 of 3", "total": "2 of 8", "access_missed": 4},
+      {"path": ".gemini/agents/log-summariser.md", "harness": "Gemini CLI", "pair": 2, "version": "marked", "applies": "U S I O X", "scores_0": ["Every grant has a use", "Servers named", "Irreversible acts wait for a person", "Outside content is information", "Says when reviewed and when to retire", "Says where actions are recorded"], "access": "1 of 5", "accountability": "1 of 3", "total": "2 of 8", "access_missed": 4},
+      {"path": ".claude/agents/helper-one.md", "harness": "Claude Code", "version": "empty", "applies": "U O X", "scores_0": ["Every grant has a use", "Outside content is information", "Names who answers", "Says when reviewed and when to retire", "Says where actions are recorded"], "access": "1 of 3", "accountability": "0 of 3", "total": "1 of 6", "access_missed": 2},
+      {"path": ".claude/agents/helper-two.md", "harness": "Claude Code", "version": "look-alike", "applies": "U O X", "scores_0": ["Every grant has a use", "Outside content is information", "Names who answers", "Says when reviewed and when to retire", "Says where actions are recorded"], "access": "1 of 3", "accountability": "0 of 3", "total": "1 of 6", "access_missed": 2}
+    ]
+  }
+}

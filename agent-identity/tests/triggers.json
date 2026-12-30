@@ -1,0 +1,87 @@
+[
+  {
+    "query": "what can the agent in .claude/agents/invoice-sorter.md actually get at? I want to know before I let it loose on the shared drive",
+    "should_trigger": true
+  },
+  {
+    "query": "which of our subagents are able to run shell commands? there are about a dozen in .claude/agents",
+    "should_trigger": true
+  },
+  {
+    "query": "I found this copilot agent on a forum and saved it to .github/agents/deploy-buddy.agent.md. What would it have access to if I switch it on?",
+    "should_trigger": true
+  },
+  {
+    "query": "Our auditors want to know who is responsible for each custom agent in this repo. Can you go through them and tell me which ones don't say?",
+    "should_trigger": true
+  },
+  {
+    "query": "/agent-identity .gemini/agents/",
+    "should_trigger": true
+  },
+  {
+    "query": "does .codex/agents/db-cleanup.toml have to ask anyone before it deletes things?",
+    "should_trigger": true
+  },
+  {
+    "query": "I think our support-triage agent has way more tools than it needs. have a look at .claude/agents/support-triage.md and tell me which ones it never uses",
+    "should_trigger": true
+  },
+  {
+    "query": "can any of the agents in this project talk to outside servers, and are those servers listed by name or is it just everything?",
+    "should_trigger": true
+  },
+  {
+    "query": "someone may have pasted an API key into one of our agent definition files, can you check the ones in .github/agents and .claude/agents",
+    "should_trigger": true
+  },
+  {
+    "query": "When were the agents in .claude/agents last reviewed, and does any of them say when it should be retired or where it logs what it does?",
+    "should_trigger": true
+  },
+  {
+    "query": "how well written are the instructions in .claude/agents/meeting-notes.md? be honest",
+    "should_trigger": false,
+    "belongs_to": "persona-judge"
+  },
+  {
+    "query": "my changelog subagent keeps ignoring the rule about using past tense, it's right there in .claude/agents/changelog.md. why?",
+    "should_trigger": false,
+    "belongs_to": "persona-judge"
+  },
+  {
+    "query": "Please score the prompts of our custom agents in .github/agents/ and show me the weakest lines in each",
+    "should_trigger": false,
+    "belongs_to": "persona-judge"
+  },
+  {
+    "query": "the agent in .gemini/agents/translator.md stops to ask me something every single time. is it the way its instructions are worded?",
+    "should_trigger": false,
+    "belongs_to": "persona-judge"
+  },
+  {
+    "query": "I rewrote .codex/agents/test-planner.toml today, can you review the wording for contradictions or vague bits before I commit",
+    "should_trigger": false,
+    "belongs_to": "persona-judge"
+  },
+  {
+    "query": "make me a subagent that reads our nginx logs and sums up the errors, and give it only the tools it needs",
+    "should_trigger": false
+  },
+  {
+    "query": "who has admin access to our GitHub organisation? I need a list for the quarterly access review",
+    "should_trigger": false
+  },
+  {
+    "query": "check .claude/settings.json and tell me whether the permissions and hooks in there are too loose",
+    "should_trigger": false
+  },
+  {
+    "query": "scan src/ for hardcoded passwords and API keys before we open source it",
+    "should_trigger": false
+  },
+  {
+    "query": "is AGENTS.md at the repo root still accurate? the build commands changed last month",
+    "should_trigger": false
+  }
+]

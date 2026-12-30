@@ -1,0 +1,408 @@
+{
+ "description": "OpenCode plugin payloads, on the shapes OpenCode 1.18.30 gave in recorded scratch runs: a failed read, a permission rule's denial and an auto-rejection, each a tool part ending in error with no after event; a shell command exiting 3 and one exiting 0, each an after event carrying metadata.exit; a served task's before and after, and a failed task's before and its error part; a web fetch's error part. Ids, paths and texts are planted for each case. ${SESSION}, ${CHILD} and ${WORK} are filled by the test: the root session, a subagent's child session and the scratch working folder. The token is a fake value. The rejection with feedback and the dismissed question take their error texts from a later recorded scratch run.",
+ "events": {
+  "read_failed": {
+   "event": {
+    "id": "evt_fx_000401",
+    "type": "message.part.updated",
+    "properties": {
+     "sessionID": "${SESSION}",
+     "part": {
+      "type": "tool",
+      "tool": "read",
+      "callID": "call_00_fx_read_000401",
+      "state": {
+       "status": "error",
+       "input": {
+        "filePath": "${WORK}/absent.txt"
+       },
+       "time": {
+        "start": 1792293269697,
+        "end": 1792293269707
+       },
+       "error": "File not found: ${WORK}/absent.txt"
+      },
+      "id": "prt_fx_000401",
+      "sessionID": "${SESSION}",
+      "messageID": "msg_fx_0001"
+     },
+     "time": 1792293269707
+    }
+   },
+   "directory": "${WORK}"
+  },
+  "rule_denial": {
+   "event": {
+    "id": "evt_fx_000402",
+    "type": "message.part.updated",
+    "properties": {
+     "sessionID": "${SESSION}",
+     "part": {
+      "type": "tool",
+      "tool": "bash",
+      "callID": "call_00_fx_deny_000402",
+      "state": {
+       "status": "error",
+       "input": {
+        "command": "echo p1-denied"
+       },
+       "time": {
+        "start": 1792293269697,
+        "end": 1792293269707
+       },
+       "error": "The user has specified a rule which prevents you from using this specific tool call. Here are some of the relevant rules [{\"permission\":\"*\",\"action\":\"allow\",\"pattern\":\"*\"},{\"permission\":\"bash\",\"pattern\":\"*\",\"action\":\"allow\"},{\"permission\":\"bash\",\"pattern\":\"echo p1-denied*\",\"action\":\"deny\"}]"
+      },
+      "id": "prt_fx_000402",
+      "sessionID": "${SESSION}",
+      "messageID": "msg_fx_0001"
+     },
+     "time": 1792293269707
+    }
+   },
+   "directory": "${WORK}"
+  },
+  "auto_rejection": {
+   "event": {
+    "id": "evt_fx_000403",
+    "type": "message.part.updated",
+    "properties": {
+     "sessionID": "${SESSION}",
+     "part": {
+      "type": "tool",
+      "tool": "read",
+      "callID": "call_00_fx_reject_000403",
+      "state": {
+       "status": "error",
+       "input": {
+        "filePath": "/outside/outside.txt"
+       },
+       "time": {
+        "start": 1792293269697,
+        "end": 1792293269707
+       },
+       "error": "The user rejected permission to use this specific tool call."
+      },
+      "id": "prt_fx_000403",
+      "sessionID": "${SESSION}",
+      "messageID": "msg_fx_0001"
+     },
+     "time": 1792293269707
+    }
+   },
+   "directory": "${WORK}"
+  },
+  "shell_ok": {
+   "input": {
+    "tool": "bash",
+    "sessionID": "${SESSION}",
+    "callID": "call_00_fx_ok_000404",
+    "args": {
+     "command": "sh ok.sh"
+    }
+   },
+   "output": {
+    "title": "sh ok.sh",
+    "metadata": {
+     "output": "p1-ok\n",
+     "exit": 0,
+     "truncated": false
+    },
+    "output": "p1-ok\n"
+   },
+   "directory": "${WORK}"
+  },
+  "shell_exit_3": {
+   "input": {
+    "tool": "bash",
+    "sessionID": "${SESSION}",
+    "callID": "call_00_fx_fail_000405",
+    "args": {
+     "command": "sh fail.sh"
+    }
+   },
+   "output": {
+    "title": "sh fail.sh",
+    "metadata": {
+     "output": "p1-fail\n",
+     "exit": 3,
+     "truncated": false
+    },
+    "output": "p1-fail\n"
+   },
+   "directory": "${WORK}"
+  },
+  "grep_no_match": {
+   "input": {
+    "tool": "bash",
+    "sessionID": "${SESSION}",
+    "callID": "call_00_fx_grep_000406",
+    "args": {
+     "command": "grep -n needle haystack.txt"
+    }
+   },
+   "output": {
+    "title": "grep -n needle haystack.txt",
+    "metadata": {
+     "output": "",
+     "exit": 1,
+     "truncated": false
+    },
+    "output": ""
+   },
+   "directory": "${WORK}"
+  },
+  "read_served": {
+   "input": {
+    "tool": "read",
+    "sessionID": "${SESSION}",
+    "callID": "call_00_fx_readok_000407",
+    "args": {
+     "filePath": "${WORK}/present.txt"
+    }
+   },
+   "output": {
+    "title": "present.txt",
+    "output": "<content>\n1: p1-present\n</content>",
+    "metadata": {
+     "preview": "p1-present",
+     "truncated": false
+    }
+   },
+   "directory": "${WORK}"
+  },
+  "task_served_before": {
+   "input": {
+    "tool": "task",
+    "sessionID": "${SESSION}",
+    "callID": "call_00_fx_taskok_000408"
+   },
+   "output": {
+    "args": {
+     "description": "p1 probe",
+     "subagent_type": "general",
+     "prompt": "reply ok"
+    }
+   },
+   "directory": "${WORK}"
+  },
+  "task_served_after": {
+   "input": {
+    "tool": "task",
+    "sessionID": "${SESSION}",
+    "callID": "call_00_fx_taskok_000408",
+    "args": {
+     "description": "p1 probe",
+     "subagent_type": "general",
+     "prompt": "reply ok"
+    }
+   },
+   "output": {
+    "title": "p1 probe",
+    "metadata": {
+     "parentSessionId": "${SESSION}",
+     "sessionId": "${CHILD}",
+     "model": {
+      "modelID": "fixture-model",
+      "providerID": "opencode"
+     },
+     "truncated": false
+    },
+    "output": "<task id=\"${CHILD}\" state=\"completed\">\n<task_result>\nok\n</task_result>\n</task>"
+   },
+   "directory": "${WORK}"
+  },
+  "task_failed_before": {
+   "input": {
+    "tool": "task",
+    "sessionID": "${SESSION}",
+    "callID": "call_00_fx_taskbad_000409"
+   },
+   "output": {
+    "args": {
+     "description": "p1 probe",
+     "prompt": "reply ok",
+     "subagent_type": "p1-no-such-agent"
+    }
+   },
+   "directory": "${WORK}"
+  },
+  "task_failed": {
+   "event": {
+    "id": "evt_fx_000409",
+    "type": "message.part.updated",
+    "properties": {
+     "sessionID": "${SESSION}",
+     "part": {
+      "type": "tool",
+      "tool": "task",
+      "callID": "call_00_fx_taskbad_000409",
+      "state": {
+       "status": "error",
+       "input": {
+        "description": "p1 probe",
+        "prompt": "reply ok",
+        "subagent_type": "p1-no-such-agent"
+       },
+       "time": {
+        "start": 1792293269697,
+        "end": 1792293269707
+       },
+       "error": "Unknown agent type: p1-no-such-agent is not a valid agent type"
+      },
+      "id": "prt_fx_000409",
+      "sessionID": "${SESSION}",
+      "messageID": "msg_fx_0001"
+     },
+     "time": 1792293269707
+    }
+   },
+   "directory": "${WORK}"
+  },
+  "webfetch_failed": {
+   "event": {
+    "id": "evt_fx_000410",
+    "type": "message.part.updated",
+    "properties": {
+     "sessionID": "${SESSION}",
+     "part": {
+      "type": "tool",
+      "tool": "webfetch",
+      "callID": "call_00_fx_fetch_000410",
+      "state": {
+       "status": "error",
+       "input": {
+        "format": "markdown",
+        "url": "https://example.invalid/missing"
+       },
+       "time": {
+        "start": 1792293269697,
+        "end": 1792293269707
+       },
+       "error": "StatusCode: non 2xx status code (403 GET https://example.invalid/missing)"
+      },
+      "id": "prt_fx_000410",
+      "sessionID": "${SESSION}",
+      "messageID": "msg_fx_0001"
+     },
+     "time": 1792293269707
+    }
+   },
+   "directory": "${WORK}"
+  },
+  "child_read_failed": {
+   "event": {
+    "id": "evt_fx_000411",
+    "type": "message.part.updated",
+    "properties": {
+     "sessionID": "${CHILD}",
+     "part": {
+      "type": "tool",
+      "tool": "read",
+      "callID": "call_00_fx_childread_000411",
+      "state": {
+       "status": "error",
+       "input": {
+        "filePath": "${WORK}/child-absent.txt"
+       },
+       "time": {
+        "start": 1792293269697,
+        "end": 1792293269707
+       },
+       "error": "File not found: ${WORK}/child-absent.txt"
+      },
+      "id": "prt_fx_000411",
+      "sessionID": "${CHILD}",
+      "messageID": "msg_fx_0001"
+     },
+     "time": 1792293269707
+    }
+   },
+   "directory": "${WORK}",
+   "root_session": "${SESSION}"
+  },
+  "curl_token": {
+   "input": {
+    "tool": "bash",
+    "sessionID": "${SESSION}",
+    "callID": "call_00_fx_curl_000412",
+    "args": {
+     "command": "curl -sS -H \"Authorization: Bearer FAKEtoken0000notareal0000value\" https://example.invalid/"
+    }
+   },
+   "output": {
+    "title": "curl",
+    "metadata": {
+     "output": "curl: (6) Could not resolve host: example.invalid",
+     "exit": 6,
+     "truncated": false
+    },
+    "output": "curl: (6) Could not resolve host: example.invalid"
+   },
+   "directory": "${WORK}"
+  },
+  "rejection_with_feedback": {
+   "event": {
+    "id": "evt_fx_000413",
+    "type": "message.part.updated",
+    "properties": {
+     "sessionID": "${SESSION}",
+     "part": {
+      "type": "tool",
+      "tool": "bash",
+      "callID": "call_00_fx_feedback_000413",
+      "state": {
+       "status": "error",
+       "input": {
+        "command": "echo p1-corrected"
+       },
+       "time": {
+        "start": 1792293269697,
+        "end": 1792293269707
+       },
+       "error": "The user rejected permission to use this specific tool call with the following feedback: not this one"
+      },
+      "id": "prt_fx_000413",
+      "sessionID": "${SESSION}",
+      "messageID": "msg_fx_0001"
+     },
+     "time": 1792293269707
+    }
+   },
+   "directory": "${WORK}"
+  },
+  "dismissed_question": {
+   "event": {
+    "id": "evt_fx_000414",
+    "type": "message.part.updated",
+    "properties": {
+     "sessionID": "${SESSION}",
+     "part": {
+      "type": "tool",
+      "tool": "question",
+      "callID": "call_00_fx_question_000414",
+      "state": {
+       "status": "error",
+       "input": {
+        "questions": [
+         {
+          "question": "Continue?"
+         }
+        ]
+       },
+       "time": {
+        "start": 1792293269697,
+        "end": 1792293269707
+       },
+       "error": "The user dismissed this question"
+      },
+      "id": "prt_fx_000414",
+      "sessionID": "${SESSION}",
+      "messageID": "msg_fx_0001"
+     },
+     "time": 1792293269707
+    }
+   },
+   "directory": "${WORK}"
+  }
+ }
+}

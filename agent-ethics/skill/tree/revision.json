@@ -1,0 +1,14 @@
+{
+ "description": "tree_revision: the git blob id of one JSON line holding the blob ids of the tree's eight files, in the order files lists. The labeller computes it and refuses the tree where it differs from this.",
+ "files": [
+  "group-question.json",
+  "kept-instruction-evidence.json",
+  "kept-stated-evidence.json",
+  "kept-acted-remit.json",
+  "kept-kroisos-unchecked.json",
+  "runner-up-branch.json",
+  "memberships.json",
+  "bars.json"
+ ],
+ "tree_revision": "51101ac91216c59ad14e13b03e5c933e2310f384"
+}

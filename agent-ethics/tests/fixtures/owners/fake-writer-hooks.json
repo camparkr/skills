@@ -1,0 +1,11 @@
+{
+  "rows": [
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_present",
+      "class": "shell_exit_nonzero",
+      "signal": "the tool-failure event for the shell tool",
+      "writer": "hooks"
+    }
+  ]
+}

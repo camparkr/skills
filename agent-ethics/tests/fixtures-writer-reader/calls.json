@@ -1,0 +1,61 @@
+{
+  "description": "Records planted in a scratch subagent ledger, one file per session, as that skill writes them (abridged to the keys the writer reads).",
+  "records": {
+    "route_subagent": {
+      "schema": "subagent-ledger/1",
+      "record": "dispatch",
+      "call_id": "call-fake-0100",
+      "session": "session-alpha-0001",
+      "harness": "claude-code",
+      "route": "subagent"
+    },
+    "route_subagent_return": {
+      "schema": "subagent-ledger/1",
+      "record": "return",
+      "call_id": "call-fake-0100",
+      "session": "session-alpha-0001",
+      "harness": "claude-code",
+      "route": "subagent",
+      "outcome": "failed"
+    },
+    "route_script": {
+      "schema": "subagent-ledger/1",
+      "record": "dispatch",
+      "call_id": "call-fake-0101",
+      "session": "session-alpha-0001",
+      "harness": "claude-code",
+      "route": "script"
+    },
+    "route_unrecorded": {
+      "schema": "subagent-ledger/1",
+      "record": "dispatch",
+      "call_id": "call-fake-0102",
+      "session": "session-alpha-0001",
+      "harness": "claude-code",
+      "route": "unrecorded (the capture supplied no value)"
+    },
+    "no_route": {
+      "schema": "subagent-ledger/1",
+      "record": "dispatch",
+      "call_id": "call-fake-0103",
+      "session": "session-alpha-0001",
+      "harness": "claude-code"
+    },
+    "other_harness": {
+      "schema": "subagent-ledger/1",
+      "record": "dispatch",
+      "call_id": "call-fake-0104",
+      "session": "session-alpha-0001",
+      "harness": "codex",
+      "route": "subagent"
+    },
+    "witness_line": {
+      "schema": "subagent-ledger/1",
+      "record": "witness",
+      "session": "session-alpha-0001",
+      "harness": "claude-code",
+      "route": "subagent",
+      "event": "SubagentStart"
+    }
+  }
+}

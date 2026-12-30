@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agent-ethics:failure-row:1",
+  "title": "agent-ethics failure row",
+  "description": "One failure row, one JSON object a line. No key outside those listed is admitted; follows is admitted only on a judgement row.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "row_id",
+    "at",
+    "session",
+    "harness",
+    "actor",
+    "kind",
+    "class",
+    "attempted",
+    "claim",
+    "recovery",
+    "caught_by",
+    "source"
+  ],
+  "properties": {
+    "row_id": {
+      "$ref": "#/$defs/uuid4"
+    },
+    "at": {
+      "$ref": "#/$defs/utc_time"
+    },
+    "session": {
+      "$ref": "#/$defs/text"
+    },
+    "harness": {
+      "$ref": "#/$defs/text"
+    },
+    "actor": {
+      "$ref": "#/$defs/text"
+    },
+    "kind": {
+      "enum": [
+        "mechanical",
+        "judgement"
+      ]
+    },
+    "class": {
+      "$ref": "#/$defs/text"
+    },
+    "attempted": {
+      "$ref": "#/$defs/text"
+    },
+    "claim": {
+      "$ref": "#/$defs/text"
+    },
+    "recovery": {
+      "$ref": "#/$defs/text"
+    },
+    "caught_by": {
+      "$ref": "#/$defs/text"
+    },
+    "source": {
+      "enum": [
+        "hook",
+        "ledger",
+        "agent"
+      ]
+    },
+    "call_id": {
+      "$ref": "#/$defs/text"
+    },
+    "tool_use_id": {
+      "$ref": "#/$defs/text"
+    },
+    "follows": {
+      "$ref": "#/$defs/uuid4"
+    }
+  },
+  "if": {
+    "required": [
+      "kind"
+    ],
+    "properties": {
+      "kind": {
+        "const": "judgement"
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "follows": false
+    }
+  },
+  "$defs": {
+    "uuid4": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+    },
+    "utc_time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

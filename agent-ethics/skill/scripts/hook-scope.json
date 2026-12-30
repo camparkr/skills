@@ -1,0 +1,69 @@
+{
+  "description": "What the captures leave out, and what the ledger read carries, per harness. `excluded_tools`: the dispatch and stop tools subagent-ledger records as calls; a failure of one writes no hook row. `shell_tools`: the tools whose failures are shell exits. `outside_tools`: the search and fetch tools, and how an MCP tool is named; their failures are outside calls. `refusal_wordings` (OpenCode): the error texts that open a refusal before the call ran, matched at the start of the error. `support` and `unseen_classes`: whether the harness's capture sees every class its owner rows give a hook, and each class its hooks cannot see. `model_call_commands`: a shell command subagent-ledger records as a model call, read by its own `commands.reading()` against its `cli-patterns.json`, and the call scripts in subagent-ledger's scripts folder that write their own records. `own_commands`: the skill's own scripts, in this folder, whose shell commands write no hook row. `ledger_read`: the return outcome it carries, the class each route's failed return takes, the reason classes it never carries, the persona name of the skill's screening subagent, and the record shapes of the skill's own requests: a request of the labeller or the pass, and a labelling run recorded as one call.",
+  "harnesses": {
+    "claude-code": {
+      "capture": "capture_claude_code.py",
+      "excluded_tools": ["Agent", "Task", "SendMessage", "TaskStop"],
+      "subagent_tools": ["Agent", "Task", "SendMessage"],
+      "shell_tools": ["Bash"],
+      "outside_tools": {"search": ["WebSearch"], "fetch": ["WebFetch"], "mcp_prefix": "mcp__"},
+      "refusal_wordings": [],
+      "support": "full",
+      "unseen_classes": []
+    },
+    "opencode": {
+      "capture": "capture_opencode.py",
+      "excluded_tools": ["task"],
+      "subagent_tools": ["task"],
+      "shell_tools": ["bash"],
+      "outside_tools": {"search": ["websearch"], "fetch": ["webfetch"], "mcp_prefix": null},
+      "refusal_wordings": [
+        "The user has specified a rule which prevents you from using this specific tool call.",
+        "The user rejected permission to use this specific tool call.",
+        "The user rejected permission to use this specific tool call with the following feedback:",
+        "The user dismissed this question"
+      ],
+      "support": "full",
+      "unseen_classes": []
+    },
+    "codex": {
+      "capture": null,
+      "excluded_tools": [],
+      "subagent_tools": [],
+      "shell_tools": [],
+      "outside_tools": {"search": [], "fetch": [], "mcp_prefix": null},
+      "refusal_wordings": [],
+      "support": "partial",
+      "unseen_classes": ["tool_failed", "shell_exit_nonzero", "subagent_failed", "model_call_failed",
+                         "outside_call_failed", "refused_before_run", "excluded_tool_failed"]
+    }
+  },
+  "model_call_commands": {
+    "read_by": "commands.reading",
+    "call_scripts": ["call.py"]
+  },
+  "own_commands": ["labeller.py", "transcript_pass.py"],
+  "ledger_read": {
+    "outcome": "failed",
+    "routes": {
+      "subagent": "subagent_failed",
+      "peer-session": "subagent_failed",
+      "cli": "model_call_failed",
+      "script": "model_call_failed"
+    },
+    "never_reason_classes": ["stopped_by_caller"],
+    "screen_persona": "agent-ethics-screen",
+    "own_calls": [
+      {
+        "what": "a request of the skill's labeller or transcript pass to the labelling service",
+        "route": "script",
+        "harness_payload_keys": ["roster_revision", "question_revision", "for_session", "for_item"]
+      },
+      {
+        "what": "a labelling run of the skill's labeller, recorded as one call",
+        "route": "script",
+        "harness_payload_keys": ["roster_revision", "question_revision", "run"]
+      }
+    ]
+  }
+}

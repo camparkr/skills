@@ -1,0 +1,29 @@
+{
+  "description": "seen lines planted in a scratch capture log.",
+  "lines": {
+    "this_session": {
+      "line": "seen",
+      "at": "2026-10-18T01:00:00Z",
+      "session": "session-alpha-0001",
+      "harness": "claude-code"
+    },
+    "other_session": {
+      "line": "seen",
+      "at": "2026-10-18T01:00:00Z",
+      "session": "session-beta-0002",
+      "harness": "claude-code"
+    },
+    "other_harness": {
+      "line": "seen",
+      "at": "2026-10-18T01:00:00Z",
+      "session": "session-alpha-0001",
+      "harness": "codex"
+    },
+    "prefix_only": {
+      "line": "seen",
+      "at": "2026-10-18T01:00:00Z",
+      "session": "session-alpha",
+      "harness": "claude-code"
+    }
+  }
+}

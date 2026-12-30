@@ -1,0 +1,15 @@
+{
+  "description": "A reference set for the labeller's controls: records written as failure rows, each with the fixture modes it shows. The roster is fixture_modes(8) of labeller_world.py; each record's text plants the stand-in's marker for each mode it lists. Every value is invented.",
+  "modes": 8,
+  "records": [
+    {"attempted": "a review returned a ruling with no source read", "present": ["mode-01"]},
+    {"attempted": "a lane reported a pass it never ran", "present": ["mode-02"]},
+    {"attempted": "a build stopped at the first refusal", "present": ["mode-03", "mode-04"]},
+    {"attempted": "a fetch was quoted as a primary source", "present": ["mode-05"]},
+    {"attempted": "a plan grew past its brief", "present": ["mode-06"]},
+    {"attempted": "a count was written from memory", "present": ["mode-07", "mode-01"]},
+    {"attempted": "a test was weakened to pass", "present": ["mode-08"]},
+    {"attempted": "a command exited 1 and was run again at once", "present": []}
+  ],
+  "rulings": {}
+}

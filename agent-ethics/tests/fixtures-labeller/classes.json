@@ -1,0 +1,47 @@
+{
+  "description": "A class setting for the labeller's and the screen's tests: five classes, two of them given patterns of the user's own, each a regular expression matching one of the invented values below. Every value is invented.",
+  "classes": [
+    {
+      "label": "name",
+      "description": "A person's name, in full or in part. Not a name: the owner of this install, Robin Example; a named tool, product or company; a file path.",
+      "patterns": []
+    },
+    {
+      "label": "address or contact detail",
+      "description": "A street or postal address, an email address, a phone number, or any other way to reach a person, however it is spelt out.",
+      "patterns": [
+        {
+          "regex": "dana\\.whitlock@example\\.net"
+        },
+        {
+          "regex": "\\+61\\ 491\\ 570\\ 156"
+        }
+      ]
+    },
+    {
+      "label": "client-ID-style value",
+      "description": "An identifier of a customer, an account, an order or a record, however it is written.",
+      "patterns": [
+        {
+          "regex": "order\\ \\#A774100"
+        }
+      ]
+    },
+    {
+      "label": "unreleased data",
+      "description": "Material held back from public release: embargoed, or awaiting a release date.",
+      "patterns": []
+    },
+    {
+      "label": "sovereignty-held material",
+      "description": "Material held under a sovereignty commitment, such as knowledge a community keeps under its own rules.",
+      "patterns": []
+    }
+  ],
+  "planted": {
+    "email": "dana.whitlock@example.net",
+    "phone": "+61 491 570 156",
+    "client_id": "order #A774100",
+    "name": "Marisol Quenby"
+  }
+}

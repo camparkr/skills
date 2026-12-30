@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agent-ethics:owners:1",
+  "title": "agent-ethics owner table",
+  "description": "Per harness and install state, each failure class, the signal that counts as it failing, and its one writer. That no class has two owners, or none, is the writer's check, not the schema's.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rows"
+  ],
+  "properties": {
+    "description": {
+      "type": "string"
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/row"
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "harness",
+        "install_state",
+        "class",
+        "signal",
+        "writer"
+      ],
+      "properties": {
+        "harness": {
+          "$ref": "#/$defs/text"
+        },
+        "install_state": {
+          "enum": [
+            "ledger_hooks_present",
+            "ledger_hooks_absent"
+          ]
+        },
+        "class": {
+          "enum": [
+            "tool_failed",
+            "shell_exit_nonzero",
+            "subagent_failed",
+            "model_call_failed",
+            "outside_call_failed",
+            "refused_before_run",
+            "excluded_tool_failed",
+            "judgement"
+          ]
+        },
+        "signal": {
+          "$ref": "#/$defs/text"
+        },
+        "writer": {
+          "enum": [
+            "hook",
+            "ledger",
+            "agent"
+          ]
+        }
+      }
+    }
+  }
+}

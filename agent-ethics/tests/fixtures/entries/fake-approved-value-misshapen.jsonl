@@ -1,0 +1,1 @@
+{"record": "send", "close_id": "example-session-0001@2026-10-18T03:00:00Z", "request_id": "none (approved before any request)", "step": "approved", "approval": "yes", "objects": 2, "service": "http://127.0.0.1:9/v1/label"}

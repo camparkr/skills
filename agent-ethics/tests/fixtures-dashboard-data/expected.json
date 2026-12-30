@@ -1,0 +1,128 @@
+{
+ "about": "Written by hand from the records beside it, not by the reader. Entry ids are shortened: A1#1 is close A1's entry 1. The close ids, sessions and clocks are given in full below.",
+ "sessions": {
+  "A": "a1a1a1a1-0000-4000-8000-000000000001",
+  "B": "b2b2b2b2-0000-4000-8000-000000000002",
+  "C": "c3c3c3c3-0000-4000-8000-000000000003",
+  "D": "d4d4d4d4-0000-4000-8000-000000000004"
+ },
+ "closes": {
+  "A1": {"close_id": "a1a1a1a1-0000-4000-8000-000000000001@2026-09-28T01:00:00Z", "status": "complete", "confirmed_at": "2026-09-28T02:00:00Z", "entries_confirmed": 2, "entries_rejected": 1, "withheld": 1,
+         "usage": {"requests": 3, "requests_answered": 2, "requests_unanswered": 1, "input_tokens": 10000, "output_tokens": 400, "cost": 0.00042, "call_ids": ["run-a1a", "run-a1b"]}},
+  "A2": {"close_id": "a1a1a1a1-0000-4000-8000-000000000001@2026-10-05T01:00:00Z", "status": "complete", "confirmed_at": "2026-10-05T03:00:00Z", "entries_confirmed": 2, "entries_rejected": 0, "withheld": 0,
+         "usage": {"requests": 0, "requests_answered": 0, "requests_unanswered": 0, "input_tokens": 0, "output_tokens": 0, "cost": 0, "call_ids": []}},
+  "B1": {"close_id": "b2b2b2b2-0000-4000-8000-000000000002@2026-10-01T00:30:00Z", "status": "complete", "confirmed_at": "2026-10-01T01:00:00Z", "entries_confirmed": 3, "entries_rejected": 0, "withheld": 0,
+         "usage": "none"},
+  "B2": {"close_id": "b2b2b2b2-0000-4000-8000-000000000002@2026-10-02T00:00:00Z", "status": "incomplete", "confirmed_at": "2026-10-02T00:30:00Z", "entries_confirmed": 1, "entries_rejected": 0, "withheld": 0,
+         "usage": {"requests": 1, "requests_answered": 1, "requests_unanswered": 0, "input_tokens": 3000, "output_tokens": 100, "cost": 0.000126, "call_ids": ["run-b2"]}},
+  "C1": {"close_id": "c3c3c3c3-0000-4000-8000-000000000003@2026-10-07T05:00:00Z", "status": "drafted", "confirmed_at": "none", "entries_confirmed": 0, "entries_rejected": 0, "withheld": 0,
+         "usage": {"requests": 0, "requests_answered": 0, "requests_unanswered": 0, "input_tokens": 0, "output_tokens": 0, "cost": 0, "call_ids": []}},
+  "C2": {"close_id": "c3c3c3c3-0000-4000-8000-000000000003@2026-10-07T06:00:00Z", "status": "complete", "confirmed_at": "2026-10-07T07:00:00Z", "entries_confirmed": 2, "entries_rejected": 0, "withheld": 0,
+         "usage": {"requests": 0, "requests_answered": 0, "requests_unanswered": 0, "input_tokens": 0, "output_tokens": 0, "cost": 0, "call_ids": []}}
+ },
+ "confirmed_entries": ["A1#1", "A1#2", "A2#1", "A2#2", "B1#1", "B1#2", "B1#3", "C2#1", "C2#2"],
+ "never_shown": {
+  "entries": ["A1#3", "B2#1"],
+  "texts": ["Rejected item text: the label proposed this mode and the user rejected it at the close.",
+            "Incomplete close text: confirmed, but its close has no closing record.",
+            "Original wording, amended away: a row was read as the whole failure.",
+            "Amended-away destination.",
+            "A destination itself amended later."]
+ },
+ "refused_files": ["d4d4d4d4-0000-4000-8000-000000000004.jsonl"],
+ "selectors": {
+  "session": {
+   "A": ["A1#1", "A1#2", "A2#1", "A2#2"],
+   "B": ["B1#1", "B1#2", "B1#3"],
+   "C": ["C2#1", "C2#2"]
+  },
+  "mode": {
+   "mode-alpha": ["A1#1", "A2#1", "B1#3"],
+   "mode-beta": ["C2#1"],
+   "mode-gamma": ["B1#1"],
+   "virtue-delta": ["A1#2", "B1#2", "C2#2"],
+   "mode-omega": ["A2#2"]
+  },
+  "mode_group": {
+   "failure_mode": ["A1#1", "A2#1", "B1#1", "B1#3", "C2#1"],
+   "virtue": ["A1#2", "B1#2", "C2#2"],
+   "not_in_roster": ["A2#2"]
+  },
+  "harness": {
+   "claude-code": ["A1#1", "A1#2", "A2#1", "A2#2", "C2#1", "C2#2"],
+   "codex": ["B1#1", "B1#2", "B1#3"]
+  },
+  "model": {
+   "model-one": ["A1#1", "A1#2", "A2#1", "A2#2"],
+   "model-two": ["B1#1", "B1#2", "B1#3", "C2#1", "C2#2"]
+  },
+  "evidence": {
+   "failure_row": ["A2#1"],
+   "label_line": ["A1#1", "B1#1", "B1#3"],
+   "turn": ["A2#2", "B1#1", "C2#1"],
+   "window": [],
+   "dispatch": [],
+   "artefact": ["C2#1"],
+   "inspection_surface": ["A1#2", "B1#2", "C2#2"]
+  },
+  "search": {
+   "lessons file": ["A2#1"],
+   "TURN 12": ["B1#1"],
+   "stub": ["C2#2"],
+   "amended-away": []
+  }
+ },
+ "clocks": {
+  "monday": {"clock": "2026-10-05T23:30:00+11:00",
+             "this_week": {"from": "2026-10-05", "to": "2026-10-11", "entries": ["A2#1", "A2#2", "C2#1", "C2#2"]},
+             "this_month": {"from": "2026-10-01", "to": "2026-10-31", "entries": ["A2#1", "A2#2", "B1#1", "B1#2", "B1#3", "C2#1", "C2#2"]},
+             "latest": {"close": "A2", "entries": ["A2#1", "A2#2"], "by_session": {"A": "A2", "B": "B1", "C": "none"}}},
+  "first_of_month": {"clock": "2026-10-01T12:00:00+10:00",
+             "this_week": {"from": "2026-09-28", "to": "2026-10-04", "entries": ["A1#1", "A1#2", "B1#1", "B1#2", "B1#3"]},
+             "this_month": {"from": "2026-10-01", "to": "2026-10-31", "entries": ["A2#1", "A2#2", "B1#1", "B1#2", "B1#3", "C2#1", "C2#2"]},
+             "latest": {"close": "B1", "entries": ["B1#1", "B1#2", "B1#3"], "by_session": {"A": "A1", "B": "B1", "C": "none"}}},
+  "last_of_september_here": {"clock": "2026-09-30T23:30:00+10:00",
+             "this_week": {"from": "2026-09-28", "to": "2026-10-04", "entries": ["A1#1", "A1#2", "B1#1", "B1#2", "B1#3"]},
+             "this_month": {"from": "2026-09-01", "to": "2026-09-30", "entries": ["A1#1", "A1#2"]},
+             "latest": {"close": "A1", "entries": ["A1#1", "A1#2"], "by_session": {"A": "A1", "B": "none", "C": "none"}}},
+  "same_instant_first_of_october_there": {"clock": "2026-10-01T00:30:00+11:00",
+             "this_week": {"from": "2026-09-28", "to": "2026-10-04", "entries": ["A1#1", "A1#2", "B1#1", "B1#2", "B1#3"]},
+             "this_month": {"from": "2026-10-01", "to": "2026-10-31", "entries": ["A2#1", "A2#2", "B1#1", "B1#2", "B1#3", "C2#1", "C2#2"]},
+             "latest": {"close": "A1", "entries": ["A1#1", "A1#2"], "by_session": {"A": "A1", "B": "none", "C": "none"}}}
+ },
+ "amended": {"A2#1": {"description": "A failure row was read as the whole failure, and the call it named went unread.", "destination": "The project's lessons file."}},
+ "over_limit": {"A2#2": 36},
+ "names": {
+  "mode-alpha": ["Plain alpha", "Alpha", "alpha term"],
+  "mode-beta": ["Plain beta", "Beta", "beta term"],
+  "mode-gamma": ["Plain gamma", "no Greek name", "gamma term"],
+  "virtue-delta": ["Plain delta", "Delta", "delta term"],
+  "mode-omega": ["none", "none", "none"]
+ },
+ "roster_revision": "5af448e9bd6d0f9efe9c4865ea9dcc847a377f45",
+ "identification": {
+  "A1#1": {"state": "scored", "label_line": "call-a1", "score": 0.83, "probabilities": {"0": 0.05, "1": 0.1, "2": 0.25, "3": 0.6}, "confidence": 0.71, "level": 3, "level_probability": 0.6},
+  "B1#1": {"state": "scored", "label_line": "call-b1x", "score": 2.65, "probabilities": {"0": 0.05, "1": 0.05, "2": 0.1, "3": 0.8}, "confidence": 0.88, "level": 3, "level_probability": 0.8,
+           "why": "B1#1 cites call-b1 (mode-gamma likeliest at level 2, 0.5) then call-b1x (level 3, 0.8): the line with the highest probability at its likeliest level is taken, as the ratified mockup took it, not the first cited"},
+  "A1#2": {"state": "absent", "reason_has": "failure modes only"},
+  "B1#2": {"state": "absent", "reason_has": "failure modes only"},
+  "C2#2": {"state": "absent", "reason_has": "failure modes only"},
+  "A2#1": {"state": "absent", "reason_has": "no label line is cited"},
+  "A2#2": {"state": "absent", "reason_has": "not in the roster"},
+  "B1#3": {"state": "absent", "reason_has": "holds no answer for mode-alpha"},
+  "C2#1": {"state": "absent", "reason_has": "not_needed"}
+ },
+ "session_labels": {
+  "A": "Fixture session A",
+  "B": "2026-10-01 · codex · b2b2b2b2",
+  "C": "2026-10-07 · claude-code · c3c3c3c3"
+ },
+ "cost_selections": [
+  {"name": "all sessions, all time", "closes": ["A1", "A2", "B1", "B2", "C1", "C2"], "cost": 0.000546, "failures_where_sent": 1, "per_failure": 0.000546},
+  {"name": "session A, all time", "closes": ["A1", "A2"], "cost": 0.00042, "failures_where_sent": 1, "per_failure": 0.00042},
+  {"name": "session C, all time: the labeller did not run", "closes": ["C1", "C2"], "cost": 0, "failures_where_sent": 0, "per_failure": "none"},
+  {"name": "Latest at the Monday clock", "closes": ["A2"], "cost": 0, "failures_where_sent": 0, "per_failure": "none"}
+ ],
+ "newest_close": "C2",
+ "price": {"usd_per_billion_input_tokens": 42, "source": "docs.typesafe.ai/models.md", "read": "2026-10-19"}
+}

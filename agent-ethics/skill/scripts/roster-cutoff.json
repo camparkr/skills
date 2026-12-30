@@ -1,0 +1,4 @@
+{
+ "description": "The mark level: a failure mode is marked on a record when its likeliest level is this level or above (2, shown; 3, central).",
+ "cutoff": 2
+}

@@ -1,0 +1,1838 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Agent ethics dashboard</title>
+<!--
+  The agent-ethics dashboard page template.
+
+  The build command inlines the dashboard data, one JSON object in the shape DESIGN.md section 4.2 gives, in place of
+  the marker in the script element with id "data". The template itself holds no data. It loads nothing: its policy
+  above refuses every fetch, and it draws every card, chart and table from the inlined object and one selection state.
+  Section 4 of the dashboard's DESIGN.md is the brief it is built to; the key names it reads are listed in normalise().
+-->
+<style>
+:root {
+  color-scheme: light;
+  /* DESIGN.md 0.6: the Stitch system's colours (warm canvas, porcelain panels, 1px rules), its typography left out. */
+  --bg: #f6f5f1; --surface: #fffefb; --sunk: #f1eee7; --hover: #f1eee7; --ink: #191b1d; --muted: #696c74; --faint: #6b6962;
+  --rule: #dedad0; --edge: #8a877d;
+  --fail: #e5484d; --virt: #2483e8; --emerald: #2a9d68; --amber: #e59a1b; --violet: #7c5ceb;
+  --fail-tint: #f8dcdb; --fail-edge: #c4605c; --virt-tint: #d9e8fa; --virt-edge: #4f86c2; --ink-tint: #e4e2dc; --other: #66645d; --other-soft: #e9e7e1;
+  --focus: #1f4fd6; --sel: #191b1d;
+  --warn-ink: #7f4600; --warn-bg: #fbeed6;
+  --jev: #b06a00; --jev-tint: #f6e3c4; --jev-edge: #b8720a;
+  --fail-bg: #fdecec; --fail-ink: #b4232a; --virt-bg: #e6f0fc; --virt-ink: #1559a8; --emerald-bg: #e3f4ec; --emerald-ink: #1d6b47;
+  --violet-bg: #efeafd; --violet-ink: #5b3cc4; --jev-bg: #fbf0dc; --jev-ink: #8a4d00;
+  --shadow: 0 4px 12px rgba(18, 19, 21, .06), 0 1px 2px rgba(18, 19, 21, .04);
+  --shadow-sm: 0 1px 2px rgba(18, 19, 21, .05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121315; --surface: #1b1c1f; --sunk: #16171a; --hover: #232428; --ink: #ececee; --muted: #989ba4; --faint: #9c9a92;
+    --rule: #2d2f34; --edge: #6f6e69;
+    --fail: #ff7466; --virt: #6cb8ff; --emerald: #3fbf86; --amber: #f0b04a; --violet: #9d85f2;
+    --fail-tint: #b0574e; --fail-edge: #b0574e; --virt-tint: #46769f; --virt-edge: #46769f; --ink-tint: #5a5a5e; --other: #aeaca4; --other-soft: #2a2a2c;
+    --focus: #a9c1ff; --sel: #ececee;
+    --warn-ink: #f2c47c; --warn-bg: #33270f;
+    --jev: #f0b04a; --jev-tint: #9a6a22; --jev-edge: #9a6a22;
+    --fail-bg: #3a1d1c; --fail-ink: #ff9a8f; --virt-bg: #16283b; --virt-ink: #8cc8ff; --emerald-bg: #15301f; --emerald-ink: #6fd6a4;
+    --violet-bg: #251f3d; --violet-ink: #b9a6f7; --jev-bg: #33270f; --jev-ink: #f2c47c;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 16px rgba(0, 0, 0, .25);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121315; --surface: #1b1c1f; --sunk: #16171a; --hover: #232428; --ink: #ececee; --muted: #989ba4; --faint: #9c9a92;
+  --rule: #2d2f34; --edge: #6f6e69;
+  --fail: #ff7466; --virt: #6cb8ff; --emerald: #3fbf86; --amber: #f0b04a; --violet: #9d85f2;
+  --fail-tint: #b0574e; --fail-edge: #b0574e; --virt-tint: #46769f; --virt-edge: #46769f; --ink-tint: #5a5a5e; --other: #aeaca4; --other-soft: #2a2a2c;
+  --focus: #a9c1ff; --sel: #ececee;
+  --warn-ink: #f2c47c; --warn-bg: #33270f;
+  --jev: #f0b04a; --jev-tint: #9a6a22; --jev-edge: #9a6a22;
+  --fail-bg: #3a1d1c; --fail-ink: #ff9a8f; --virt-bg: #16283b; --virt-ink: #8cc8ff; --emerald-bg: #15301f; --emerald-ink: #6fd6a4;
+  --violet-bg: #251f3d; --violet-ink: #b9a6f7; --jev-bg: #33270f; --jev-ink: #f2c47c;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 16px rgba(0, 0, 0, .25);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--edge) var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+::selection { background: var(--virt-tint); color: var(--ink); }
+::placeholder { color: var(--muted); opacity: 1; }
+.num, .card-fig, .bar-n, .opt-n, td.n, .tip { font-variant-numeric: tabular-nums; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+code { font-size: .92em; overflow-wrap: anywhere; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 16px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.gap { color: var(--muted); font-style: italic; }
+.src { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.c5-body li { overflow-wrap: anywhere; }
+
+/* header: one compact bar, as Stitch draws it: the heading with its slug, the Latest close chip, the filters, Reset,
+   the info button and the theme toggle. It stays at the top as the page scrolls. */
+header.top { position: sticky; top: 0; z-index: 20; padding: 8px 0 6px; background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.hbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; background: var(--surface); border: 1px solid var(--rule);
+  border-radius: 10px; padding: 6px 12px; box-shadow: var(--shadow-sm); }
+.brand { display: flex; flex-direction: column; min-width: 0; }
+.brand-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+h1 { font-size: 1.15rem; letter-spacing: -.01em; margin: 0; font-weight: 750; display: flex; align-items: center; gap: 8px; }
+/* The kicker as a slug: the subtitle and tagline small, under the heading, so the filters keep the bar's width. */
+/* 0.10: the slug in roman, a little larger. */
+.slug { margin: 0; font-size: 13px; line-height: 1.3; color: var(--muted); }
+.subtitle { color: var(--ink); }
+.tagline { color: var(--muted); }
+.latest { display: inline-flex; align-items: center; gap: 6px; background: var(--emerald-bg); color: var(--emerald-ink);
+  border: 1px solid color-mix(in srgb, var(--emerald-ink) 25%, transparent); border-radius: 999px; padding: 1px 7px; font-size: 11.5px; white-space: nowrap; }
+.latest strong { color: inherit; font-weight: 650; font-variant-numeric: tabular-nums; }
+.skip { position: absolute; left: 16px; top: -48px; z-index: 80; background: var(--ink); color: var(--bg); padding: 8px 12px; border-radius: 4px; }
+.skip:focus { top: 8px; }
+.hacts { display: flex; align-items: center; gap: 6px; }
+.info-btn { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--edge); background: var(--surface); color: var(--muted);
+  display: inline-grid; place-items: center; font-weight: 700; font-size: 13px; padding: 0; }
+.info-btn[aria-expanded="true"] { background: var(--virt-bg); color: var(--virt-ink); border-color: var(--virt-edge); }
+.theme { display: inline-flex; border: 1px solid var(--edge); border-radius: 6px; overflow: hidden; }
+.theme button { border: 0; background: transparent; padding: 2px 6px; min-height: 26px; font-size: 12px; color: var(--muted); }
+.theme button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+footer .kept { display: block; margin-top: 4px; }
+
+/* filter bar, inside the header */
+.bar { display: flex; flex: 1 1 0; justify-content: flex-end; align-items: center; gap: 6px; min-width: 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; justify-content: flex-end; }
+.ctl { display: flex; min-width: 0; }
+/* 0.12: a small heading above each menu, as Stitch's filter rows have. */
+.ctl { flex-direction: column; gap: 1px; }
+.ctl > .lbl { font-size: 11px; line-height: 1.2; color: var(--muted); padding-left: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.controls { align-items: flex-end; }
+.sbox { position: relative; display: block; }
+.sbox svg { position: absolute; left: 8px; top: 50%; width: 14px; height: 14px; margin-top: -7px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }
+.search .sbox input { padding-left: 28px; }
+.dd { position: relative; }
+.dd-btn, .search input, .reset, .filters-toggle {
+  height: 30px; border: 1px solid var(--edge); background: var(--surface); border-radius: 4px; padding: 0 7px; font-size: 13px; }
+.dd-btn { display: inline-flex; align-items: center; gap: 5px; max-width: 150px; text-align: left; }
+.dd-btn .v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.dd-btn .caret { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid var(--muted); }
+.dd-btn.set { border-color: var(--sel); box-shadow: inset 0 0 0 1px var(--sel); }
+.search input { width: 200px; }
+.reset { background: transparent; border-style: dashed; color: var(--muted); }
+.filters-toggle { display: none; }
+.dd-pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 40; width: max(100%, 340px); max-width: min(440px, calc(100vw - 32px));
+  background: var(--surface); border: 1px solid var(--edge); border-radius: 4px; box-shadow: var(--shadow); padding: 6px; }
+.dd-pop input { width: 100%; height: 32px; border: 1px solid var(--edge); border-radius: 4px; background: var(--bg); padding: 0 8px; margin-bottom: 6px; }
+.dd-pop ul { list-style: none; margin: 0; padding: 0; }
+.dd-pop > ul { max-height: 340px; overflow: auto; }
+.grp { overflow-wrap: anywhere; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding: 8px 8px 2px; }
+[role="option"] { display: flex; gap: 10px; align-items: baseline; padding: 6px 8px; min-height: 24px; border-radius: 4px; cursor: pointer; }
+[role="option"] .ol { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+[role="option"] .os { display: block; font-size: 12.5px; color: var(--muted); }
+[role="option"] .opt-n { color: var(--muted); font-size: 13px; }
+/* An option no entry would match: muted well below the rest, no hover and no pointer. A disabled control is outside
+   WCAG's contrast rule (1.4.3), and aria-disabled says it to a screen reader. */
+[role="option"].zero { opacity: .45; cursor: default; }
+[role="option"]:not(.zero):hover { background: var(--hover); }
+[role="option"].active { background: var(--sunk); outline: 1px solid var(--edge); }
+[role="option"][aria-selected="true"] .ol { font-weight: 650; }
+[role="option"][aria-selected="true"]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); align-self: center; margin-left: -2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.bar { flex-wrap: wrap; }
+.bar > #chips { flex: 1 1 100%; margin-top: 2px; }
+.chips:empty { display: none; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--edge); background: var(--surface); border-radius: 999px;
+  padding: 2px 4px 2px 10px; font-size: 13px; max-width: 100%; overflow-wrap: anywhere; }
+/* 0.9: a set filter's chip takes its family's colour, as the cards do: a session or date emerald, a mode its kind's
+   colour; a harness, model or search, which no card owns, stays neutral. */
+.chip.emerald { background: var(--emerald-bg); color: var(--emerald-ink); border-color: color-mix(in srgb, var(--emerald-ink) 35%, transparent); }
+.chip.fail { background: var(--fail-bg); color: var(--fail-ink); border-color: color-mix(in srgb, var(--fail-ink) 35%, transparent); }
+.chip.virt { background: var(--virt-bg); color: var(--virt-ink); border-color: color-mix(in srgb, var(--virt-ink) 35%, transparent); }
+.chip.emerald .x, .chip.fail .x, .chip.virt .x { background: var(--surface); color: inherit; }
+.chip .x { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; border: 0; background: var(--sunk); padding: 0; }
+.bar-row.cat-total, .bar-row.cat-total:hover { cursor: default; font-weight: 600; background: none; }
+.bar-row.cat-total .bar-fill { opacity: 0.55; }
+.chip .x svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+/* sections */
+main { padding-top: 18px; padding-bottom: 64px; }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 14px 16px 16px; min-width: 0; }
+.panel h2 { font-size: 1rem; margin: 0; font-weight: 650; }
+.panel .sub { color: var(--muted); font-size: 13px; margin: 2px 0 12px; }
+.summary { padding: 0; background: none; border: 0; }
+/* Five separate cards, as Stitch's first screen draws them: each its own box, a 3px bar across its whole top naming
+   its family. Labelling cost and Identification confidence both come from Jev, so they share Jev's colour. */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+/* 0.13: every card on one grid of four rows, the same in every card, view and width: (1) title and view chips,
+   (2) figure and badge, (3) one visual, (4) chips. The 5-pixel bar is the card's own top edge, inside its radius. */
+.kpi { position: relative; min-width: 0; background: var(--surface); border: 1px solid var(--rule); border-top: 0; border-radius: 10px;
+  box-shadow: var(--shadow-sm); padding: 14px 12px 9px; overflow: hidden; display: grid; grid-template-rows: 24px 40px 40px 26px;
+  grid-template-columns: minmax(0, 1fr); row-gap: 6px; align-content: start; }
+.kpi::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px; background: var(--kc, var(--rule)); }
+.k-entries::before { background: linear-gradient(90deg, var(--fail), var(--virt)); }
+.k-sessions { --kc: var(--emerald); } .k-modes { --kc: var(--violet); } .k-cost, .k-conf { --kc: var(--jev); }
+.kpi .r1 { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-width: 0; }
+.kpi-h { font-size: 13px; font-weight: 650; color: var(--muted); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* The view chips: a two-tab tablist at the top right, the chosen one raised. */
+.views { display: inline-flex; flex: none; border-radius: 999px; background: var(--sunk); }
+.views [role="tab"] { font-size: 11px; border: 0; background: transparent; color: var(--muted); border-radius: 999px; padding: 0 6px; min-height: 24px; white-space: nowrap; }
+.views [role="tab"]:hover { color: var(--ink); }
+.views [role="tab"][aria-selected="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--edge); }
+.kbody { display: contents; }
+.kpi .r2 { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.kpi .r2 .core { font-size: 28px; font-weight: 650; letter-spacing: -.02em; line-height: 40px; margin: 0; overflow: visible; font-variant-numeric: tabular-nums; }
+.kpi .r2 .core small { font-size: 14px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+/* 0.13: the period badge, neutral in every card: an arrow and a signed change, no colour by direction (D9). */
+.badge { flex: none; font-size: 12px; font-weight: 600; line-height: 20px; padding: 0 7px; border-radius: 999px; background: var(--sunk); color: var(--muted);
+  border: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+.kpi .r3 { min-width: 0; display: flex; align-items: center; }
+.kpi .r3 svg { display: block; width: 100%; height: 40px; overflow: visible; }
+.kpi .r3 .base { stroke: var(--rule); stroke-width: 1; }
+.kpi .r3 .thr { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.kpi .r3 .med { stroke: var(--ink); stroke-width: 3; }
+.kpi .r3 .tick { stroke: var(--jev); stroke-width: 1.5; }
+.kpi .sup { display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; min-width: 0; overflow: hidden; margin: 0; }
+.kpi .sup .tag { flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
+.kpi .sup .tag[tabindex] { min-height: 24px; line-height: 22px; }
+.kpi .sup .tag .key { display: inline-block; margin-right: 5px; vertical-align: 1px; }
+.tag .n { font-weight: 400; }
+.kpi .sup div { display: flex; flex-wrap: wrap; gap: 0 5px; align-items: baseline; min-width: 0; }
+.kpi .sup dd { margin: 0; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; order: -1; }
+.kpi .sup dt { margin: 0; }
+/* 0.14 (19 October and 1 November 2026): a compact card. One core figure, its visual beside it, and the
+   supporting values below as plain small text, not chips, so the figure carries the weight and the cards take less
+   of the page. The same three rows in every card, view and width. */
+.kpi { grid-template-columns: max-content minmax(48px, 1fr); grid-template-rows: 24px 40px 24px; column-gap: 12px; row-gap: 4px;
+  padding: 11px 12px 8px; }
+.kpi::before { height: 3px; }
+.kpi .r1, .kpi .sup { grid-column: 1 / -1; }
+.kpi .r2 { grid-column: 1; grid-row: 2; }
+.kpi .r3 { grid-column: 2; grid-row: 2; }
+.kpi .sup { grid-row: 3; gap: 12px; }
+.kpi .sup .tag, .kpi .sup .tag.fail, .kpi .sup .tag.virt, .kpi .sup .tag.emerald, .kpi .sup .tag.violet, .kpi .sup .tag.jev {
+  background: none; border: 0; padding: 0; font-size: 12px; font-weight: 500; }
+.kpi .sup .tag[tabindex] { min-height: 24px; line-height: 24px; }
+.kpi .sup .tag .key { width: 6px; height: 6px; }
+.sg-note { text-transform: none; letter-spacing: 0; font-weight: 450; }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.key.fail { background: var(--fail); }
+.key.virt { background: var(--virt); }
+.key.other { background: var(--other-soft); background-image: radial-gradient(var(--other) 1px, transparent 1.3px); background-size: 3px 3px; box-shadow: inset 0 0 0 1px var(--other); }
+/* 0.11: 'How these counts were made' is a modal dialog; it moves nothing behind it. */
+dialog.c5 { width: min(640px, calc(100vw - 32px)); max-height: min(80vh, 640px); overflow: auto; padding: 14px 18px 16px; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--rule); border-top: 4px solid var(--virt); border-radius: 10px; box-shadow: var(--shadow); }
+dialog.c5::backdrop { background: rgba(18, 19, 21, .4); }
+.c5-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.c5-head h2 { margin: 0; font-size: 1rem; font-weight: 650; }
+.c5-x { width: 28px; height: 28px; border: 1px solid var(--edge); border-radius: 50%; background: transparent; padding: 0; display: inline-grid; place-items: center; color: var(--ink); }
+.c5-x svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.c5 p { margin: 10px 0 0; font-size: 14px; }
+.c5-scope { color: var(--muted); font-size: 12.5px; }
+.c5-more { margin-top: 12px; border-top: 1px solid var(--rule); padding-top: 6px; }
+.c5-more > summary { cursor: pointer; min-height: 24px; padding: 2px 0; font-weight: 600; }
+.c5-more ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; }
+.c5-body dl { margin: 0; min-width: 0; }
+.c5-body dt { color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; margin-top: 8px; }
+.c5-body dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.st { display: inline-block; font-size: 12px; padding: 0 6px; border-radius: 4px; background: var(--warn-bg); color: var(--warn-ink); font-weight: 600; margin-right: 6px; }
+.c5-body ul { margin: 2px 0 0; padding-left: 18px; }
+/* Optional members the data may carry beyond 4.2's, drawn as labelled values under their own keys. */
+.c5-extra { grid-column: 1 / -1; border-top: 1px solid var(--rule); margin-top: 10px; padding-top: 4px; min-width: 0; }
+.xs { margin-top: 6px; min-width: 0; }
+.xs summary { cursor: pointer; min-height: 24px; padding: 2px 0; color: var(--ink); font-weight: 600; }
+.xs summary .c5-scope { font-weight: 400; margin-left: 8px; }
+.xd { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: 0 12px; margin: 2px 0 0; min-width: 0; }
+.c5-body .xd dt, .t1 .xd dt { text-transform: none; letter-spacing: 0; font-size: 12.5px; color: var(--muted); margin: 0; overflow-wrap: anywhere; }
+.xd dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.xl { margin: 2px 0 0; padding-left: 18px; }
+.xl > li + li { margin-top: 4px; }
+
+.grid { display: grid; gap: 12px; margin-top: 12px; }
+/* 0.12: the info button sits at the end of the main tab row. */
+.tabrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 0; padding: 2px; width: fit-content; max-width: 100%;
+  border: 1px solid var(--rule); border-radius: 4px; background: var(--sunk); }
+/* One connected, segmented control: the chosen tab filled, outlined and bold; the rest quiet. */
+.tabs [role="tab"] { border: 1px solid transparent; background: transparent; color: var(--muted); padding: 5px 12px; min-height: 30px;
+  border-radius: 3px; font-weight: 550; }
+.tabs [role="tab"]:hover { color: var(--ink); background: var(--hover); }
+.tabs [role="tab"][aria-selected="true"] { color: var(--ink); background: var(--surface); border-color: var(--edge); font-weight: 650; }
+.tab-n { display: inline-block; font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; padding: 0 7px; border-radius: 999px;
+  background: var(--sunk); color: var(--muted); margin-left: 4px; border: 1px solid var(--rule); }
+/* Stitch's chips: a tinted pill in its family's colour, carrying a supporting value or a kind. */
+.tag { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+  line-height: 1.5; border: 1px solid transparent; background: var(--sunk); color: var(--muted); border-color: var(--rule);
+  font-variant-numeric: tabular-nums; max-width: 100%; overflow-wrap: anywhere; letter-spacing: 0; text-transform: none; }
+.tag.fail { background: var(--fail-bg); color: var(--fail-ink); border-color: color-mix(in srgb, var(--fail-ink) 25%, transparent); }
+.tag.virt { background: var(--virt-bg); color: var(--virt-ink); border-color: color-mix(in srgb, var(--virt-ink) 25%, transparent); }
+.tag.emerald { background: var(--emerald-bg); color: var(--emerald-ink); border-color: color-mix(in srgb, var(--emerald-ink) 25%, transparent); }
+.tag.violet { background: var(--violet-bg); color: var(--violet-ink); border-color: color-mix(in srgb, var(--violet-ink) 25%, transparent); }
+.tag.jev { background: var(--jev-bg); color: var(--jev-ink); border-color: color-mix(in srgb, var(--jev-ink) 25%, transparent); }
+.tag .key { width: 7px; height: 7px; border-radius: 50%; margin: 0; }
+.tag .gk { color: inherit; font-weight: 450; }
+.kind-tabs .tag { margin-left: 4px; font-size: 12px; }
+/* A vendor chip: neutral and outlined, the vendor's monogram, and its colour only as a dot where it was verified at
+   source, so a red, blue or amber vendor never reads as a failure, a virtue or Jev. */
+.vend { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--edge); border-radius: 999px; padding: 0 6px;
+  font-size: 11.5px; font-weight: 650; color: var(--ink); background: transparent; margin-right: 6px; vertical-align: 1px; white-space: nowrap; }
+.vend .sw { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1px var(--edge); }
+.note { color: var(--muted); font-size: 12.5px; margin: 12px 0 0; }
+.conf-row { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr) 6.5em; gap: 10px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--rule); }
+.conf-row:last-child { border-bottom: 0; }
+.conf-name { font-size: 13.5px; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+.conf-name .gk { display: block; font-size: 12.5px; color: var(--muted); }
+.conf-axis { position: relative; height: 24px; margin: 0 12px; border-left: 1px solid var(--edge); border-right: 1px solid var(--edge); }
+.conf-axis::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--edge); }
+.conf-dot { position: absolute; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: transparent; border: 0; padding: 0; }
+.conf-dot::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--jev); box-shadow: 0 0 0 2px var(--surface); }
+.conf-dot.dim::before { background: var(--jev-tint); box-shadow: 0 0 0 2px var(--surface), inset 0 0 0 1.5px var(--jev-edge); }
+.conf-v { font-size: 13px; color: var(--muted); white-space: nowrap; text-align: right; }
+.conf-scale { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr) 6.5em; gap: 10px; font-size: 11px; color: var(--muted); }
+.conf-scale span:nth-child(2) { display: flex; justify-content: space-between; margin: 0 6px; }
+.absent { color: var(--muted); font-size: 13px; margin-top: 10px; }
+.tp:focus-visible { outline-offset: 4px; }
+.g12 { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: start; }
+.g34 { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; }
+.g12 .detail { position: sticky; top: calc(var(--barh, 64px) + 12px); max-height: calc(100vh - var(--barh, 64px) - 24px); overflow: auto; }
+.scroll { max-height: min(62vh, 560px); overflow: auto; overscroll-behavior: contain; margin-right: -8px; padding-right: 8px; scrollbar-color: var(--edge) transparent; }
+.kind-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--rule); margin: 0 0 10px; }
+.kind-tabs [role="tab"] { border: 0; border-bottom: 3px solid transparent; background: transparent; padding: 4px 0 6px; margin-bottom: -1px; font-weight: 700; font-size: 15px; color: var(--muted); border-radius: 0; }
+.kind-tabs [role="tab"]:hover { background: transparent; color: var(--ink); }
+.kind-tabs [role="tab"][aria-selected="true"] { color: var(--ink); text-decoration: none; }
+#kt-failure_mode[aria-selected="true"] { border-bottom-color: var(--fail); }
+#kt-virtue[aria-selected="true"] { border-bottom-color: var(--virt); }
+html { scroll-padding-top: calc(var(--barh, 64px) + 8px); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); margin: -4px 0 10px; }
+
+/* horizontal bars */
+.bars-group + .bars-group { margin-top: 14px; }
+.bars-title { font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
+.bars-title span { min-width: 0; overflow-wrap: anywhere; }
+.bar-row { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); gap: 10px; align-items: center; width: 100%; min-height: 24px;
+  background: transparent; border: 0; border-radius: 4px; padding: 4px 6px; text-align: left; }
+.bar-row:hover { background: var(--hover); }
+.bar-row[aria-pressed="true"] { background: var(--sunk); box-shadow: inset 3px 0 0 var(--sel); }
+/* An unchosen bar keeps its own hue, dimmed: a pale tint with an edge in light, a darker shade in dark. */
+.bar-row.dim .bar-fill.fail { background: var(--fail-tint); box-shadow: inset 0 0 0 1.5px var(--fail-edge); }
+.bar-row.dim .bar-fill.virt { background: var(--virt-tint); box-shadow: inset 0 0 0 1.5px var(--virt-edge); }
+.bar-row.dim .bar-fill.sess { background: var(--ink-tint); box-shadow: inset 0 0 0 1.5px var(--edge); opacity: 1; }
+.bar-row.dim .bar-fill.jev { background: var(--jev-tint); box-shadow: inset 0 0 0 1.5px var(--jev-edge); }
+.bar-row.dim .bar-fill.other { opacity: .55; }
+.bar-row.dim .bar-name, .bar-row.dim .bar-name .gk, .bar-row.dim .bar-n { color: var(--faint); }
+.hm tr.dim td, .hm tr.dim button { color: var(--faint); }
+.bar-name { font-size: 13.5px; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+.bar-name .gk { display: block; font-size: 12.5px; color: var(--muted); }
+.bar-name b { font-weight: 600; }
+.bar-track { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bar-fill { height: 14px; border-radius: 3px; min-width: 3px; }
+.bar-fill.fail { background: var(--fail); }
+.bar-fill.virt { background: var(--virt); }
+.bar-fill.other { background: var(--other-soft); background-image: radial-gradient(var(--other) 1.2px, transparent 1.5px); background-size: 4px 4px; box-shadow: inset 0 0 0 1px var(--other); }
+.bar-fill.sess { background: var(--ink); opacity: .78; }
+.bar-fill.jev { background: var(--jev); }
+.bar-n { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.more { color: var(--muted); font-size: 13px; margin: 6px 6px 0; }
+
+/* mode detail */
+.detail-kind { margin-bottom: 2px; }
+/* 0.9: the computing term's opening clause leads, as Stitch 03's description line; the Greek name's opening phrase
+   sits in a quiet box under it, as Stitch's 'Canonical Greek reference'. */
+.detail-lead { margin: 2px 0 0; font-size: 15px; color: var(--muted); }
+.greek-box { margin-top: 10px; padding: 8px 12px; background: var(--sunk); border-radius: 8px; }
+.greek-box .fl { margin-bottom: 2px; }
+.greek-ref { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.whole { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.whole p { font-size: 13px; }
+.detail-names { font-size: 1.2rem; font-weight: 650; margin: 2px 0 2px; line-height: 1.3; overflow-wrap: anywhere; }
+.detail-names .gk { font-weight: 450; color: var(--muted); }
+.detail p { margin: 8px 0 0; font-size: 14px; }
+.detail .fl { display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.pairs { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.pairs button.tag { gap: 8px; border-radius: 14px; padding: 3px 10px; min-height: 28px; text-align: left; font-size: 13px; }
+.pairs button.tag:hover { filter: brightness(.97); }
+.pairs .num { font-weight: 700; }
+.empty-note { color: var(--muted); font-size: 14px; border: 1px dashed var(--edge); border-radius: 4px; padding: 16px; }
+
+/* columns */
+.cols svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cols .axis { fill: var(--muted); font-size: 11px; }
+.cols .grid-l { stroke: var(--rule); }
+.cols .c-fail { fill: var(--fail); }
+.cols .c-virt { fill: var(--virt); }
+.cols .c-other { fill: url(#dots); stroke: var(--other); stroke-width: 1; }
+.cols .c-tot { fill: var(--ink); font-size: 11px; font-weight: 600; }
+.cols g.col:focus { outline: none; }
+.cols g.col:focus-visible .hit { stroke: var(--focus); stroke-width: 2; }
+.cols .hit { fill: transparent; }
+.cols g.col:hover .hit { fill: var(--hover); }
+
+/* small table */
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--rule); }
+td { padding: 7px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; font-size: 14px; overflow-wrap: anywhere; }
+td.n, th.n { text-align: right; }
+.hm button { min-height: 24px; background: transparent; border: 0; padding: 0; text-align: left; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; }
+.hm tr.on td { background: var(--sunk); }
+
+/* entries */
+.t1 td.date { white-space: nowrap; color: var(--muted); }
+.t1 th:nth-child(2) { width: 17%; } .t1 th:nth-child(3) { width: 28%; }
+.t1 .ml { font-size: 13.5px; }
+.t1 .ml b { font-weight: 600; }
+.t1 .ml .gk { color: var(--muted); }
+.t1 .desc { max-width: 62ch; }
+.t1 .open { width: 34px; height: 30px; border: 1px solid var(--edge); background: transparent; border-radius: 4px; display: grid; place-items: center; }
+.t1 .open::before { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); }
+.t1 .open[aria-expanded="true"]::before { transform: rotate(45deg); }
+.t1 tr.foot td { background: var(--sunk); }
+.t1 tr.foot dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 4px 0; font-size: 13.5px; }
+.t1 tr.foot dt { color: var(--muted); }
+.t1 tr.foot dd { margin: 0; overflow-wrap: anywhere; }
+.t1 .desc .tag { margin: 2px 4px 0 0; }
+.tag.flag { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-ink); }
+.sess-sub { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.phead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 4px 6px; font-size: 13.5px; }
+.pager label, .pager span { color: var(--muted); }
+.pager select { height: 28px; border: 1px solid var(--edge); border-radius: 4px; background: var(--sunk); padding: 0 6px; font-variant-numeric: tabular-nums; }
+.pfoot { margin: 8px 0 0; padding-top: 6px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.pager button { border: 0; background: transparent; border-radius: 4px; padding: 2px 10px; min-height: 28px; font-weight: 600; }
+.pager button:hover:not(:disabled) { background: var(--hover); }
+.pager button:disabled { opacity: .4; cursor: default; }
+.pager span { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+/* The chosen mode's entries over time, in the detail panel. */
+/* Stitch's telemetry card: a tinted box, its label and total above, a small smooth line beside its figures. */
+.spark-box { margin: 12px 0 2px; padding: 10px 12px; background: var(--sunk); border-radius: 8px; }
+.spark-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.spark-head .fl { display: inline; }
+.spark-total { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.spark-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 6px; }
+.spark { display: block; flex: none; width: 144px; height: 32px; overflow: visible; }
+.spark-line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.spark.fail .spark-line { stroke: var(--fail); } .spark.fail .spark-end { fill: var(--fail); }
+.spark.virt .spark-line { stroke: var(--virt); } .spark.virt .spark-end { fill: var(--virt); }
+.spark-figs { flex: 1 1 140px; min-width: 0; margin: 0; font-size: 12.5px; }
+.spark-figs div { display: flex; justify-content: space-between; gap: 8px; }
+.spark-figs dt { color: var(--muted); } .spark-figs dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+/* The confidence threshold: one marked line on each axis (vision 1.5). Above is a filled dot, below a ring. */
+.conf-threshold { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--ink); margin-left: -1px; }
+.conf-threshold-label { font-size: 12.5px; color: var(--muted); margin: 0 0 6px; }
+.conf-dot.below::before { background: var(--surface); box-shadow: inset 0 0 0 2px var(--jev), 0 0 0 2px var(--surface); }
+.conf-dot.below.dim::before { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--jev-edge), 0 0 0 2px var(--surface); }
+.conf-pt { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--jev); box-shadow: 0 0 0 2px var(--surface); }
+.conf-pt.below { background: var(--surface); box-shadow: inset 0 0 0 2px var(--jev), 0 0 0 2px var(--surface); }
+.detail .conf-axis { margin: 8px 6px 4px; }
+
+.state-msg { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 22px 20px; margin-top: 12px; }
+.state-msg h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.state-msg p { margin: 4px 0; color: var(--muted); }
+.state-msg .chips { margin-top: 10px; }
+
+.tip { position: fixed; z-index: 60; pointer-events: auto; background: var(--ink); color: var(--bg); font-size: 12.5px; padding: 5px 8px;
+  border-radius: 4px; max-width: min(280px, calc(100vw - 16px)); box-shadow: var(--shadow); overflow-wrap: anywhere; }
+
+footer { color: var(--muted); font-size: 12.5px; padding-bottom: 32px; overflow-wrap: anywhere; }
+
+@media (max-width: 980px) {
+  .g12, .g34 { grid-template-columns: minmax(0, 1fr); }
+  .g12 .detail { position: static; max-height: none; }
+  .scroll { overscroll-behavior: auto; }
+}
+@media (max-width: 720px) {
+  .conf-row, .conf-scale { grid-template-columns: minmax(0, 1fr) auto; }
+  .conf-row .conf-axis, .conf-scale span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .conf-scale span:first-child { display: none; }
+  .filters-toggle { display: inline-flex; align-items: center; gap: 6px; }
+  .controls { display: none; margin-top: 8px; }
+  .controls.open { display: flex; }
+  header.top:has(.controls.open) { position: static; }
+  .bar { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-start; }
+  .bar:has(.controls.open) { flex-basis: 100%; }
+  .controls.open { flex: 1 1 100%; }
+  .controls .ctl, .dd-btn, .search input { width: 100%; max-width: none; }
+  .controls .ctl { flex: 1 1 100%; }
+  .dd-pop { width: 100%; max-width: none; }
+  .bar-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .t1 thead { display: none; }
+  .t1 tr.entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; border-bottom: 1px solid var(--rule); padding: 8px 0; }
+  .t1 tr.entry td { border: 0; padding: 2px 4px; }
+  .t1 tr.entry td.open-c { grid-row: 1; grid-column: 2; }
+  .t1 tr.entry td.date { grid-row: 1; grid-column: 1; }
+  .t1 tr.entry td:not(.open-c):not(.date) { grid-column: 1 / -1; }
+  .t1 tr.foot, .t1 tr.foot td { display: block; }
+  .t1 tr.foot dl { grid-template-columns: minmax(0, 1fr); gap: 0 0; }
+  .t1 tr.foot dd { margin-bottom: 6px; }
+  .hm th:nth-child(2), .hm td:nth-child(2) { display: none; }
+}
+@media (max-width: 560px) { .kpis { grid-template-columns: minmax(0, 1fr); } }
+/* 0.9: at desktop size the page fits the window, as Stitch's does. The header bar, the cards and the tabs stay put;
+   each lower container (the lists, the detail, the charts and the tables) scrolls inside itself, and the window does
+   not scroll. Below this size the page flows and the window scrolls, the header bar fixed to its top. */
+@media (min-width: 981px) and (min-height: 600px) {
+  html { height: 100%; overflow: hidden; }
+  body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  header.top { flex: none; }
+  /* The cards keep one height, so a filter that changes their chips moves nothing below them. */
+  .kpi { height: 114px; }
+  /* Nothing moves when a filter is set: the filters keep one row, a long value shortening with an ellipsis, and the
+     chips' row is kept open, empty or not, scrolling sideways inside itself if many are set. */
+  .brand { flex: none; }
+  .bar { flex: 1 1 0; min-width: 0; }
+  .controls { flex: 1 1 0; flex-wrap: nowrap; min-width: 0; }
+  .ctl { flex: 1 1 0; min-width: 0; max-width: 150px; }
+  .ctl > .dd, .ctl.search input, .ctl.search .sbox { width: 100%; min-width: 0; }
+  .ctl.search { flex: 1.5 1 0; max-width: 240px; min-width: 180px; }
+  .dd-btn { min-width: 0; width: 100%; max-width: none; }
+  .reset { flex: none; }
+  /* 0.10: the chips' row sits inside the bar, under the filters, so no empty strip opens above the cards; it is kept
+     open, empty or not, so setting a filter still moves nothing, and scrolls sideways if many are set. */
+  .bar { flex-direction: column; align-items: stretch; gap: 4px; }
+  .bar > #chips, .bar > #chips:empty { display: flex; flex-wrap: nowrap; min-height: 26px; margin: 0; overflow-x: auto; overflow-y: hidden; }
+  #chips .chip { flex: none; height: 26px; padding-top: 0; padding-bottom: 0; }
+  main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; width: 100%; padding-top: 2px; padding-bottom: 6px; }
+  #content:not([hidden]), #views:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #views .tp:not([hidden]) { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .tp > .panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  #g1, #g2, #g3, #g4, #g5, #g6, #g7, #t1 { position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-color: var(--edge) transparent; }
+  .g12 .detail { position: static; max-height: none; }
+  .scroll { max-height: none; overflow: visible; margin-right: 0; padding-right: 0; }
+  .tabrow { margin-top: 10px; }
+  .grid { margin-top: 8px; }
+  footer { flex: none; padding-top: 2px; padding-bottom: 6px; font-size: 11.5px; line-height: 1.4; }
+  footer .kept { display: inline; margin: 0 0 0 6px; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#views">Skip to the charts and entries</a>
+<header class="top">
+  <div class="wrap">
+    <div class="hbar">
+      <div class="brand">
+        <div class="brand-line"><h1>Agent ethics</h1><span class="latest" id="newest"></span></div>
+        <p class="slug"><span class="subtitle">AI with virtue</span> · <span class="tagline">Your agent's moral compass</span></p>
+      </div>
+      <div class="bar" id="bar">
+        <button type="button" class="filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="controls">Filters <span id="filters-n"></span></button>
+        <div class="controls" id="controls" role="search" aria-label="Filter the entries">
+          <div class="ctl" id="dd-session"></div>
+          <div class="ctl" id="dd-date"></div>
+          <div class="ctl" id="dd-mode"></div>
+          <div class="ctl" id="dd-harness"></div>
+          <div class="ctl" id="dd-model"></div>
+          <div class="ctl search">
+            <label class="lbl" for="q">Search</label>
+            <span class="sbox"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="5"></circle><path d="M11 11l3.5 3.5"></path></svg><input id="q" type="search" placeholder="Search" autocomplete="off"></span>
+          </div>
+          <button type="button" class="reset" id="reset">Reset</button>
+        </div>
+        <div class="chips" id="chips" role="group" aria-label="Filters set"></div>
+      </div>
+      <div class="hacts">
+        <div class="theme" role="group" aria-label="Colour theme">
+          <button type="button" data-theme-set="auto" aria-pressed="true">Auto</button>
+          <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+          <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <div id="state-msg"></div>
+  <div id="content">
+    <dialog class="c5" id="c5" aria-labelledby="c5-h"></dialog>
+    <section class="panel summary" aria-label="Key figures">
+      <div class="kpis">
+        <div class="kpi k-entries" role="group" aria-labelledby="k1"><div class="r1"><h2 class="kpi-h" id="k1">Entries</h2><span class="views" id="cv-c1" role="tablist" aria-label="Entries view"></span></div><div id="c1" class="kbody"></div></div>
+        <div class="kpi k-sessions" role="group" aria-labelledby="k3"><div class="r1"><h2 class="kpi-h" id="k3">Sessions</h2><span class="views" id="cv-c3" role="tablist" aria-label="Sessions view"></span></div><div id="c3" class="kbody"></div></div>
+        <div class="kpi k-modes" role="group" aria-labelledby="k4"><div class="r1"><h2 class="kpi-h" id="k4">Modes seen</h2><span class="views" id="cv-c4" role="tablist" aria-label="Modes seen view"></span></div><div id="c4" class="kbody"></div></div>
+        <div class="kpi k-cost" role="group" aria-labelledby="k6"><div class="r1"><h2 class="kpi-h" id="k6">Cost</h2><span class="views" id="cv-c6" role="tablist" aria-label="Cost view"></span></div><div id="c6" class="kbody"></div></div>
+        <div class="kpi k-conf" role="group" aria-labelledby="k7"><div class="r1"><h2 class="kpi-h" id="k7">Confidence</h2><span class="views" id="cv-c7" role="tablist" aria-label="Confidence view"></span></div><div id="c7" class="kbody"></div></div>
+      </div>
+    </section>
+    <div id="empty"></div>
+    <div id="views">
+      <div class="tabrow">
+      <div class="tabs" role="tablist" aria-label="Dashboard sections">
+        <button type="button" role="tab" id="tab-modes" aria-controls="tp-modes" aria-selected="true" tabindex="0">Modes <span class="tab-n" id="tab-modes-n"></span></button>
+        <button type="button" role="tab" id="tab-cat" aria-controls="tp-cat" aria-selected="false" tabindex="-1">Categories <span class="tab-n" id="tab-cat-n"></span></button>
+        <button type="button" role="tab" id="tab-time" aria-controls="tp-time" aria-selected="false" tabindex="-1">Time and sessions <span class="tab-n" id="tab-time-n"></span></button>
+        <button type="button" role="tab" id="tab-hm" aria-controls="tp-hm" aria-selected="false" tabindex="-1">Harness and model <span class="tab-n" id="tab-hm-n"></span></button>
+        <button type="button" role="tab" id="tab-cost" aria-controls="tp-cost" aria-selected="false" tabindex="-1">Cost and confidence <span class="tab-n" id="tab-cost-n"></span></button>
+        <button type="button" role="tab" id="tab-entries" aria-controls="tp-entries" aria-selected="false" tabindex="-1">Entries <span class="tab-n" id="tab-entries-n"></span></button>
+      </div>
+      <button type="button" class="info-btn" id="c5-t" aria-expanded="false" aria-controls="c5" aria-label="How these counts were made">i</button>
+      </div>
+      <div class="tp grid g12" role="tabpanel" id="tp-modes" aria-labelledby="tab-modes" tabindex="0">
+        <section class="panel" aria-labelledby="g1-h">
+          <h2 id="g1-h">Entries by mode</h2>
+          <p class="sub">Choose a bar to filter by its mode; choose it again to clear.</p>
+          <div class="kind-tabs" role="tablist" aria-label="Kind of mode">
+            <button type="button" role="tab" id="kt-failure_mode" aria-controls="g1" aria-selected="true" tabindex="0">Failure modes <span class="tag fail" id="kt-n-f"></span></button>
+            <button type="button" role="tab" id="kt-virtue" aria-controls="g1" aria-selected="false" tabindex="-1">Virtue modes <span class="tag virt" id="kt-n-v"></span></button>
+          </div>
+          <div id="g1" role="tabpanel" aria-labelledby="kt-failure_mode"></div>
+        </section>
+        <section class="panel detail" aria-labelledby="g2-h" aria-live="polite">
+          <h2 id="g2-h">Mode detail</h2>
+          <div id="g2"></div>
+        </section>
+      </div>
+      <div class="tp grid" role="tabpanel" id="tp-cat" aria-labelledby="tab-cat" tabindex="0" hidden>
+        <section class="panel" aria-labelledby="g8-h">
+          <h2 id="g8-h">Entries by category</h2>
+          <p class="sub">Each failure mode belongs to one or more categories. A mode in two categories is counted in both. Choose a mode to filter by it.</p>
+          <div id="g8"></div>
+        </section>
+      </div>
+      <div class="tp grid g34" role="tabpanel" id="tp-time" aria-labelledby="tab-time" tabindex="0" hidden>
+        <section class="panel cols" aria-labelledby="g3-h">
+          <h2 id="g3-h">Entries over time</h2>
+          <p class="sub" id="g3-sub"></p>
+          <div class="legend"><span><i class="key fail"></i>Failure modes, at the base</span><span id="g3-other" hidden><i class="key other"></i>Not in roster, in the middle</span><span><i class="key virt"></i>Virtues, on top</span></div>
+          <div id="g3"></div>
+        </section>
+        <section class="panel" aria-labelledby="g4-h">
+          <h2 id="g4-h">Entries by session</h2>
+          <p class="sub">Choose a bar to filter by its session.</p>
+          <div id="g4"></div>
+        </section>
+      </div>
+      <div class="tp grid" role="tabpanel" id="tp-hm" aria-labelledby="tab-hm" tabindex="0" hidden>
+        <section class="panel hm" aria-labelledby="g5-h">
+          <h2 id="g5-h">Harness and model</h2>
+          <p class="sub">Choose a row to filter by both.</p>
+          <div id="g5"></div>
+        </section>
+      </div>
+      <div class="tp grid g34" role="tabpanel" id="tp-cost" aria-labelledby="tab-cost" tabindex="0" hidden>
+        <section class="panel" aria-labelledby="g6-h">
+          <h2 id="g6-h">Labelling cost by session</h2>
+          <p class="sub">The labeller's requests, input tokens and cost at each session's closes in the date window, every close counted. Choose a bar to filter by its session.</p>
+          <div id="g6"></div>
+          <p class="note" id="price-note"></p>
+        </section>
+        <section class="panel" aria-labelledby="g7-h">
+          <h2 id="g7-h">Confidence by mode</h2>
+          <p class="sub">Each dot is one entry's confidence, from the label line it cites, 0 to 1. Confidence describes how settled the answer was, not whether it was right.</p>
+          <div id="g7"></div>
+        </section>
+      </div>
+      <div class="tp grid" role="tabpanel" id="tp-entries" aria-labelledby="tab-entries" tabindex="0" hidden>
+        <section class="panel t1" aria-labelledby="t1-h">
+          <div class="phead"><div><h2 id="t1-h">The entries</h2><p class="sub" id="t1-sub"></p></div><nav class="pager" id="t1-pager" aria-label="Pages of entries"></nav></div>
+          <div id="t1"></div>
+          <p class="pfoot" id="t1-pages" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+<footer class="wrap" id="foot"></footer>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<p class="visually-hidden" id="live" aria-live="polite"></p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs><pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse">
+    <rect width="4" height="4" style="fill: var(--other-soft)"></rect><circle cx="2" cy="2" r="1.2" style="fill: var(--other)"></circle>
+  </pattern></defs>
+</svg>
+
+<script type="application/json" id="data">/*__DATA__*/{}</script>
+<script>
+(function () {
+'use strict';
+/* The validator's limit on a description (D10). */
+const LIMIT = 30;
+const EVIDENCE_KINDS = ['failure_row', 'label_line', 'turn', 'window', 'dispatch', 'artefact', 'inspection_surface'];
+const EV_WORD = { failure_row: 'Failure row', label_line: 'Label line', turn: 'Turn', window: 'Transcript window', dispatch: 'Dispatch', artefact: 'Artefact', inspection_surface: 'Inspection surface' };
+const KIND_WORD = { failure_mode: 'Failure mode', virtue: 'Virtue', not_in_roster: 'Mode' };
+/* The labeller's four levels, as its criteria name them (skill/scripts/labeller.py). */
+const LEVEL_WORDS = '0 does not bear on it, 1 possible, 2 shown, 3 central';
+const DEFAULTS = { session: null, date: 'all', mode: null, harness: null, model: null, q: '' };
+let state = Object.assign({}, DEFAULTS);
+/* The entries table pages as Stitch's 'Entries Paginated' does, PAGE rows at a time (0.9). */
+const PAGE = 10;
+let tablePage = 0;
+const openRows = new Set();
+
+/* ------------------------------------------------------------ helpers */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parseYmd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+const fmtDay = (s) => parseYmd(s).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtDayShort = (s) => parseYmd(s).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+const fmtTime = (iso) => new Date(iso).toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const isTime = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v);
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const short = (id) => String(id).slice(0, 8);
+
+function isoWeek(s) {
+  const d = parseYmd(s);
+  const day = (d.getDay() + 6) % 7;
+  const th = addDays(d, 3 - day);
+  const jan4 = new Date(th.getFullYear(), 0, 4);
+  const wk = 1 + Math.round(((th - jan4) / 86400000 - 3 + ((jan4.getDay() + 6) % 7)) / 7);
+  return { year: th.getFullYear(), week: wk, monday: ymd(addDays(d, -day)) };
+}
+
+/* ------------------------------------------------------------ the dashboard data (DESIGN.md 4.2)
+   Reads the members build, roster, closes, entries and price. Where 4.2 names a value without fixing its key, the
+   key read is the one named here. Nothing is computed that the reader decides: which closes are complete, which
+   entries are confirmed, amendments, names and cost all arrive settled. */
+function likeliest(p) {
+  return ['0', '1', '2', '3'].reduce((best, l) => (p && Number(p[l]) > Number(p[best]) ? l : best), '0');
+}
+/* A harness or model value the reader marks as unrecorded, or leaves empty. */
+const notRecorded = (v) => typeof v !== 'string' || !v.trim() || /^unrecorded\b/i.test(v.trim());
+/* The model names in a model value (0.9). A single token is a name as it stands. A longer value, as a close's brief
+   may give it ('claude-opus-5-5; claude-sonnet-5-5', '`claude-opus-5-5` (brief `session-models-used`)'), gives each
+   token that holds a letter and a digit, so the surrounding words fall away. */
+function modelNames(v) {
+  if (notRecorded(v)) return [];
+  const t = String(v).trim().replace(/`/g, '');
+  if (!/[\s,;()]/.test(t)) return [t];
+  const toks = t.split(/[\s,;()'"]+/).map((x) => x.replace(/[.:]+$/, '')).filter((x) => /^[a-z][\w.\/:-]*$/i.test(x) && /\d/.test(x));
+  return Array.from(new Set(toks));
+}
+const NOT_RECORDED = '__not_recorded';
+function normalise(src) {
+  const D = isObj(src) ? src : {};
+  const build = isObj(D.build) ? D.build : {};
+  const stamp = isObj(build.roster_stamp) ? build.roster_stamp : null;
+  const roster = isObj(D.roster) ? D.roster : {};
+  const entries = Array.isArray(D.entries) ? D.entries : [];
+  const harnessOf = {};
+  entries.forEach((e) => { if (!harnessOf[e.session]) harnessOf[e.session] = e.harness; });
+  const closes = (Array.isArray(D.closes) ? D.closes : []).map((c) => {
+    const u = isObj(c.usage) ? c.usage : null;
+    // A close's date: its own, else the local date of its confirmation, else of its minting.
+    const when = isTime(c.confirmed_at) ? c.confirmed_at : isTime(c.minted_at) ? c.minted_at : null;
+    return Object.assign({}, c, {
+      date: c.date || (when ? ymd(new Date(when)) : '0000-01-01'),
+      harness: c.harness || harnessOf[c.session] || '',
+      session_label: c.session_label || c.session,
+      usage: u ? Object.assign({}, u, { cost: typeof u.cost === 'number' ? u.cost : (typeof u.cost_usd === 'number' ? u.cost_usd : 0) }) : null,
+    });
+  });
+  entries.forEach((e) => {
+    e.evidence = Array.isArray(e.evidence) ? e.evidence : [];
+    // 0.9: the harness and the model names an entry carries, for the menus; an unrecorded one is Not recorded.
+    e.hname = notRecorded(e.harness) ? null : String(e.harness).trim();
+    e.models = modelNames(e.model);
+    e.session_label = e.session_label || e.session;
+    const a = e.identification;
+    if (isObj(a) && typeof a.confidence === 'number' && isObj(a.probabilities)) {
+      e.identification = { scored: true, confidence: a.confidence, score: a.score, probabilities: a.probabilities,
+        label_line: a.label_line || a.label_line_id || 'unrecorded', level: a.level !== undefined ? String(a.level) : likeliest(a.probabilities), source: a.source };
+    } else {
+      const why = isObj(a) ? (a.reason || a.absent) : (typeof a === 'string' && a !== 'absent' ? a : null);
+      e.identification = { scored: false, reason: why || 'no reason recorded' };
+    }
+  });
+  const P = isObj(D.price) ? D.price : {};
+  return {
+    build: {
+      built_at: build.built_at || null, folders: Array.isArray(build.folders) ? build.folders : [],
+      files_read: build.files_read || 0, files_refused: Array.isArray(build.files_refused) ? build.files_refused : [],
+      revision: stamp ? stamp.roster_revision : 'not recorded', canon: stamp ? stamp.canon_commit : 'not recorded',
+      reader: build.reader_version || build.reader || 'unrecorded',
+      windows: isObj(build.windows) ? build.windows : null,
+      threshold: isObj(build.confidence_threshold) && typeof build.confidence_threshold.value === 'number' ?
+        { value: build.confidence_threshold.value, source: String(build.confidence_threshold.source || 'unrecorded') } : null,
+    },
+    roster: { failure_modes: Array.isArray(roster.failure_modes) ? roster.failure_modes : [], virtues: Array.isArray(roster.virtues) ? roster.virtues : [],
+      categories: (Array.isArray(roster.categories) ? roster.categories : []).filter((c) => isObj(c) && typeof c.id === 'string' && Array.isArray(c.modes)) },
+    closes, entries,
+    price: { per_billion: P.usd_per_billion_input_tokens !== undefined ? P.usd_per_billion_input_tokens : P.per_billion_input_tokens,
+      model: P.model || 'unrecorded', source: P.source || 'unrecorded', read: P.read || null },
+  };
+}
+const RAW = JSON.parse(document.getElementById('data').textContent);
+const DATA = normalise(RAW);
+
+/* ------------------------------------------------------------ optional members, drawn where the data carries them
+   A workspace's reader may add members 4.2 does not name: top-level members (shown in C5), and fields on an entry
+   (shown in its footer). The template names none of them: each is labelled from its own key and drawn as labelled
+   values, and nothing is drawn where they are absent. */
+const KNOWN_TOP = ['build', 'roster', 'closes', 'entries', 'price'];
+const ENTRY_KNOWN = new Set(['entry_id', 'close_id', 'number', 'session', 'session_label', 'date', 'confirmed_at', 'harness', 'model',
+  'mode', 'description', 'evidence', 'rule_that_should_have_fired', 'counterweight', 'destination', 'kind', 'plain_name', 'greek_name',
+  'computing_term', 'amended', 'amendment', 'amended_fields', 'words', 'identification', 'source']);
+const keyWords = (k) => { const t = String(k).replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
+const present = (v) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length) && !(isObj(v) && !Object.keys(v).length);
+function scalar(v) {
+  if (v === null || v === undefined || v === '') return '<span class="gap">unrecorded</span>';
+  if (typeof v === 'number') return Number.isInteger(v) ? v.toLocaleString('en-AU') : String(+v.toPrecision(6));
+  if (typeof v === 'boolean') return v ? 'yes' : 'no';
+  return /^unrecorded\b/.test(String(v)) ? '<span class="gap">' + esc(v) + '</span>' : esc(v);
+}
+function labelled(v) {
+  if (Array.isArray(v)) {
+    if (!v.length) return '';
+    if (v.every((x) => !isObj(x) && !Array.isArray(x))) return v.map(scalar).join('; ');
+    return '<ul class="xl">' + v.map((x) => '<li>' + labelledItem(x) + '</li>').join('') + '</ul>';
+  }
+  if (isObj(v)) {
+    const ks = Object.keys(v);
+    if (!ks.length) return '';
+    return '<dl class="xd">' + ks.map((k) => '<dt>' + esc(keyWords(k)) + '</dt><dd>' + labelled(v[k]) + '</dd>').join('') + '</dl>';
+  }
+  return scalar(v);
+}
+function labelledItem(x) {
+  // An item that names a session is headed by its label, as every other view heads a session.
+  if (!isObj(x) || !x.session_label) return labelled(x);
+  const rest = Object.assign({}, x); delete rest.session_label; delete rest.session;
+  return '<b>' + esc(x.session_label) + '</b>' + labelled(rest);
+}
+const openExtras = new Set();
+document.addEventListener('toggle', (ev) => { const d = ev.target; if (d.dataset && d.dataset.extra) { d.open ? openExtras.add(d.dataset.extra) : openExtras.delete(d.dataset.extra); } }, true);
+
+let RID = {};
+function indexRoster() {
+  RID = {};
+  DATA.roster.failure_modes.forEach((m) => { RID[m.id] = Object.assign({ kind: 'failure_mode' }, m); });
+  DATA.roster.virtues.forEach((v) => { RID[v.id] = Object.assign({ kind: 'virtue' }, v); });
+}
+const revision = () => DATA.build.revision || 'not recorded';
+/* A Greek name used as a label is its short name (DESIGN.md 0.5): the name in Latin letters the canon line gives
+   first. The line opens with the Greek word and its Latin-letter form, then glosses and citations; the short name is
+   the first part of the opening phrase (before the first '(', ';' or sentence end) that holds no Greek script, less a
+   leading 'the'. A line that opens by saying no Greek word names the mode gives 'none settled'. A line with no Greek
+   script is already short, and stands. The mode detail panel shows the whole line. */
+const GREEK_SCRIPT = /[\u0370-\u03FF\u1F00-\u1FFF]/;
+function shortGreek(line) {
+  const t = String(line === undefined || line === null ? '' : line).trim();
+  if (/^No\b[^.]*\bGreek word\b/i.test(t)) return '';
+  if (!GREEK_SCRIPT.test(t)) return t;
+  const opening = t.split(/\s*[(;]|\.\s/)[0];
+  const latin = opening.split(/,\s*/).map((x) => x.trim()).filter((x) => x && !GREEK_SCRIPT.test(x));
+  return latin.length ? latin[0].replace(/^the\s+/i, '') : opening.split(',')[0].trim();
+}
+/* A computing term used as a label is its short term, by the same rule: the opening phrase (before the first ',', ';',
+   ':', '(' or sentence end), its first letter in lower case unless its first word is in capitals. A line that opens by
+   saying no term names the mode gives 'none settled'. */
+function shortTerm(line) {
+  const t = String(line === undefined || line === null ? '' : line).trim();
+  if (/^No\b[^.]*\bterm\b/i.test(t)) return '';
+  const opening = t.split(/\s*[,;:(]|\.\s|\.$/)[0].trim();
+  if (!opening) return t;
+  const first = opening.split(/\s/)[0];
+  return first === first.toUpperCase() && /[A-Z]{2}/.test(first) ? opening : opening.charAt(0).toLowerCase() + opening.slice(1);
+}
+/* A plain name used as a label drops one trailing full stop, which the canon line carries. */
+const shortPlain = (name) => String(name === undefined || name === null ? '' : name).trim().replace(/([^.])\.$/, '$1');
+const wholeDiffers = (line, short) => String(line === undefined || line === null ? '' : line).trim() !== short;
+/* The detail panel's lead (0.9): the computing term's opening clause, before its first '(', ';', ':' or sentence end,
+   with its first letter in capitals; nothing where the canon names no term. */
+function leadTerm(line) {
+  const t = String(line === undefined || line === null ? '' : line).trim();
+  if (!t || /^No\b[^.]*\bterm\b/i.test(t)) return '';
+  const c = t.split(/\s*[(;:]|\.\s|\.$/)[0].trim().replace(/,$/, '');
+  return c.charAt(0).toUpperCase() + c.slice(1);
+}
+/* The Greek reference (0.9): the Greek name's opening phrase only, the word and its Latin-letter form. */
+function greekRef(line) {
+  const t = String(line === undefined || line === null ? '' : line).trim();
+  if (!t || /^No\b[^.]*\bGreek word\b/i.test(t)) return '';
+  const c = t.split(/\s*[(;]|\.\s|\.$/)[0].trim().replace(/,$/, '');
+  return c.length > 80 ? c.slice(0, 79).replace(/\s+\S*$/, '') + '…' : c;
+}
+function names(id) {
+  const m = RID[id];
+  if (!m) return { plain: id, greek: '', term: '', kind: 'not_in_roster' };
+  return { plain: shortPlain(m.plain_name), greek: shortGreek(m.greek_name), term: shortTerm(m.computing_term), kind: m.kind };
+}
+function nameLine(id, html) {
+  const n = names(id);
+  if (n.kind === 'not_in_roster') return html ? '<b>' + esc(id) + '</b>, not in roster revision ' + esc(revision()) : id + ', not in roster revision ' + revision();
+  // 0.9: a name the canon does not settle is left out, not replaced by words.
+  const rest = [n.greek, n.term].filter(Boolean);
+  return html ? '<b>' + esc(n.plain) + '</b>' + (rest.length ? ' <span class="gk">· ' + rest.map(esc).join(' · ') + '</span>' : '') : [n.plain].concat(rest).join(' · ');
+}
+const price = () => DATA.price;
+/* The confidence threshold (vision 1.5, ratified 20 October 2026): a setting the user makes, read from the data;
+   the default below only where the data gives none. A score is at or above it, or below it; nothing else is drawn. */
+const DEFAULT_THRESHOLD = 0.85;
+const CONF_THRESHOLD = DATA.build.threshold || { value: DEFAULT_THRESHOLD, source: 'default' };
+const thrAt = () => Math.round(CONF_THRESHOLD.value * 1000) / 10 + '%';
+const thrWords = () => 'threshold ' + CONF_THRESHOLD.value.toFixed(2) + (CONF_THRESHOLD.source === 'default' ? ', the default' : ', from the ' + CONF_THRESHOLD.source);
+const side = (c) => (c >= CONF_THRESHOLD.value ? 'at or above' : 'below') + ' the threshold ' + CONF_THRESHOLD.value.toFixed(2);
+const sideClass = (c) => (c >= CONF_THRESHOLD.value ? 'above' : 'below');
+const priceWords = () => { const P = price(); return '$' + P.per_billion + ' per billion input tokens for ' + P.model + ' (' + P.source + (P.read ? ', read ' + fmtDay(P.read) : '') + ')'; };
+
+/* ------------------------------------------------------------ D5: the date windows, read from the data
+   The reader is D5's one home: it writes build.windows (Latest, overall and per session; This Week; This Month) as they
+   stood when the data was built. The page reads them and computes none of its own; without them the three windows hold nothing. */
+const DATE_OPTS = [['all', 'All time'], ['latest', 'Latest'], ['week', 'This Week'], ['month', 'This Month']];
+const hasTime = (x) => isTime(x.confirmed_at);
+const whenKey = (x) => hasTime(x) ? new Date(x.confirmed_at).toISOString() : x.date + 'T00:00:00Z';
+const whenWords = (x) => hasTime(x) ? fmtTime(x.confirmed_at) : fmtDay(x.date) + ' (time unrecorded)';
+const idSet = (a) => new Set(Array.isArray(a) ? a.map(String) : []);
+const WIN = (() => {
+  const W = DATA.build.windows;
+  if (!W) return null;
+  const span = (x) => (isObj(x) && /^\d{4}-\d\d-\d\d$/.test(x.from) && /^\d{4}-\d\d-\d\d$/.test(x.to)) ?
+    { from: x.from, to: x.to, entries: idSet(x.entry_ids), closes: idSet(x.close_ids) } : null;
+  const last = (x) => isObj(x) ? { close: String(x.close_id), entries: idSet(x.entry_ids) } : null;
+  const by = {};
+  // 0.13: each window's previous whole period, as the reader gives it; a window without one has none.
+  const withPrev = (x, f) => { const w = f(x); if (w && isObj(x) && isObj(x.previous)) w.prev = f(x.previous); return w; };
+  if (isObj(W.latest) && isObj(W.latest.by_session)) Object.entries(W.latest.by_session).forEach(([k, v]) => { by[k] = withPrev(v, last); });
+  return { week: withPrev(W.this_week, span), month: withPrev(W.this_month, span), latest: withPrev(W.latest, last), by };
+})();
+const NOWHERE = { missing: true, entries: new Set(), closes: new Set(), close: '#none' };
+function windowOf(key, session) {
+  if (key === 'all') return {};
+  if (!WIN) return NOWHERE;
+  if (key === 'latest') {
+    const L = session ? WIN.by[session] : WIN.latest;
+    if (!L) return NOWHERE;
+    return { close: L.close, entries: L.entries, closeRow: DATA.closes.find((c) => c.close_id === L.close) || null };
+  }
+  return WIN[key] || NOWHERE;
+}
+const entryInWindow = (e, w, key) => key === 'all' || w.entries.has(e.entry_id);
+const closeInWindow = (c, w, key) => key === 'all' || (key === 'latest' ? c.close_id === w.close : w.closes.has(c.close_id));
+function windowWords(key, session) {
+  const w = windowOf(key, session);
+  if (key === 'all') return 'every confirmed entry';
+  if (w.missing) return 'not in the data';
+  if (key === 'week') return fmtDayShort(w.from) + ' to ' + fmtDay(w.to);
+  if (key === 'month') return parseYmd(w.from).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+  return w.closeRow ? 'close of ' + whenWords(w.closeRow) : 'no complete close';
+}
+
+/* ------------------------------------------------------------ D4: one selection state */
+function matches(e, st, w) {
+  if (st.session && e.session !== st.session) return false;
+  if (st.date !== 'all' && !entryInWindow(e, w, st.date)) return false;
+  if (st.mode) {
+    if (st.mode === 'kind:failure_mode' || st.mode === 'kind:virtue') { if ('kind:' + e.kind !== st.mode) return false; }
+    else if (e.mode !== st.mode) return false;
+  }
+  if (st.harness && (st.harness === NOT_RECORDED ? e.hname !== null : e.hname !== st.harness)) return false;
+  if (st.model && (st.model === NOT_RECORDED ? e.models.length > 0 : !e.models.includes(st.model))) return false;
+  if (st.q) {
+    const q = st.q.toLowerCase();
+    const hay = [e.description, e.rule_that_should_have_fired, e.counterweight, e.destination].concat(e.evidence.map((x) => x.ref)).join('\n').toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+}
+const inView = (st) => { st = st || state; const w = windowOf(st.date, st.session); return DATA.entries.filter((e) => matches(e, st, w)); };
+const countWith = (name, value) => { const st = Object.assign({}, state); st[name] = value; return inView(st).length; };
+function setState(patch) { Object.assign(state, patch); tablePage = 0; render(); }
+
+/* ------------------------------------------------------------ selector options */
+function sessionsNewestFirst() {
+  const by = {};
+  DATA.entries.forEach((e) => { if (!by[e.session] || by[e.session].date < e.date) by[e.session] = { id: e.session, label: e.session_label, date: e.date, harness: e.harness }; });
+  DATA.closes.forEach((c) => { if (!by[c.session]) by[c.session] = { id: c.session, label: c.session_label, date: c.date, harness: c.harness }; });
+  return Object.values(by).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.label.localeCompare(b.label)));
+}
+const distinct = (f) => Array.from(new Set(DATA.entries.map(f))).sort();
+const OPTIONS = {
+  session: () => [{ v: null, label: 'All sessions' }].concat(sessionsNewestFirst().map((s) => ({
+    v: s.id, label: s.label, sub: short(s.id) + (s.harness ? ' · ' + s.harness : '') + ' · last ' + fmtDay(s.date), find: s.label + ' ' + s.id }))),
+  date: () => DATE_OPTS.map(([v, label]) => ({ v, label, sub: windowWords(v, state.session) })),
+  mode: () => {
+    const opts = [{ v: null, label: 'All modes' }, { v: 'kind:failure_mode', label: 'All failure modes' }, { v: 'kind:virtue', label: 'All virtues' }];
+    const mk = (m, group) => ({ v: m.id, group, label: shortPlain(m.plain_name), sub: shortGreek(m.greek_name) + ' · ' + shortTerm(m.computing_term), find: [m.id, shortPlain(m.plain_name), shortGreek(m.greek_name), shortTerm(m.computing_term)].join(' ') });
+    DATA.roster.failure_modes.forEach((m) => opts.push(mk(m, 'Failure modes')));
+    DATA.roster.virtues.forEach((m) => opts.push(mk(m, 'Virtues')));
+    distinct((e) => (e.kind === 'not_in_roster' ? e.mode : '')).filter(Boolean).forEach((id) =>
+      opts.push({ v: id, group: 'Not in roster revision ' + revision(), label: id, sub: 'not in roster revision ' + revision(), find: id }));
+    return opts;
+  },
+  harness: () => [{ v: null, label: 'All harnesses' }].concat(distinct((e) => e.hname).filter((v) => v !== null).map((v) => ({ v, label: v })),
+    DATA.entries.some((e) => e.hname === null) ? [{ v: NOT_RECORDED, label: 'Not recorded' }] : []),
+  model: () => [{ v: null, label: 'All models' }].concat(Array.from(new Set([].concat(...DATA.entries.map((e) => e.models)))).sort().map((v) => ({ v, label: v })),
+    DATA.entries.some((e) => !e.models.length) ? [{ v: NOT_RECORDED, label: 'Not recorded' }] : []),
+};
+const LABELS = { session: 'Session', date: 'Date', mode: 'Mode', harness: 'Harness', model: 'Model' };
+const SEARCHABLE = { session: true, mode: true };
+function valueLabel(name, v) {
+  if (name === 'date') return DATE_OPTS.find((o) => o[0] === v)[1];
+  if (v === null) return OPTIONS[name]()[0].label;
+  if (v === NOT_RECORDED) return 'Not recorded';
+  if (name === 'session') { const s = sessionsNewestFirst().find((s) => s.id === v); return s ? s.label : v; }
+  if (name === 'mode') {
+    if (v === 'kind:failure_mode') return 'All failure modes';
+    if (v === 'kind:virtue') return 'All virtues';
+    return RID[v] ? shortPlain(RID[v].plain_name) : v;
+  }
+  return v;
+}
+
+/* ------------------------------------------------------------ the dropdown (listbox with optional type-to-search) */
+let openDD = null;
+function Dropdown(name) {
+  const host = $('dd-' + name);
+  const id = 'dd-' + name;
+  host.innerHTML = '<span class="lbl" id="' + id + '-l">' + LABELS[name] + '</span>' +
+    '<div class="dd"><button type="button" class="dd-btn" id="' + id + '-b" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="' + id + '-l ' + id + '-b">' +
+    '<span class="v"></span><span class="caret" aria-hidden="true"></span></button>' +
+    '<div class="dd-pop" hidden>' + (SEARCHABLE[name] ? '<input type="text" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="' + id + '-lb" aria-label="Type to find a ' + LABELS[name].toLowerCase() + '" placeholder="Type to find…" autocomplete="off">' : '') +
+    '<ul role="listbox" id="' + id + '-lb" tabindex="-1" aria-labelledby="' + id + '-l"></ul></div></div>';
+  const btn = host.querySelector('.dd-btn'), pop = host.querySelector('.dd-pop'), lb = host.querySelector('[role=listbox]');
+  const input = host.querySelector('input');
+  let opts = [], active = -1;
+  const focusTarget = () => input || lb;
+  // An option no entry would match stays listed but cannot be chosen; the arrow keys pass over it (0.9).
+  const visible = () => Array.from(lb.querySelectorAll('[role=option]')).filter((li) => !li.hidden && li.getAttribute('aria-disabled') !== 'true');
+
+  function build() {
+    opts = OPTIONS[name]();
+    let html = '', group = null, gi = 0;
+    opts.forEach((o, i) => {
+      if ((o.group || null) !== group) {
+        if (group) html += '</ul></li>';
+        group = o.group || null;
+        if (group) { gi++; html += '<li role="presentation"><div class="grp" id="' + id + '-g' + gi + '">' + esc(group) + '</div><ul role="group" aria-labelledby="' + id + '-g' + gi + '">'; }
+      }
+      const n = countWith(name, o.v);
+      const sel = state[name] === o.v;
+      const off = !n && !sel;
+      html += '<li role="option" id="' + id + '-o' + i + '" data-i="' + i + '" aria-selected="' + sel + '"' + (off ? ' aria-disabled="true"' : '') + ' class="' + (off ? 'zero' : '') + '" data-find="' + esc((o.find || o.label).toLowerCase()) + '">' +
+        '<span class="ol">' + esc(o.label) + (o.sub ? '<span class="os">' + esc(o.sub) + '</span>' : '') + '</span><span class="opt-n">' + n + '<span class="visually-hidden"> ' + (n === 1 ? 'entry' : 'entries') + '</span></span></li>';
+    });
+    if (group) html += '</ul></li>';
+    lb.innerHTML = html;
+  }
+  function filter(text) {
+    const t = text.trim().toLowerCase();
+    lb.querySelectorAll('[role=option]').forEach((li) => { li.hidden = !!t && !li.dataset.find.includes(t); });
+    lb.querySelectorAll('li[role=presentation]').forEach((g) => { g.hidden = !g.querySelector('[role=option]:not([hidden])'); });
+    const vis = visible();
+    setActive(vis.length ? vis[0] : null);
+  }
+  function setActive(li) {
+    lb.querySelectorAll('.active').forEach((x) => x.classList.remove('active'));
+    if (!li) { focusTarget().removeAttribute('aria-activedescendant'); active = -1; return; }
+    li.classList.add('active'); active = +li.dataset.i;
+    focusTarget().setAttribute('aria-activedescendant', li.id);
+    li.scrollIntoView({ block: 'nearest' });
+  }
+  function open() {
+    if (openDD && openDD !== api) openDD.close(false);
+    build(); pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); openDD = api;
+    if (input) input.value = '';
+    filter('');
+    const cur = lb.querySelector('[aria-selected=true]');
+    if (cur) setActive(cur);
+    focusTarget().focus();
+  }
+  function close(refocus) {
+    pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (openDD === api) openDD = null;
+    if (refocus) btn.focus();
+  }
+  function choose(i) { const li = $(id + '-o' + i); if (li && li.getAttribute('aria-disabled') === 'true') return; const v = opts[i].v; close(true); setState({ [name]: v }); }
+  function move(d) {
+    const vis = visible(); if (!vis.length) return;
+    let k = vis.findIndex((li) => +li.dataset.i === active);
+    k = d === 'first' ? 0 : d === 'last' ? vis.length - 1 : Math.max(0, Math.min(vis.length - 1, k + d));
+    setActive(vis[k]);
+  }
+  btn.addEventListener('click', () => (pop.hidden ? open() : close(true)));
+  btn.addEventListener('keydown', (ev) => { if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); open(); } });
+  pop.addEventListener('keydown', (ev) => {
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); move(1); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); move(-1); }
+    else if (ev.key === 'Home' && !input) { ev.preventDefault(); move('first'); }
+    else if (ev.key === 'End' && !input) { ev.preventDefault(); move('last'); }
+    else if (ev.key === 'Enter' || (ev.key === ' ' && !input)) { ev.preventDefault(); if (active >= 0) choose(active); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(true); }
+    else if (ev.key === 'Tab') { close(false); }
+  });
+  if (input) input.addEventListener('input', () => filter(input.value));
+  lb.addEventListener('click', (ev) => { const li = ev.target.closest('[role=option]'); if (li) choose(+li.dataset.i); });
+  lb.addEventListener('mousemove', (ev) => { const li = ev.target.closest('[role=option]'); if (li && li.getAttribute('aria-disabled') !== 'true' && +li.dataset.i !== active) setActive(li); });
+  const api = {
+    close, host,
+    sync() { btn.querySelector('.v').textContent = valueLabel(name, state[name]); btn.classList.toggle('set', state[name] !== DEFAULTS[name]); if (!pop.hidden) build(); },
+  };
+  return api;
+}
+const DDS = {};
+['session', 'date', 'mode', 'harness', 'model'].forEach((n) => { DDS[n] = Dropdown(n); });
+document.addEventListener('pointerdown', (ev) => { if (openDD && !openDD.host.contains(ev.target)) openDD.close(false); });
+
+/* ------------------------------------------------------------ tooltip: shown on hover and on focus, hoverable, dismissed by Escape */
+const tip = $('tip');
+let tipFor = null;
+function showTip(el) {
+  const text = el.getAttribute('data-tip'); if (!text) return;
+  if (tipFor && tipFor !== el) tipFor.removeAttribute('aria-describedby');
+  tipFor = el; el.setAttribute('aria-describedby', 'tip');
+  tip.textContent = text; tip.hidden = false;
+  const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
+  let x = r.left + r.width / 2 - t.width / 2, y = r.top - t.height - 8;
+  if (y < 8) y = r.bottom + 8;
+  x = Math.max(8, Math.min(window.innerWidth - t.width - 8, x));
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+const hideTip = () => { tip.hidden = true; if (tipFor) { tipFor.removeAttribute('aria-describedby'); tipFor = null; } };
+document.addEventListener('mouseover', (ev) => { if (tip.contains(ev.target)) return; const el = ev.target.closest('[data-tip]'); if (el) showTip(el); else hideTip(); });
+document.addEventListener('focusin', (ev) => { const el = ev.target.closest('[data-tip]'); if (el) showTip(el); else hideTip(); });
+document.addEventListener('focusout', hideTip);
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') hideTip(); });
+document.addEventListener('scroll', hideTip, { passive: true, capture: true });
+const barEl = document.querySelector('header.top');
+const setBarH = () => document.documentElement.style.setProperty('--barh', barEl.offsetHeight + 'px');
+if (window.ResizeObserver) new ResizeObserver(setBarH).observe(barEl); setBarH();
+
+/* ------------------------------------------------------------ chips */
+const CROSS = '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 2l6 6M8 2l-6 6"></path></svg>';
+function chipsHtml() {
+  const out = [];
+  Object.keys(LABELS).forEach((k) => { if (state[k] !== DEFAULTS[k]) out.push([k, LABELS[k] + ': ' + valueLabel(k, state[k])]); });
+  if (state.q) out.push(['q', 'Search: “' + state.q + '”']);
+  const fam = (k) => k === 'session' || k === 'date' ? ' emerald' : k === 'mode' ? (state.mode === 'kind:virtue' || (RID[state.mode] && RID[state.mode].kind === 'virtue') ? ' virt' : state.mode === 'kind:failure_mode' || (RID[state.mode] && RID[state.mode].kind === 'failure_mode') ? ' fail' : '') : '';
+  return out.map(([k, t]) => '<span class="chip' + fam(k) + '">' + esc(t) + '<button type="button" class="x" data-clear="' + k + '" aria-label="Remove filter ' + esc(t) + '">' + CROSS + '</button></span>').join('');
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-clear]');
+  if (b) { const k = b.dataset.clear; if (k === 'q') $('q').value = ''; setState({ [k]: DEFAULTS[k] }); const first = document.querySelector('#chips .x') || $('reset'); if (first && first.offsetParent) first.focus(); else $('filters-toggle').focus(); }
+});
+
+/* ------------------------------------------------------------ cards */
+/* A chip: a supporting value or a kind, tinted in its family's colour (DESIGN.md 0.8). */
+const tag = (cls, html) => '<span class="tag' + (cls ? ' ' + cls : '') + '">' + html + '</span>';
+/* A card chip (0.12): its label first, then its number in regular weight. */
+const ln = (label, n) => label + ' <span class="n">' + n + '</span>';
+/* 0.13: the cards. Each draws its four rows from the data in view; its two views, chosen by the view chips, change
+   only its figure and its visual. */
+const CARD_VIEWS = { c1: ['Split', 'Over time'], c3: ['Over time', 'By harness'], c4: ['Failures', 'Virtues'], c6: ['Total', 'By harness'], c7: ['Median', 'Spread'] };
+let cardView = { c1: 0, c3: 0, c4: 0, c6: 0, c7: 0 };
+function card(id, core, badge, visual, chips, tipText) {
+  const k = cardView[id];
+  $('cv-' + id).innerHTML = CARD_VIEWS[id].map((v, i) => '<button type="button" role="tab" id="cv-' + id + '-' + i + '" aria-controls="cp-' + id + '" aria-selected="' + (i === k) + '" tabindex="' + (i === k ? 0 : -1) + '">' + v + '</button>').join('');
+  $(id).innerHTML = '<div class="r2"><span class="core"' + (tipText ? ' tabindex="0" data-tip="' + esc(tipText) + '"' : '') + '>' + core + '</span>' + (badge || '') + '</div>' +
+    '<div class="r3" role="tabpanel" id="cp-' + id + '" aria-labelledby="cv-' + id + '-' + k + '">' + (visual || '') + '</div><div class="sup">' + chips + '</div>';
+}
+const SW = 200, SH = 40;
+const svgOf = (words, inner) => '<svg viewBox="0 0 ' + SW + ' ' + SH + '" preserveAspectRatio="none" role="img" aria-label="' + esc(words) + '">' + inner + '</svg>';
+/* One bar across the card in segments, each part's count and words in its tooltip. */
+function segBar(parts, words) {
+  const live = parts.filter((p) => p.n > 0), total = live.reduce((a, p) => a + p.n, 0);
+  if (!total) return '';
+  let x = 0;
+  return svgOf(words, live.map((p) => { const w = SW * p.n / total, r = '<rect class="seg" data-kind="' + esc(p.kind || '') + '" data-n="' + p.n + '" data-tip="' + esc(p.tip) + '" x="' + x.toFixed(1) + '" y="15" width="' + Math.max(1, w - (x + w < SW - 0.5 ? 2 : 0)).toFixed(1) + '" height="10" rx="2" style="fill:' + p.fill + (p.op ? ';fill-opacity:' + p.op : '') + '"></rect>'; x += w; return r; }).join(''));
+}
+/* Columns on the Date selector's scale (as G3 buckets them), stacked by series, each column's words in its tooltip. */
+function colBars(list, series, words, unitWords) {
+  if (!list.length) return '';
+  const tot = list.map((_, i) => series.reduce((a, s) => a + s.vals[i], 0)), top = Math.max(...tot) || 1, bw = SW / list.length;
+  return svgOf(words, list.map((b, i) => { let y = SH; return tot[i] ? series.map((sr) => { const h = (SH - 2) * sr.vals[i] / top; y -= h; return h ? '<rect class="col" data-k="' + b.k + '" data-n="' + tot[i] + '" data-tip="' + esc(b.long + ': ' + unitWords(tot[i])) + '" x="' + (i * bw + bw * 0.12).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + Math.max(1, bw * 0.76).toFixed(1) + '" height="' + h.toFixed(1) + '" style="fill:' + sr.fill + '"></rect>' : ''; }).join('') : ''; }).join('') +
+    '<line class="base" x1="0" x2="' + SW + '" y1="' + SH + '" y2="' + SH + '"></line>');
+}
+/* The confidence scale, 0 to 1, in two bands cut at the threshold, with no label (B27); the median marked, or a tick a score. */
+function confScale(sc, med, spread, words) {
+  if (!sc.length) return '';
+  const x = (v) => (SW * v).toFixed(1), t = CONF_THRESHOLD.value;
+  return svgOf(words, '<rect class="band" x="0" y="15" width="' + x(t) + '" height="10" style="fill:var(--jev-bg)"></rect>' +
+    '<rect class="band" x="' + x(t) + '" y="15" width="' + (SW * (1 - t)).toFixed(1) + '" height="10" style="fill:var(--jev-tint)"></rect>' +
+    '<line class="thr" x1="' + x(t) + '" x2="' + x(t) + '" y1="9" y2="31"></line>' +
+    (spread ? sc.map((v) => '<line class="tick" x1="' + x(v) + '" x2="' + x(v) + '" y1="13" y2="27"></line>').join('') :
+      '<line class="med" data-median="' + med.toFixed(4) + '" x1="' + x(med) + '" x2="' + x(med) + '" y1="8" y2="32"></line>'));
+}
+/* 0.13: the period badge. The previous whole period is the reader's (build.windows.<window>.previous, as ids); every
+   other selector applies to it as to the period in view. None on All time, and none where it holds no entry. */
+function previousPeriod() {
+  if (!WIN || state.date === 'all') return null;
+  const P = state.date === 'latest' ? (state.session ? (WIN.by[state.session] || {}).prev : (WIN.latest || {}).prev) : (WIN[state.date] || {}).prev;
+  if (!P) return null;
+  const st = Object.assign({}, state, { date: 'all' });
+  const view = DATA.entries.filter((e) => P.entries.has(e.entry_id) && matches(e, st, {}));
+  if (!view.length) return null;
+  const closes = DATA.closes.filter((c) => (P.closes ? P.closes.has(c.close_id) : c.close_id === P.close) && (!state.session || c.session === state.session));
+  const pc = P.closes ? null : DATA.closes.find((c) => c.close_id === P.close);
+  const label = state.date === 'week' ? 'Previous week, ' + fmtDayShort(P.from) + ' to ' + fmtDay(P.to) : state.date === 'month' ? 'Previous month, ' + fmtDayShort(P.from) + ' to ' + fmtDay(P.to) :
+    'Previous close' + (pc ? ', ' + whenWords(pc) : '');
+  return { view, closes, label };
+}
+function badge(cur, prev, label, words, fmt) {
+  if (prev === null || prev === undefined || cur === null || cur === undefined) return '';
+  const d = cur - prev, shown = fmt ? fmt(d, prev) : String(Math.abs(d));
+  const text = Math.abs(d) < 1e-9 ? '0' : (d > 0 ? '▲ ' : '▼ ') + shown;
+  const tip = label + ': ' + words(prev);
+  return '<span class="badge" data-tip="' + esc(tip) + '">' + text + '<span class="visually-hidden">, the change against the ' + esc(tip) + '</span></span>';
+}
+const figures = (view) => ({ n: view.length, sessions: new Set(view.map((e) => e.session)).size,
+  fm: new Set(view.filter((e) => e.kind === 'failure_mode').map((e) => e.mode)).size, vm: new Set(view.filter((e) => e.kind === 'virtue').map((e) => e.mode)).size,
+  med: median(view.filter((e) => e.kind === 'failure_mode').filter(scored).map((e) => e.identification.confidence)) });
+/* A mode's chip (0.12), named as the Mode detail names it, plain name then Greek, its count after; its tooltip gives
+   the definition and the computing term in English. */
+function modeChip(cls, id, count) {
+  const n = names(id), m = RID[id] || {};
+  const tip = n.plain + ': ' + (m.definition || '') + (n.term ? ' Computing term: ' + n.term + '.' : '');
+  return '<span class="tag ' + cls + '" tabindex="0" data-tip="' + esc(tip) + '"><i class="key ' + cls + '"></i>' + esc(n.plain) + (n.greek ? ' · ' + esc(n.greek) : '') + ' <span class="n">' + count + '</span></span>';
+}
+/* What Cost divides by for its 'per mode' chip: the distinct failure modes and virtues in view (DESIGN.md 0.11). */
+const COST_PER = 'modes in view';
+function renderCards(view) {
+  const f = view.filter((e) => e.kind === 'failure_mode').length, v = view.filter((e) => e.kind === 'virtue').length, o = view.filter((e) => e.kind === 'not_in_roster').length;
+  const cur = figures(view), P = previousPeriod(), pf = P ? figures(P.view) : {};
+  const complete = new Set(DATA.closes.filter((c) => c.status === 'complete').map((c) => c.close_id));
+  const closes = new Set(view.map((e) => e.close_id).filter((id) => complete.has(id))).size;
+  const { mode, list } = buckets(view), key = (d) => (mode === 'week' ? isoWeek(d).monday : d);
+  // Entries: Split, or Over time.
+  const eWords = plural(f, 'failure') + ', ' + plural(v, 'virtue') + (o ? ', ' + o + ' not in the roster' : '') + ', of ' + plural(view.length, 'entry', 'entries') + ' in view';
+  card('c1', String(view.length), P ? badge(cur.n, pf.n, P.label, (n) => plural(n, 'entry', 'entries')) : '',
+    cardView.c1 === 0 ? segBar([{ n: f, kind: 'failure_mode', fill: 'var(--fail)', tip: plural(f, 'failure') }, { n: v, kind: 'virtue', fill: 'var(--virt)', tip: plural(v, 'virtue') },
+      { n: o, kind: 'not_in_roster', fill: 'url(#dots)', tip: o + ' not in the roster' }], eWords) :
+      colBars(list, [{ vals: list.map((b) => b.f), fill: 'var(--fail)' }, { vals: list.map((b) => b.v), fill: 'var(--virt)' }, { vals: list.map((b) => b.o), fill: 'url(#dots)' }],
+        'Entries ' + (mode === 'week' ? 'by ISO week' : 'by day') + ': ' + eWords, (n) => plural(n, 'entry', 'entries')),
+    tag('fail', '<i class="key fail"></i>' + ln('Failures', f)) + tag('virt', '<i class="key virt"></i>' + ln('Virtues', v)));
+  // Sessions: Over time, or By harness.
+  let sVis;
+  if (cardView.c3 === 0) {
+    const by = new Map(); view.forEach((e) => { const k = key(e.date); if (!by.has(k)) by.set(k, new Set()); by.get(k).add(e.session); });
+    sVis = colBars(list, [{ vals: list.map((b) => (by.get(b.k) || new Set()).size), fill: 'var(--emerald)' }], plural(cur.sessions, 'session') + ' ' + (mode === 'week' ? 'by ISO week' : 'by day'), (n) => plural(n, 'session'));
+  } else {
+    const by = new Map(); view.forEach((e) => { const h = e.hname === null ? 'Not recorded' : e.hname; if (!by.has(h)) by.set(h, new Set()); by.get(h).add(e.session); });
+    const hs = Array.from(by.entries()).sort((a, b) => b[1].size - a[1].size);
+    sVis = segBar(hs.map(([h, set], i) => ({ n: set.size, kind: h, fill: 'var(--emerald)', op: [1, 0.6, 0.35, 0.2][Math.min(i, 3)], tip: h + ': ' + plural(set.size, 'session') })),
+      'Sessions by harness: ' + hs.map(([h, set]) => h + ' ' + set.size).join('; '));
+  }
+  card('c3', String(cur.sessions), P ? badge(cur.sessions, pf.sessions, P.label, (n) => plural(n, 'session')) : '', sVis, tag('emerald', ln('Complete closes', closes)));
+  // Modes seen: Failures, or Virtues; the chips name the commonest of each.
+  const top = (kind) => { const c = countBy(view.filter((e) => e.kind === kind), 'mode'); let best = null; c.forEach((n, id) => { if (!best || n > best[1] || (n === best[1] && names(id).plain < names(best[0]).plain)) best = [id, n]; }); return best; };
+  const tf = top('failure_mode'), tv = top('virtue'), isF = cardView.c4 === 0;
+  const seen = isF ? cur.fm : cur.vm, of = isF ? DATA.roster.failure_modes.length : DATA.roster.virtues.length;
+  card('c4', seen + (of ? ' <small>(' + Math.round(100 * seen / of) + '%)</small>' : ''),
+    P ? badge(seen, isF ? pf.fm : pf.vm, P.label, (n) => (isF ? plural(n, 'failure mode') : plural(n, 'virtue')) + ' seen') : '',
+    of ? svgOf(seen + ' of ' + of + (isF ? ' failure modes' : ' virtues') + ' in the roster seen in view', '<rect x="0" y="15" width="' + SW + '" height="10" rx="2" style="fill:var(--' + (isF ? 'fail' : 'virt') + '-bg)"></rect>' +
+      '<rect class="seen" data-n="' + seen + '" data-of="' + of + '" x="0" y="15" width="' + (SW * seen / of).toFixed(1) + '" height="10" rx="2" style="fill:var(--' + (isF ? 'fail' : 'virt') + ')"></rect>') : '',
+    (tf ? modeChip('fail', tf[0], tf[1]) : '') + (tv ? modeChip('virt', tv[0], tv[1]) : ''));
+  renderCostCards(view, P);
+}
+
+/* ------------------------------------------------------------ C5, C6 and G6: close-level figures, Session and Date only */
+function closesInWindow() {
+  const w = windowOf(state.date, state.session);
+  return DATA.closes.filter((c) => (!state.session || c.session === state.session) && closeInWindow(c, w, state.date));
+}
+const isGap = (v) => typeof v !== 'string' || /^unrecorded\b/.test(v);
+const val = (v) => (v === null || v === undefined || v === '') ? '<span class="gap">unrecorded</span>' : (typeof v === 'string' && isGap(v)) ? '<span class="gap">' + esc(v) + '</span>' : esc(v);
+const hasUsage = (c) => !!c.usage;
+const srcList = (x) => (Array.isArray(x) ? x : [x]).filter((v) => v !== undefined && v !== null && v !== '' && typeof v !== 'object').map((v) => esc(v)).join('; ');
+const money = (v) => '$' + (v === 0 ? '0' : v >= 1 ? v.toFixed(2) : v >= 0.01 ? v.toFixed(4) : v.toPrecision(3));
+const thou = (n) => Number(n || 0).toLocaleString('en-AU');
+function spendOf(closes) {
+  return closes.filter(hasUsage).reduce((a, c) => ({ cost: a.cost + c.usage.cost, req: a.req + (c.usage.requests || 0), ans: a.ans + (c.usage.requests_answered || 0),
+    inp: a.inp + (c.usage.input_tokens || 0), out: a.out + (c.usage.output_tokens || 0) }), { cost: 0, req: 0, ans: 0, inp: 0, out: 0 });
+}
+const scored = (e) => e.identification.scored;
+const median = (xs) => { if (!xs.length) return null; const a = xs.slice().sort((x, y) => x - y), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+function renderCostCards(view, P) {
+  const cl = closesInWindow(), sp = spendOf(cl);
+  const noUsage = cl.filter((c) => !hasUsage(c)).length;
+  // 0.11: cost per mode, the cost divided by the distinct failure modes and virtues in view; blank where there are none.
+  const nModes = new Set(view.filter((e) => e.kind === 'failure_mode' || e.kind === 'virtue').map((e) => e.mode)).size;
+  const { mode, list } = buckets(view), key = (d) => (mode === 'week' ? isoWeek(d).monday : d);
+  let cVis;
+  if (cardView.c6 === 0) {
+    const by = new Map(); cl.filter(hasUsage).forEach((c) => { const k = key(c.date); by.set(k, (by.get(k) || 0) + c.usage.cost); });
+    cVis = sp.cost ? colBars(list, [{ vals: list.map((b) => by.get(b.k) || 0), fill: 'var(--jev)' }], money(sp.cost) + ' ' + (mode === 'week' ? 'by ISO week' : 'by day'), money) : '';
+  } else {
+    const hOf = {}; DATA.entries.forEach((e) => { if (!(e.close_id in hOf)) hOf[e.close_id] = e.hname; });
+    const by = new Map(); cl.filter(hasUsage).forEach((c) => { const h = hOf[c.close_id] || (notRecorded(c.harness) ? 'Not recorded' : c.harness); by.set(h, (by.get(h) || 0) + c.usage.cost); });
+    const hs = Array.from(by.entries()).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+    cVis = segBar(hs.map(([h, n], i) => ({ n, kind: h, fill: 'var(--jev)', op: [1, 0.6, 0.35, 0.2][Math.min(i, 3)], tip: h + ': ' + money(n) })), 'Cost by harness: ' + hs.map(([h, n]) => h + ' ' + money(n)).join('; '));
+  }
+  let cBadge = '';
+  if (P) {
+    const prev = spendOf(P.closes).cost;
+    cBadge = badge(sp.cost, prev, P.label, money, (d, pv) => (pv > 0 ? Math.round(100 * Math.abs(d) / pv) + '%' : money(Math.abs(d))));
+  }
+  card('c6', money(sp.cost), cBadge, cVis, COST_PER && nModes ? tag('jev', ln('Per mode', money(sp.cost / nModes))) : '',
+    'Follows the Session and Date selectors only. The labeller\'s runs at ' + plural(cl.length - noUsage, 'close') + ' of ' + cl.length + ' in the session and date window: ' + thou(sp.req) + ' requests, ' + thou(sp.inp) + ' input tokens, ' + thou(sp.out) + ' output tokens, at ' + priceWords() + '. An estimate at that price, not a bill. Per mode divides it by the ' + plural(nModes, 'distinct failure mode or virtue', 'distinct failure modes and virtues') + ' in view.');
+  const fmv = view.filter((e) => e.kind === 'failure_mode'), sc = fmv.filter(scored).map((e) => e.identification.confidence), med = median(sc);
+  const above = sc.filter((c) => c >= CONF_THRESHOLD.value).length;
+  const words = med === null ? '' : (sc.length === 1 ? sc[0].toFixed(2) : 'Median ' + med.toFixed(2) + ' over ' + sc.length + ' scored') + '; ' + thrWords() + ': ' + above + ' of ' + sc.length + ' at or above, ' + (sc.length - above) + ' below' + (sc.length > 1 ? '; range ' + Math.min(...sc).toFixed(2) + ' to ' + Math.max(...sc).toFixed(2) : '');
+  const pm = P ? figures(P.view).med : null;
+  // 0.9: no confidence scored, no figure: the card's value is left blank.
+  card('c7', med === null ? '' : med.toFixed(2) + ' <small>median</small>', P && med !== null && pm !== null ? badge(med, pm, P.label, (x) => 'median ' + x.toFixed(2), (d) => Math.abs(d).toFixed(2)) : '',
+    med === null ? '' : confScale(sc, med, cardView.c7 === 1, words), tag('jev', ln('Scored', sc.length + ' of ' + fmv.length)), words);
+}
+function renderG6() {
+  const w = windowOf(state.date, state.session);
+  const by = new Map();
+  DATA.closes.filter((c) => closeInWindow(c, w, state.date)).forEach((c) => {
+    const x = by.get(c.session) || { id: c.session, label: c.session_label, closes: [] }; x.closes.push(c); by.set(c.session, x); });
+  const list = Array.from(by.values()).map((x) => Object.assign(x, spendOf(x.closes), { runs: x.closes.filter(hasUsage).length })).sort((a, b) => b.cost - a.cost || a.label.localeCompare(b.label));
+  const srcOf = (x) => x.closes.filter((c) => hasUsage(c) && c.usage.source).map((c) => srcList(c.usage.source)).join('; ');
+  const max = Math.max(1e-12, ...list.map((x) => x.cost));
+  keepScroll($('g6'), list.length ? '<div class="scroll">' + list.map((x) => {
+    const s = srcOf(x);
+    const words = x.label + ': labeller ' + (x.runs ? money(x.cost) + ', ' + thou(x.req) + ' requests (' + thou(x.ans) + ' answered), ' + thou(x.inp) + ' input tokens, ' + thou(x.out) + ' output tokens, over ' + plural(x.closes.length, 'close') + (x.runs < x.closes.length ? ' (' + (x.closes.length - x.runs) + ' with no usage recorded)' : '') + ', at ' + priceWords() + '.' + (s ? ' Source: ' + s + '.' : '') : 'no usage recorded for its ' + plural(x.closes.length, 'close') + '.');
+    return '<button type="button" class="bar-row' + (state.session && state.session !== x.id ? ' dim' : '') + '" data-session="' + esc(x.id) + '" aria-pressed="' + (state.session === x.id) + '" data-tip="' + esc(words) + '">' +
+    '<span class="bar-name"><b>' + esc(x.label) + '</b><span class="gk">' + (x.runs ? thou(x.req) + ' requests · ' + thou(x.inp) + ' input tokens' : 'no usage recorded') + '</span></span>' +
+    '<span class="bar-track"><span class="bar-fill jev" style="width:calc((100% - 5.5em) * ' + (x.cost ? Math.max(1, x.cost / max * 100) : 0).toFixed(1) + ' / 100)"></span><span class="bar-n"><span class="visually-hidden">: labelling cost </span>' + money(x.cost) + '</span></span></button>'; }).join('') + '</div>' : '<p class="empty-note">No closes in this window.</p>');
+  $('price-note').textContent = 'Cost is input tokens × ' + priceWords() + '. Output tokens are not priced. The labeller reports token counts, not a price, so each cost is an estimate at that price, not a bill.';
+}
+$('g6').addEventListener('click', (ev) => { const b = ev.target.closest('[data-session]'); if (!b) return; const id = b.dataset.session; setState({ session: state.session === id ? null : id }); const again = document.querySelector('#g6 [data-session="' + CSS.escape(id) + '"]'); if (again) again.focus(); });
+function renderG7() {
+  const fm = inView(Object.assign({}, state, { mode: null })).filter((e) => e.kind === 'failure_mode');
+  const by = new Map();
+  fm.forEach((e) => { const x = by.get(e.mode) || { id: e.mode, sc: [] }; if (scored(e)) x.sc.push(e); by.set(e.mode, x); });
+  const med = (x) => median(x.sc.map((e) => e.identification.confidence));
+  const rows = Array.from(by.values()).filter((x) => x.sc.length).sort((a, b) => med(b) - med(a) || names(a.id).plain.localeCompare(names(b.id).plain));
+  const absent = fm.filter((e) => !scored(e));
+  let html = rows.length ? '<p class="conf-threshold-label">Confidence ' + thrWords() + ', marked on each axis. A filled dot is at or above it; a ring is below.</p>' +
+    '<div class="conf-scale" aria-hidden="true"><span></span><span><i>0</i><i>0.5</i><i>1</i></span><span></span></div>' : '';
+  rows.forEach((x) => {
+    const dim = modeChosen(x.id) === false;
+    html += '<div class="conf-row"><span class="conf-name">' + nameLine(x.id, true) + '</span><span class="conf-axis">' +
+      '<span class="conf-threshold" style="left:' + thrAt() + '" aria-hidden="true"></span>' +
+      x.sc.map((e) => { const a = e.identification; const words = nameLine(x.id, false) + ', ' + e.session_label + ', ' + fmtDay(e.date) + ': confidence ' + a.confidence.toFixed(2) + ', ' + side(a.confidence) + ', likeliest level ' + a.level + ' (p ' + Number(a.probabilities[a.level]).toFixed(2) + '), score ' + Number(a.score).toFixed(2) + ', label line ' + a.label_line;
+        return '<button type="button" class="conf-dot ' + sideClass(a.confidence) + (dim ? ' dim' : '') + '" style="left:' + (a.confidence * 100).toFixed(1) + '%" data-mode="' + esc(x.id) + '" aria-pressed="' + (state.mode === x.id) + '" aria-label="' + esc(words) + '" data-tip="' + esc(words) + '"></button>'; }).join('') +
+      '</span><span class="conf-v num">' + (x.sc.length === 1 ? x.sc[0].identification.confidence.toFixed(2) : 'median ' + med(x).toFixed(2)) + '</span></div>';
+  });
+  const reasons = new Map(); absent.forEach((e) => reasons.set(e.identification.reason, (reasons.get(e.identification.reason) || 0) + 1));
+  html += absent.length ? '<p class="absent">No confidence for ' + plural(absent.length, 'failure-mode entry', 'failure-mode entries') + ': ' + Array.from(reasons.entries()).map(([r, n]) => n + ' because ' + esc(r)).join('; ') + '. Virtues are not scored.</p>' : '<p class="absent">Virtues are not scored.</p>';
+  keepScroll($('g7'), rows.length || absent.length ? '<div class="scroll">' + html + '</div>' : '<p class="empty-note">No failure-mode entries in view.</p>');
+}
+$('g7').addEventListener('click', (ev) => { const b = ev.target.closest('[data-mode]'); if (!b) return; const id = b.dataset.mode, i = Array.from(document.querySelectorAll('#g7 [data-mode]')).indexOf(b); setState({ mode: state.mode === id ? null : id }); const again = document.querySelectorAll('#g7 [data-mode]')[i]; if (again) again.focus(); });
+function tally(list, f) { const m = new Map(); list.forEach((x) => { const k = String(f(x)); m.set(k, (m.get(k) || 0) + 1); }); return Array.from(m.entries()); }
+function captureWords(c) {
+  const s = c.capture_state;
+  if (!isObj(s)) return s === undefined || s === null ? 'unrecorded' : String(s);
+  if (s.seen) return 'seen; ' + plural(s.failed_writes || 0, 'failed write');
+  if (s.configured_not_run) return 'configured, and it never ran';
+  return 'not seen';
+}
+function extrasHtml() {
+  const keys = Object.keys(RAW).filter((k) => !KNOWN_TOP.includes(k) && present(RAW[k]));
+  if (!keys.length) return '';
+  return '<div class="c5-extra">' + keys.map((k) => {
+    let v = RAW[k], scope = 'whatever the selection';
+    if (Array.isArray(v) && v.some((x) => isObj(x) && 'session' in x)) {
+      scope = 'follows the Session selector only';
+      if (state.session) v = v.filter((x) => isObj(x) && x.session === state.session);
+    }
+    return '<details class="xs" data-extra="' + esc(k) + '"' + (openExtras.has(k) ? ' open' : '') + '><summary>' + esc(keyWords(k)) +
+      (Array.isArray(v) ? ' (' + v.length + ')' : '') + '<span class="c5-scope">' + scope + '</span></summary>' + labelled(v) + '</details>';
+  }).join('') + '</div>';
+}
+function renderC5() {
+  const cl = closesInWindow();
+  const by = (st) => cl.filter((c) => c.status === st).length;
+  const complete = by('complete'), incomplete = by('incomplete'), drafted = by('drafted');
+  const ids = new Set(cl.map((c) => c.close_id));
+  const ents = DATA.entries.filter((e) => ids.has(e.close_id));
+  const rejKnown = cl.filter((c) => typeof c.entries_rejected === 'number');
+  const rejected = rejKnown.reduce((n, c) => n + c.entries_rejected, 0);
+  const over = ents.filter((e) => e.words > LIMIT).length;
+  const refused = DATA.build.files_refused;
+  const noUsage = cl.filter((c) => !hasUsage(c));
+  const failed = cl.filter((c) => c.labeller_state === 'failed');
+  const li = (items) => items.length ? '<ul>' + items.join('') + '</ul>' : '';
+  const parts = ['Counted from ' + plural(complete, 'complete close')];
+  if (incomplete || drafted) parts.push(plural(incomplete, 'incomplete close') + ' and ' + plural(drafted, 'drafted close') + ' not counted');
+  if (rejKnown.length) parts.push(plural(rejected, 'entry', 'entries') + ' rejected at their close');
+  if (failed.length) parts.push(plural(failed.length, 'close') + ' whose labeller failed');
+  if (noUsage.length) parts.push(noUsage.length + ' of ' + plural(cl.length, 'close') + ' with no usage recorded');
+  if (refused.length) parts.push(plural(refused.length, 'file') + ' refused');
+  if (over) parts.push(plural(over, 'description') + ' over ' + LIMIT + ' words');
+  // 0.11: the modal holds what 0.5's panel held: the line and its scope. Of the fuller breakdown only what a demand
+  // needs stays, behind one disclosure: the files the reader refused (B8) and the data's optional members (B28).
+  const extra = extrasHtml();
+  const more = refused.length || extra ? '<details class="c5-more"' + (c5More ? ' open' : '') + '><summary>Files refused and further counts</summary>' +
+    (refused.length ? '<p class="c5-scope">Files the reader refused</p>' + li(refused.map((r) => '<li><span class="st">refused</span><code>' + esc(r.path) + '</code>: ' + esc(r.reason) + '</li>')) : '') +
+    extra + '</details>' : '';
+  $('c5').innerHTML = '<div class="c5-head"><h2 id="c5-h">How these counts were made</h2><button type="button" class="c5-x" aria-label="Close">' + CROSS + '</button></div>' +
+    '<p>' + esc(parts.join('; ')) + '.</p><p class="c5-scope">Follows the Session and Date selectors only</p>' + more;
+  const d = $('c5').querySelector('.c5-more'); if (d) d.addEventListener('toggle', () => { c5More = d.open; });
+  $('c5').querySelector('.c5-x').addEventListener('click', () => $('c5').close());
+}
+/* Stitch's info button in the header opens C5 as a modal: focus stays inside, Escape closes it, focus returns. */
+let c5More = false;
+$('c5-t').addEventListener('click', () => { const d = $('c5'); if (d.open) { d.close(); return; } renderC5(); d.showModal(); $('c5-t').setAttribute('aria-expanded', 'true'); });
+/* The close event comes a moment after the dialog shuts: focus returns to the button only where nothing else has
+   taken it, so a key pressed in that moment is not pulled back to the button. */
+$('c5').addEventListener('close', () => { $('c5-t').setAttribute('aria-expanded', 'false'); const a = document.activeElement;
+  if (!a || a === document.body || $('c5').contains(a)) $('c5-t').focus(); });
+$('c5').addEventListener('cancel', () => { $('c5-t').setAttribute('aria-expanded', 'false'); });
+$('c5').addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Tab') return;
+  const f = Array.from($('c5').querySelectorAll('button, summary, a[href], [tabindex="0"]')).filter((x) => x.offsetParent !== null);
+  if (!f.length) return;
+  const i = f.indexOf(document.activeElement);
+  if (ev.shiftKey && i <= 0) { ev.preventDefault(); f[f.length - 1].focus(); }
+  else if (!ev.shiftKey && i === f.length - 1) { ev.preventDefault(); f[0].focus(); }
+  else if (i < 0) { ev.preventDefault(); f[0].focus(); }
+});
+
+/* ------------------------------------------------------------ G1 entries by mode, G2 detail */
+function countBy(view, key) { const m = new Map(); view.forEach((e) => m.set(e[key], (m.get(e[key]) || 0) + 1)); return m; }
+function confWords(id, base) {
+  if (names(id).kind !== 'failure_mode') return '';
+  const sc = base.filter((e) => e.mode === id && scored(e)).map((e) => e.identification.confidence);
+  return sc.length ? '; confidence ' + (sc.length === 1 ? sc[0].toFixed(2) : 'median ' + median(sc).toFixed(2) + ' over ' + sc.length + ' scored') : '; no confidence';
+}
+function modeChosen(id) {
+  if (!state.mode) return null;
+  return state.mode.startsWith('kind:') ? 'kind:' + names(id).kind === state.mode : state.mode === id;
+}
+let g1Kind = 'failure_mode', g1Seen;
+function keepScroll(host, html) {
+  const old = host.querySelector('.scroll'), top = old ? old.scrollTop : 0, own = host.scrollTop;
+  host.innerHTML = html;
+  const neu = host.querySelector('.scroll'); if (neu) neu.scrollTop = top;
+  host.scrollTop = own;
+}
+function renderG1() {
+  // Its own chart keeps every bar: counted with every filter but Mode; the unchosen bars are dimmed in their own hue.
+  // The kind tab follows a new mode selection; otherwise it stays where the user put it.
+  if (state.mode !== g1Seen) {
+    g1Seen = state.mode;
+    if (state.mode === 'kind:virtue' || (state.mode && !state.mode.startsWith('kind:') && names(state.mode).kind === 'virtue')) g1Kind = 'virtue';
+    else if (state.mode) g1Kind = 'failure_mode';
+  }
+  const base = inView(Object.assign({}, state, { mode: null }));
+  const counts = countBy(base, 'mode');
+  const kindOf = (id) => names(id).kind;
+  const sum = (k) => Array.from(counts.keys()).filter((id) => (k === 'failure_mode' ? kindOf(id) !== 'virtue' : kindOf(id) === 'virtue')).reduce((n, id) => n + counts.get(id), 0);
+  $('kt-n-f').textContent = sum('failure_mode'); $('kt-n-v').textContent = sum('virtue');
+  ['failure_mode', 'virtue'].forEach((k) => { const t = $('kt-' + k), on = k === g1Kind; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; });
+  $('g1').setAttribute('aria-labelledby', 'kt-' + g1Kind);
+  const groups = g1Kind === 'virtue' ? [['virtue', 'Virtues', 'virt']] : [['failure_mode', 'Failure modes', 'fail'], ['not_in_roster', 'Not in roster revision ' + revision(), 'other']];
+  const shown = Array.from(counts.keys()).filter((id) => groups.some((g) => g[0] === kindOf(id)));
+  const max = Math.max(1, ...shown.map((id) => counts.get(id)));
+  let html = '';
+  groups.forEach(([kind, title, cls]) => {
+    const ids = shown.filter((id) => kindOf(id) === kind).sort((a, b) => counts.get(b) - counts.get(a) || names(a).plain.localeCompare(names(b).plain));
+    if (!ids.length) return;
+    const total = ids.reduce((n, id) => n + counts.get(id), 0);
+    html += '<div class="bars-group" role="group" aria-label="' + esc(title) + '"><p class="bars-title"><span>' + esc(title) + '</span><span class="num">' + plural(total, 'entry', 'entries') + '</span></p>';
+    ids.forEach((id) => {
+      const n = counts.get(id), on = state.mode === id, dim = modeChosen(id) === false;
+      html += '<button type="button" class="bar-row' + (dim ? ' dim' : '') + '" data-mode="' + esc(id) + '" aria-pressed="' + on + '" data-tip="' + esc(nameLine(id, false) + ': ' + plural(n, 'entry', 'entries') + confWords(id, base)) + '">' +
+        '<span class="bar-name">' + nameLine(id, true) + '</span>' +
+        '<span class="bar-track"><span class="bar-fill ' + cls + '" style="width:calc((100% - 5.5em) * ' + (n / max * 100).toFixed(1) + ' / 100)"></span><span class="bar-n"><span class="visually-hidden">: </span>' + n + '<span class="visually-hidden"> ' + (n === 1 ? 'entry' : 'entries') + '</span></span></span></button>';
+    });
+    html += '</div>';
+  });
+  keepScroll($('g1'), html ? '<div class="scroll" role="group" aria-label="' + (g1Kind === 'virtue' ? 'Virtues' : 'Failure modes') + ' by entries">' + html + '</div>' : '<p class="empty-note">No ' + (g1Kind === 'virtue' ? 'virtues' : 'failure modes') + ' in view.</p>');
+}
+['failure_mode', 'virtue'].forEach((k, i, all) => {
+  const t = $('kt-' + k);
+  // Switching the kind tab changes which kind the chart draws, never the selection.
+  t.addEventListener('click', () => { g1Kind = k; renderG1(); renderG2(); });
+  t.addEventListener('keydown', (ev) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
+    ev.preventDefault(); const next = all[ev.key === 'Home' ? 0 : ev.key === 'End' ? all.length - 1 : (i + 1) % all.length];
+    g1Kind = next; renderG1(); renderG2(); $('kt-' + next).focus();
+  });
+});
+$('g1').addEventListener('click', (ev) => { const b = ev.target.closest('[data-mode]'); if (!b) return; const id = b.dataset.mode; setState({ mode: state.mode === id ? null : id }); const again = document.querySelector('#g1 [data-mode="' + CSS.escape(id) + '"]'); if (again) again.focus(); });
+
+/* G8: entries by category. Each category's bar counts the failure-mode entries in view whose mode it holds; under it, a
+   bar for each of its modes with entries. A failure mode in no category is listed last, under its own heading. */
+function renderG8() {
+  const base = inView(Object.assign({}, state, { mode: null }));
+  const counts = countBy(base.filter((e) => e.kind !== 'virtue'), 'mode');
+  const cats = DATA.roster.categories.slice();
+  const held = new Set(cats.flatMap((c) => c.modes));
+  const loose = Array.from(counts.keys()).filter((id) => !held.has(id));
+  if (loose.length) cats.push({ id: '', name: 'In no category', modes: loose });
+  const total = (c) => c.modes.reduce((n, id) => n + (counts.get(id) || 0), 0);
+  const max = Math.max(1, ...cats.map(total));
+  const row = (id, n, cls, label, data) => '<button type="button" class="bar-row' + (modeChosen(id) === false ? ' dim' : '') + '"' + data + ' data-tip="' + esc(label + ': ' + plural(n, 'entry', 'entries')) + '">' +
+    '<span class="bar-name">' + (data ? nameLine(id, true) : '<b>' + esc(label) + '</b>') + '</span>' +
+    '<span class="bar-track"><span class="bar-fill ' + cls + '" style="width:calc((100% - 5.5em) * ' + (n / max * 100).toFixed(1) + ' / 100)"></span><span class="bar-n"><span class="visually-hidden">: </span>' + n + '<span class="visually-hidden"> ' + (n === 1 ? 'entry' : 'entries') + '</span></span></span></button>';
+  let html = '';
+  cats.sort((a, b) => total(b) - total(a) || a.name.localeCompare(b.name)).forEach((c) => {
+    const ids = c.modes.filter((id) => counts.get(id)).sort((a, b) => counts.get(b) - counts.get(a) || names(a).plain.localeCompare(names(b).plain));
+    html += '<div class="bars-group" role="group" aria-label="' + esc(c.name) + '"><p class="bars-title"><span>' + esc(c.name) + '</span><span class="num">' + plural(total(c), 'entry', 'entries') + '</span></p>' +
+      '<div class="bar-row cat-total" aria-hidden="true"><span class="bar-name">All its modes</span><span class="bar-track"><span class="bar-fill fail" style="width:calc((100% - 5.5em) * ' + (total(c) / max * 100).toFixed(1) + ' / 100)"></span><span class="bar-n">' + total(c) + '</span></span></div>' +
+      ids.map((id) => row(id, counts.get(id), 'fail', nameLine(id, false), ' data-mode="' + esc(id) + '" aria-pressed="' + (state.mode === id) + '"')).join('') + '</div>';
+  });
+  keepScroll($('g8'), DATA.roster.categories.length ? '<div class="scroll" role="group" aria-label="Failure modes by category">' + html + '</div>' : '<p class="empty-note">The roster carries no categories.</p>');
+}
+$('g8').addEventListener('click', (ev) => { const b = ev.target.closest('[data-mode]'); if (!b) return; const id = b.dataset.mode; setState({ mode: state.mode === id ? null : id }); const again = document.querySelector('#g8 [data-mode="' + CSS.escape(id) + '"]'); if (again) again.focus(); });
+
+function renderG2() {
+  const id = state.mode;
+  if (!id || id.startsWith('kind:')) {
+    // Before a mode is chosen, the kind the chart shows: its running total, then the prompt to choose.
+    const v = g1Kind === 'virtue';
+    $('g2').innerHTML = sparkHtml(inView().filter((e) => (e.kind === 'virtue') === v), v ? 'virt' : 'fail', v ? 'All virtues' : 'All failures') +
+      '<p class="empty-note">Choose a mode in the chart to see its definition and its pairings here.</p>';
+    return;
+  }
+  const m = RID[id];
+  if (!m) { $('g2').innerHTML = '<div class="detail-kind">Mode</div><div class="detail-names">' + esc(id) + '</div><p>Not in roster revision ' + esc(revision()) + '. The entries keep the id their close recorded.</p>'; return; }
+  const isF = m.kind === 'failure_mode';
+  const pairIds = (isF ? m.countered_by : m.counters) || [];
+  $('g2').innerHTML = '<div class="detail-kind">' + tag(isF ? 'fail' : 'virt', '<i class="key ' + (isF ? 'fail' : 'virt') + '"></i>' + (isF ? 'Failure mode' : 'Virtue')) + '</div>' +
+    '<div class="detail-names">' + esc(shortPlain(m.plain_name)) + '</div>' +
+    (leadTerm(m.computing_term) ? '<p class="detail-lead">' + esc(leadTerm(m.computing_term)) + '</p>' : '') +
+    (greekRef(m.greek_name) ? '<div class="greek-box"><span class="fl">Greek name</span><span class="greek-ref">' + esc(greekRef(m.greek_name)) + '</span></div>' : '') +
+    sparkHtml(inView(), isF ? 'fail' : 'virt', 'Entries to date') + (isF ? detailConfidence(id) : '') +
+    field('Definition', m.definition) + (isF ? field('Cue', m.cue) : field('Inspection surface', m.inspection_surface)) +
+    (pairIds.length ? '<p><span class="fl">' + (isF ? 'Countered by' : 'Counters') + '</span></p><ul class="pairs">' + pairIds.map((pid) => { const n = countWith('mode', pid); return '<li><button type="button" class="tag ' + (isF ? 'virt' : 'fail') + '" data-pair="' + esc(pid) + '"><span>' + nameLine(pid, true) + '</span><span class="num">' + n + '<span class="visually-hidden"> ' + (n === 1 ? 'entry' : 'entries') + '</span></span></button></li>'; }).join('') + '</ul>' : '') +
+    (pairIds.length ? '<p class="c5-scope">Each count is with the other filters as they are.</p>' : '') +
+    // The whole canon lines, kept for their sources behind a closed disclosure.
+    '<details class="xs whole"><summary>The whole Greek and computing lines</summary><p>' + esc(m.greek_name || '') + '</p><p>' + esc(m.computing_term || '') + '</p></details>';
+}
+/* A labelled field in the detail panel; an empty one shows nothing (0.9). */
+const field = (label, v) => (v === undefined || v === null || String(v).trim() === '' || (typeof v === 'string' && /^unrecorded\b/i.test(v)) ? '' : '<p><span class="fl">' + label + '</span>' + esc(v) + '</p>');
+/* A running total of `view` over time, every selector applied, bucketed as G3 buckets them. A running total never
+   falls, so the line carries the trend that daily counts, mostly zero, hide; a monotone curve smooths it without
+   drawing a value the data does not hold (DESIGN.md 0.7). */
+function smoothPath(P) {
+  const n = P.length, f = (q) => q[0].toFixed(1) + ',' + q[1].toFixed(1);
+  if (n < 2) return 'M' + f(P[0]);
+  const dx = [], sl = [], m = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = P[i + 1][0] - P[i][0]; sl[i] = (P[i + 1][1] - P[i][1]) / dx[i]; }
+  m[0] = sl[0]; m[n - 1] = sl[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = sl[i - 1] * sl[i] <= 0 ? 0 : (sl[i - 1] + sl[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (sl[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i] / sl[i], b = m[i + 1] / sl[i], h = a * a + b * b;
+    if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * sl[i]; m[i + 1] = t * b * sl[i]; }
+  }
+  let d = 'M' + f(P[0]);
+  for (let i = 0; i < n - 1; i++) d += 'C' + f([P[i][0] + dx[i] / 3, P[i][1] + m[i] * dx[i] / 3]) + ' ' + f([P[i + 1][0] - dx[i] / 3, P[i + 1][1] - m[i + 1] * dx[i] / 3]) + ' ' + f(P[i + 1]);
+  return d;
+}
+function sparkHtml(view, cls, title) {
+  const { mode, list } = buckets(view);
+  if (!list.length) return '';
+  const counts = list.map((b) => b.f + b.v + b.o), total = counts.reduce((a, n) => a + n, 0);
+  let run = 0; const cum = counts.map((n) => (run += n));
+  const W = 144, H = 32, top = Math.max(1, total);
+  const x = (i) => (list.length === 1 ? W : 2 + i * (W - 4) / (list.length - 1)), y = (n) => H - 3 - (H - 6) * n / top;
+  const pts = cum.map((n, i) => [x(i), y(n)]);
+  const last = counts.length - 1, most = Math.max(...counts), at = counts.indexOf(most), busy = counts.filter((n) => n).length;
+  const unit = mode === 'week' ? 'week' : 'day';
+  const words = 'A running total of ' + plural(total, 'entry', 'entries') + ' ' + (mode === 'week' ? 'by ISO week' : 'by day') + ', ' + list[0].long + ' to ' + list[last].long +
+    (total ? ': ' + list.map((b, i) => [b.long, counts[i]]).filter(([, n]) => n).map(([l, n]) => l + ': ' + n).join('; ') : '');
+  return '<div class="spark-box"><div class="spark-head"><span class="fl">' + esc(title) + '</span><span class="spark-total">' + esc(plural(total, 'entry', 'entries')) + '</span></div>' +
+    '<div class="spark-row"><svg class="spark ' + cls + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(words) + '" data-values="' + cum.join(',') + '">' +
+    '<path class="spark-line" d="' + smoothPath(pts) + '"></path>' +
+    '<circle class="spark-end" cx="' + pts[last][0].toFixed(1) + '" cy="' + pts[last][1].toFixed(1) + '" r="3"></circle></svg>' +
+    '<dl class="spark-figs" aria-hidden="true"><div><dt>' + esc(list[0].label + ' to ' + list[last].label) + '</dt><dd>' + esc(plural(list.length, unit)) + '</dd></div>' +
+    '<div><dt>' + (mode === 'week' ? 'Weeks' : 'Days') + ' with entries</dt><dd>' + busy + ' of ' + list.length + '</dd></div>' +
+    (total ? '<div><dt>Most in one ' + unit + '</dt><dd>' + most + ', ' + esc(list[at].label) + '</dd></div>' : '') + '</dl></div></div>';
+}
+/* The chosen failure mode's confidence against the threshold. */
+function detailConfidence(id) {
+  const sc = inView().filter((e) => e.mode === id && scored(e)).map((e) => e.identification.confidence);
+  if (!sc.length) return '';
+  const above = sc.filter((c) => c >= CONF_THRESHOLD.value).length;
+  return '<p><span class="fl">Confidence</span>' + (sc.length === 1 ? sc[0].toFixed(2) : 'median ' + median(sc).toFixed(2) + ' over ' + sc.length + ' scored') +
+    '; ' + thrWords() + ': ' + above + ' of ' + sc.length + ' at or above, ' + (sc.length - above) + ' below</p>' +
+    '<div class="conf-axis" aria-hidden="true"><span class="conf-threshold" style="left:' + thrAt() + '"></span>' +
+    sc.map((c) => '<span class="conf-pt ' + sideClass(c) + '" style="left:' + (c * 100).toFixed(1) + '%"></span>').join('') + '</div>';
+}
+$('g2').addEventListener('click', (ev) => { const b = ev.target.closest('[data-pair]'); if (b) { setState({ mode: b.dataset.pair }); const f = $('g2').querySelector('button'); if (f) f.focus(); } });
+
+/* ------------------------------------------------------------ G3 entries over time */
+/* The same view and Date choice give the same buckets; the cards, G3 and the sparkline ask for them in one render. */
+const bucketMemo = { view: null, date: null, out: null };
+function buckets(view) {
+  if (view === bucketMemo.view && state.date === bucketMemo.date) return bucketMemo.out;
+  bucketMemo.view = view; bucketMemo.date = state.date; bucketMemo.out = bucketsOf(view);
+  return bucketMemo.out;
+}
+function bucketsOf(view) {
+  let mode = 'day', from, to;
+  if (state.date === 'week' || state.date === 'month') { const w = windowOf(state.date); if (w.missing) return { mode, list: [] }; from = w.from; to = w.to; }
+  else {
+    if (!view.length) return { mode, list: [] };
+    const ds = view.map((e) => e.date).sort(); from = ds[0]; to = ds[ds.length - 1];
+    if (state.date === 'all' && (parseYmd(to) - parseYmd(from)) / 86400000 > 62) mode = 'week';
+  }
+  const list = [], idx = {};
+  if (mode === 'day') {
+    for (let d = parseYmd(from); ymd(d) <= to; d = addDays(d, 1)) { const k = ymd(d); idx[k] = list.length; list.push({ k, label: fmtDayShort(k), long: fmtDay(k), f: 0, v: 0, o: 0 }); }
+    view.forEach((e) => { const b = list[idx[e.date]]; if (b) b[e.kind === 'failure_mode' ? 'f' : e.kind === 'virtue' ? 'v' : 'o']++; });
+  } else {
+    for (let d = parseYmd(isoWeek(from).monday); ymd(d) <= to; d = addDays(d, 7)) {
+      const k = ymd(d), w = isoWeek(k); idx[k] = list.length;
+      list.push({ k, label: 'W' + w.week, long: 'Week ' + w.week + ' of ' + w.year + ', from ' + fmtDay(k), f: 0, v: 0, o: 0 });
+    }
+    view.forEach((e) => { const b = list[idx[isoWeek(e.date).monday]]; if (b) b[e.kind === 'failure_mode' ? 'f' : e.kind === 'virtue' ? 'v' : 'o']++; });
+  }
+  return { mode, list };
+}
+function renderG3(view) {
+  const { mode, list } = buckets(view);
+  $('g3-sub').textContent = (mode === 'week' ? 'Columns by ISO week, Monday first' : 'Columns by day') + ' · ' + windowWords(state.date, state.session) + '.';
+  $('g3-other').hidden = !view.some((e) => e.kind === 'not_in_roster');
+  if (!list.length) { $('g3').innerHTML = '<p class="empty-note">No entries in view.</p>'; return; }
+  const colCloses = closesInWindow();
+  const W = Math.max(280, $('g3').clientWidth || 560), H = 190, L = 26, R = 6, T = 16, B = 24;
+  const max = Math.max(1, ...list.map((b) => b.f + b.v + b.o));
+  const step = max <= 5 ? 1 : max <= 10 ? 2 : Math.ceil(max / 5);
+  const top = Math.ceil(max / step) * step;
+  const bw = (W - L - R) / list.length, gap = Math.min(6, bw * 0.25);
+  const y = (n) => T + (H - T - B) * (1 - n / top);
+  const every = Math.max(1, Math.ceil(list.length / Math.floor((W - L - R) / 46)));
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="Entries over time, ' + list.length + ' columns">';
+  for (let g = 0; g <= top; g += step) s += '<line class="grid-l" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(g) + '" y2="' + y(g) + '"></line><text class="axis" x="' + (L - 6) + '" y="' + (y(g) + 4) + '" text-anchor="end" aria-hidden="true">' + g + '</text>';
+  list.forEach((b, i) => {
+    const x = L + i * bw + gap / 2, w = Math.max(1, bw - gap), tot = b.f + b.v + b.o;
+    const sp = spendOf(colCloses.filter((c) => (mode === 'week' ? isoWeek(c.date).monday : c.date) === b.k));
+    const words = b.long + ': ' + plural(tot, 'entry', 'entries') + (tot ? ' (' + b.f + ' failure modes, ' + b.v + ' virtues' + (b.o ? ', ' + b.o + ' not in roster' : '') + ')' : '') +
+      '. Labelling at closes dated in this column: ' + money(sp.cost) + ', ' + thou(sp.req) + ' requests, ' + thou(sp.inp) + ' input tokens, at ' + priceWords() + '.';
+    s += '<g class="col" tabindex="0" role="img" aria-label="' + esc(words) + '" data-tip="' + esc(words) + '">';
+    s += '<rect class="hit" x="' + (L + i * bw) + '" y="' + T + '" width="' + bw + '" height="' + (H - T - B) + '" rx="3"></rect>';
+    let base = 0;
+    [['f', 'c-fail'], ['o', 'c-other'], ['v', 'c-virt']].forEach(([k, cls]) => {
+      if (!b[k]) return;
+      const y0 = y(base + b[k]), h = y(base) - y0;
+      s += '<rect class="' + cls + '" x="' + x + '" y="' + y0 + '" width="' + w + '" height="' + Math.max(0, h - (base + b[k] < tot ? 2 : 0)) + '"></rect>';
+      base += b[k];
+    });
+    if (tot && bw >= 14) s += '<text class="c-tot" x="' + (x + w / 2) + '" y="' + (y(tot) - 4) + '" text-anchor="middle">' + tot + '</text>';
+    if (i % every === 0) s += '<text class="axis" x="' + (x + w / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(b.label) + '</text>';
+    s += '</g>';
+  });
+  $('g3').innerHTML = s + '</svg>';
+}
+
+/* ------------------------------------------------------------ G4 entries by session, G5 harness and model */
+function renderG4() {
+  const m = new Map();
+  inView(Object.assign({}, state, { session: null })).forEach((e) => { const x = m.get(e.session) || { id: e.session, label: e.session_label, n: 0, date: e.date }; x.n++; if (e.date > x.date) x.date = e.date; m.set(e.session, x); });
+  const list = Array.from(m.values()).sort((a, b) => b.n - a.n || (a.date < b.date ? 1 : -1));
+  const max = Math.max(1, ...list.map((x) => x.n));
+  const shown = list.slice(0, 15);
+  keepScroll($('g4'), shown.length ? '<div class="scroll">' + shown.map((x) => '<button type="button" class="bar-row' + (state.session && state.session !== x.id ? ' dim' : '') + '" data-session="' + esc(x.id) + '" aria-pressed="' + (state.session === x.id) + '" data-tip="' + esc(x.label + ' (' + short(x.id) + '): ' + plural(x.n, 'entry', 'entries') + ', the newest ' + fmtDay(x.date)) + '">' +
+    '<span class="bar-name"><b>' + esc(x.label) + '</b> <span class="gk">· ' + esc(short(x.id)) + '</span></span>' +
+    '<span class="bar-track"><span class="bar-fill sess" style="width:calc((100% - 5.5em) * ' + (x.n / max * 100).toFixed(1) + ' / 100)"></span><span class="bar-n"><span class="visually-hidden">: </span>' + x.n + '<span class="visually-hidden"> ' + (x.n === 1 ? 'entry' : 'entries') + '</span></span></span></button>').join('') +
+    (list.length > 15 ? '<p class="more">' + (list.length - 15) + ' more</p>' : '') + '</div>' : '<p class="empty-note">No sessions in view.</p>');
+}
+$('g4').addEventListener('click', (ev) => { const b = ev.target.closest('[data-session]'); if (!b) return; const id = b.dataset.session; setState({ session: state.session === id ? null : id }); const again = document.querySelector('#g4 [data-session="' + CSS.escape(id) + '"]'); if (again) again.focus(); });
+
+/* Vendors, read from a harness or model id through one table (DESIGN.md 0.8). A colour is given only where it was
+   verified at the vendor's own source; anything the table does not know falls back to a neutral chip. */
+const VENDORS = {
+  anthropic: ['Anthropic', 'An', '#d97757'], openai: ['OpenAI', 'OA'], google: ['Google', 'Go'], meta: ['Meta', 'Me'],
+  nvidia: ['NVIDIA', 'NV'], nous: ['Nous Research', 'NR'], opencode: ['OpenCode', 'OC', '#211e1e'], deepseek: ['DeepSeek', 'DS'],
+  alibaba: ['Alibaba (Qwen)', 'Qw'], moonshot: ['Moonshot AI', 'Ki'], zhipu: ['Zhipu AI', 'GL'], mistral: ['Mistral AI', 'Mi'], xai: ['xAI', 'xA'],
+};
+const VENDOR_IDS = [[/claude|anthropic|\bopus\b|\bsonnet\b|\bhaiku\b/, 'anthropic'], [/codex|openai|chatgpt|(^|[\/:_-])gpt|(^|\/)o[1-9]\b/, 'openai'],
+  [/gemini|gemma|google/, 'google'], [/opencode/, 'opencode'], [/hermes|nous/, 'nous'], [/llama|\bmeta\b/, 'meta'], [/nemotron|nvidia/, 'nvidia'],
+  [/deepseek/, 'deepseek'], [/qwen|alibaba/, 'alibaba'], [/kimi|moonshot/, 'moonshot'], [/\bglm|zhipu|z-ai/, 'zhipu'],
+  [/mistral|mixtral|codestral|devstral/, 'mistral'], [/grok|\bxai\b|x-ai/, 'xai']];
+function vendorChip(id) {
+  const low = String(id || '').toLowerCase(), hit = VENDOR_IDS.find(([re]) => re.test(low));
+  const key = hit ? hit[1] : 'other', v = VENDORS[key] || ['Vendor not in the page\'s table', (low.replace(/[^a-z0-9]/g, '')[0] || '?').toUpperCase()];
+  return '<span class="vend" data-vendor="' + key + '" title="' + esc(v[0]) + '">' + (v[2] ? '<i class="sw" style="background:' + v[2] + '"></i>' : '') +
+    '<span class="mono" aria-hidden="true">' + esc(v[1]) + '</span><span class="visually-hidden">' + esc(v[0]) + ': </span></span>';
+}
+function renderG5() {
+  const m = new Map();
+  // 0.9: one row per harness and model name; an entry naming two models counts under each.
+  inView(Object.assign({}, state, { harness: null, model: null })).forEach((e) => {
+    (e.models.length ? e.models : [NOT_RECORDED]).forEach((mo) => { const k = (e.hname === null ? NOT_RECORDED : e.hname) + '\u0000' + mo; m.set(k, (m.get(k) || 0) + 1); }); });
+  const nm = (v) => (v === NOT_RECORDED ? 'Not recorded' : v);
+  const rows = Array.from(m.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  $('g5').innerHTML = rows.length ? '<table><thead><tr><th scope="col">Harness</th><th scope="col">Model</th><th scope="col" class="n">Entries</th></tr></thead><tbody>' +
+    rows.map(([k, n]) => { const [h, mo] = k.split('\u0000'); const on = state.harness === h && state.model === mo;
+      const dim = (state.harness && state.harness !== h) || (state.model && state.model !== mo);
+      return '<tr class="' + (on ? 'on' : dim ? 'dim' : '') + '"><td>' + (h === NOT_RECORDED ? '' : vendorChip(h)) + '<button type="button" data-h="' + esc(h) + '" data-m="' + esc(mo) + '" aria-pressed="' + on + '" aria-label="Filter by ' + esc(nm(h)) + ' and ' + esc(nm(mo)) + ', ' + plural(n, 'entry', 'entries') + '"><span class="vid">' + esc(nm(h)) + '</span></button></td><td>' + (mo === NOT_RECORDED ? '' : vendorChip(mo)) + '<span class="vid">' + esc(nm(mo)) + '</span></td><td class="n">' + n + '</td></tr>'; }).join('') +
+    '</tbody></table>' : '<p class="empty-note">No entries in view.</p>';
+}
+$('g5').addEventListener('click', (ev) => { const b = ev.target.closest('[data-h]'); if (!b) return; const on = state.harness === b.dataset.h && state.model === b.dataset.m; const h = b.dataset.h, mo = b.dataset.m; setState(on ? { harness: null, model: null } : { harness: h, model: mo }); const again = Array.from(document.querySelectorAll('#g5 [data-h]')).find((x) => x.dataset.h === h && x.dataset.m === mo); if (again) again.focus(); });
+
+/* ------------------------------------------------------------ T1 the entries */
+function confCell(e) {
+  const a = e.identification;
+  if (e.kind !== 'failure_mode') return '';
+  if (a.scored) return '<span class="sess-sub">confidence ' + a.confidence.toFixed(2) + ' · likeliest level ' + a.level + ' of 3 · ' + side(a.confidence) + '</span>';
+  return '';
+}
+function sourcesHtml(S, title) {
+  if (!isObj(S)) return '';
+  const rows = Object.entries(S).map(([k, v]) => [k, srcList(v)]).filter(([, v]) => v);
+  return rows.length ? '<dt>' + (title || 'Sources') + '</dt><dd>' + rows.map(([k, v]) => '<span class="src">' + esc(k.replace(/_/g, ' ')) + ': ' + v + '</span>').join('') + '</dd>' : '';
+}
+function amendedWords(e) {
+  const a = e.amendment;
+  if (Array.isArray(e.amended_fields) && e.amended_fields.length) return e.amended_fields.map((f) => esc(String(f).replace(/_/g, ' '))).join(', ');
+  if (isObj(a)) return esc(String(a.field || '').replace(/_/g, ' ')) + (isTime(a.at) ? ', ' + esc(fmtTime(a.at)) : '');
+  return 'an amendment applied';
+}
+function renderT1(view) {
+  const rows = view.slice().sort((a, b) => (whenKey(a) < whenKey(b) ? 1 : whenKey(a) > whenKey(b) ? -1 : a.number - b.number));
+  $('t1-sub').textContent = plural(rows.length, 'entry', 'entries') + ', newest first. Open a row for its evidence and footer.';
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  tablePage = Math.min(tablePage, pages - 1);
+  const from = tablePage * PAGE, shown = rows.slice(from, from + PAGE);
+  let html = '<table><thead><tr><th scope="col">Date</th><th scope="col">Session</th><th scope="col">Mode</th><th scope="col">Description</th><th scope="col"><span class="visually-hidden">Details</span></th></tr></thead><tbody>';
+  shown.forEach((e, i) => {
+    const key = e.entry_id, open = openRows.has(key), fid = 'f-' + i;
+    const kw = KIND_WORD[e.kind] || 'Mode', cls = e.kind === 'failure_mode' ? 'fail' : e.kind === 'virtue' ? 'virt' : 'other';
+    const over = e.words > LIMIT;
+    html += '<tr class="entry" data-entry="' + esc(key) + '"><td class="date">' + esc(fmtDay(e.date)) + '</td>' +
+      '<td>' + esc(e.session_label) + '<span class="sess-sub">' + [short(e.session), e.hname].concat(e.models).filter(Boolean).map(esc).join(' · ') + '</span>' + '</td>' +
+      '<td class="ml">' + tag(cls, '<i class="key ' + cls + '"></i>' + kw) + ' ' + nameLine(e.mode, true) + confCell(e) + '</td>' +
+      '<td class="desc">' + val(e.description) +
+      (over ? '<br><span class="tag flag">' + e.words + ' words, over the ' + LIMIT + '-word limit</span>' : '') +
+      (e.amended ? '<br><span class="tag">amended</span>' : '') + '</td>' +
+      '<td class="open-c"><button type="button" class="open" data-row="' + esc(key) + '" aria-expanded="' + open + '" aria-controls="' + fid + '" aria-label="' + (open ? 'Hide' : 'Show') + ' the footer of entry ' + e.number + ', ' + esc(fmtDay(e.date)) + '"></button></td></tr>';
+    if (open) {
+      const evid = e.evidence.map((x) => esc(EV_WORD[x.kind] || x.kind) + ' ' + esc(x.ref)).join('; ');
+      const a = e.identification;
+      html += '<tr class="foot" id="' + fid + '"><td colspan="5"><dl>' +
+        (evid ? '<dt>Evidence</dt><dd>' + evid + '</dd>' : '') +
+        '<dt>Rule that should have fired</dt><dd>' + val(e.rule_that_should_have_fired) + '</dd>' +
+        '<dt>Counterweight</dt><dd>' + val(e.counterweight) + '</dd>' +
+        '<dt>Destination</dt><dd>' + val(e.destination) + '</dd>' +
+        '<dt>Confirmed at</dt><dd>close <code>' + esc(e.close_id) + '</code>, ' + esc(whenWords(e)) + ', item ' + e.number + '</dd>' +
+        (e.kind === 'failure_mode' ? (a.scored ? '<dt>Labeller\'s answer</dt><dd>' + esc(a.label_line) + ': score ' + Number(a.score).toFixed(2) + '; confidence ' + a.confidence.toFixed(2) + '; probability by level ' + ['0', '1', '2', '3'].map((l) => l + ': ' + Number(a.probabilities[l]).toFixed(2)).join(', ') + ' (' + LEVEL_WORDS + ')' + (a.source ? '<span class="src">Source: ' + srcList(a.source) + '</span>' : '') + '</dd>' : '') : '') +
+        (e.amended ? '<dt>Amended</dt><dd>' + amendedWords(e) + '</dd>' : '') +
+        Object.keys(e).filter((k) => !ENTRY_KNOWN.has(k) && present(e[k])).map((k) => '<dt>' + esc(keyWords(k)) + '</dt><dd>' + labelled(e[k]) + '</dd>').join('') +
+        sourcesHtml(e.source) + sourcesHtml((DATA.closes.find((c) => c.close_id === e.close_id) || {}).source, 'Sources of its close') +
+        '</dl></td></tr>';
+    }
+  });
+  html += '</tbody></table>';
+  $('t1').innerHTML = html;
+  $('t1').scrollTop = 0;
+  // Previous, a page chooser and Next in the panel's heading, outside the rows; the page and its rows under them.
+  const range = (k) => thou(k * PAGE + 1) + '–' + thou(Math.min(rows.length, (k + 1) * PAGE));
+  $('t1-pager').hidden = rows.length <= PAGE;
+  $('t1-pager').innerHTML = rows.length <= PAGE ? '' : '<button type="button" id="t1-prev"' + (tablePage ? '' : ' disabled') + '><span aria-hidden="true">‹ </span>Previous</button>' +
+    '<label for="t1-range">Rows</label><select id="t1-range">' + Array.from({ length: pages }, (_, k) => '<option value="' + k + '"' + (k === tablePage ? ' selected' : '') + '>' + range(k) + '</option>').join('') + '</select>' +
+    '<span>of ' + thou(rows.length) + '</span><button type="button" id="t1-next"' + (tablePage < pages - 1 ? '' : ' disabled') + '>Next<span aria-hidden="true"> ›</span></button>';
+  $('t1-pages').textContent = rows.length ? 'Page ' + thou(tablePage + 1) + ' of ' + thou(pages) + ' (rows ' + range(tablePage) + ' of ' + thou(rows.length) + ')' : '';
+  const turn = (d, id) => { tablePage += d; renderT1(inView()); const b = $(id); (b && !b.disabled ? b : $(id === 't1-next' ? 't1-prev' : 't1-next')).focus(); };
+  if ($('t1-prev')) {
+    $('t1-prev').addEventListener('click', () => turn(-1, 't1-prev')); $('t1-next').addEventListener('click', () => turn(1, 't1-next'));
+    $('t1-range').addEventListener('change', (ev) => { tablePage = +ev.target.value; renderT1(inView()); $('t1-range').focus(); });
+  }
+}
+$('t1').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-row]'); if (!b) return;
+  const k = b.dataset.row; openRows.has(k) ? openRows.delete(k) : openRows.add(k);
+  renderT1(inView());
+  const again = document.querySelector('#t1 [data-row="' + CSS.escape(k) + '"]'); if (again) again.focus();
+});
+
+/* ------------------------------------------------------------ states and render */
+function newestClose() { return DATA.closes.filter((c) => c.status === 'complete').sort((a, b) => (whenKey(a) < whenKey(b) ? 1 : -1))[0] || null; }
+function renderMeta() {
+  const newest = newestClose();
+  $('newest').hidden = !newest;
+  // 0.12: the date alone; its name for a screen reader, and its title, say what it is.
+  $('newest').title = newest ? 'Latest close, ' + whenWords(newest) : '';
+  $('newest').innerHTML = newest ? '<span class="visually-hidden">Latest close: </span>' + esc(fmtDay(newest.date)) : '';
+  $('foot').innerHTML = '<span id="built">Built ' + (DATA.build.built_at ? esc(fmtTime(DATA.build.built_at)) : 'at an unrecorded time') + '</span>' +
+    (newest ? ' · newest close ' + esc(whenWords(newest)) + ' (' + esc(newest.session_label) + ')' : '') +
+    // 0.9: the folders read and the reader are in 'How these counts were made', so the footer stays short.
+    ' · roster revision ' + esc(revision()) +
+    '. The page counts and filters; each sentence about conduct is an entry’s own text.<span class="kept">Kept on this machine. Nothing on this page was sent anywhere.</span>';
+}
+let liveTimer;
+function render() {
+  Object.values(DDS).forEach((d) => d.sync());
+  const chips = chipsHtml();
+  $('chips').innerHTML = chips;
+  const nset = Object.keys(DEFAULTS).filter((k) => state[k] !== DEFAULTS[k]).length;
+  $('filters-n').textContent = nset ? '(' + nset + ' set)' : '';
+  renderMeta();
+  const sm = $('state-msg');
+  if (!DATA.closes.length) {
+    sm.innerHTML = '<div class="state-msg" role="status"><h2>No agent-ethics records were found in</h2><p><code>' + esc(DATA.build.folders.join(', ') || 'no folder') + '</code></p><p>The page fills when a close writes its first entries file and the page is rebuilt.</p></div>';
+    $('content').hidden = true; $('bar').hidden = true; return;
+  }
+  if (!DATA.entries.length) {
+    const by = (s) => DATA.closes.filter((c) => c.status === s).length;
+    sm.innerHTML = '<div class="state-msg" role="status"><h2>No confirmed entries yet</h2><p>' + plural(DATA.closes.length, 'close') + ' found: ' + by('complete') + ' complete, ' + by('incomplete') + ' incomplete, ' + by('drafted') + ' drafted. None holds a confirmed entry.</p></div>';
+    $('content').hidden = true; $('bar').hidden = true; return;
+  }
+  sm.innerHTML = ''; $('content').hidden = false; $('bar').hidden = false;
+  const view = inView();
+  const says = plural(view.length, 'entry', 'entries') + ' match the filters.';
+  clearTimeout(liveTimer); liveTimer = setTimeout(() => { if ($('live').textContent !== says) $('live').textContent = says; }, 400);
+  renderCards(view); renderC5();
+  if (!view.length) {
+    $('empty').innerHTML = '<div class="state-msg" role="status"><h2>No entries match</h2><p>No confirmed entry matches every filter set.</p><div class="chips">' + chips + '</div><p><button type="button" class="reset" data-reset>Reset</button></p></div>';
+    $('views').hidden = true; return;
+  }
+  $('empty').innerHTML = ''; $('views').hidden = false;
+  renderG1(); renderG2(); renderG8(); renderG3(view); renderG4(); renderG5(); renderT1(view);
+  // G7 draws a button for every scored entry, the slowest panel by far; it and G6 are drawn when their tab is open or
+  // chosen, so a change redraws in time with thousands of entries (B19).
+  stalePanels = new Set(['tab-cost']);
+  drawPanels(openTab(), view);
+  ['modes', 'cat', 'time', 'hm', 'cost', 'entries'].forEach((t) => { $('tab-' + t + '-n').textContent = view.length; });
+}
+const PANELS = { 'tab-cost': () => { renderG6(); renderG7(); } };
+let stalePanels = new Set();
+const openTab = () => (document.querySelector('.tabs [role=tab][aria-selected="true"]') || {}).id || 'tab-modes';
+function drawPanels(tab, view) { if (!stalePanels.has(tab)) return; stalePanels.delete(tab); PANELS[tab](view || inView()); }
+
+/* ------------------------------------------------------------ wiring */
+let qTimer;
+$('q').addEventListener('input', (ev) => { clearTimeout(qTimer); qTimer = setTimeout(() => setState({ q: ev.target.value.trim() }), 120); });
+const doReset = () => { $('q').value = ''; state = Object.assign({}, DEFAULTS); tablePage = 0; Object.keys(cardView).forEach((k) => { cardView[k] = 0; }); render(); };
+$('reset').addEventListener('click', doReset);
+/* The view chips (0.13): a click or the arrow keys, Home and End choose a card's view, and focus stays on the chip. */
+document.querySelector('.kpis').addEventListener('click', (ev) => {
+  const t = ev.target.closest('.views [role=tab]'); if (!t) return;
+  const [, id, i] = t.id.split('-'); cardView[id] = +i; renderCards(inView()); $('cv-' + id + '-' + i).focus();
+});
+document.querySelector('.kpis').addEventListener('keydown', (ev) => {
+  const t = ev.target.closest('.views [role=tab]'); if (!t || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
+  ev.preventDefault();
+  const [, id] = t.id.split('-'), n = CARD_VIEWS[id].length, i = cardView[id];
+  cardView[id] = ev.key === 'Home' ? 0 : ev.key === 'End' ? n - 1 : (i + (ev.key === 'ArrowRight' ? 1 : n - 1)) % n;
+  renderCards(inView()); $('cv-' + id + '-' + cardView[id]).focus();
+});
+document.addEventListener('click', (ev) => { if (ev.target.closest('[data-reset]')) { doReset(); $('reset').offsetParent ? $('reset').focus() : $('filters-toggle').focus(); } });
+$('filters-toggle').addEventListener('click', () => { const c = $('controls'), o = !c.classList.contains('open'); c.classList.toggle('open', o); $('filters-toggle').setAttribute('aria-expanded', o); });
+document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => {
+  const t = b.dataset.themeSet;
+  if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+  document.querySelectorAll('[data-theme-set]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  try { localStorage.setItem('ae-theme', t); } catch (e) { /* storage unavailable */ }
+}));
+try { const t = localStorage.getItem('ae-theme'); if (t) { const b = document.querySelector('[data-theme-set="' + t + '"]'); if (b) b.click(); } } catch (e) { /* storage unavailable */ }
+let rTimer;
+window.addEventListener('resize', () => { clearTimeout(rTimer); rTimer = setTimeout(() => { if (!$('views').hidden && !$('content').hidden) renderG3(inView()); }, 120); });
+/* tabs: arrow keys move between them (automatic activation), Home and End jump, Tab moves into the panel */
+const TABS = Array.from(document.querySelectorAll('.tabs [role=tab]'));
+function selectTab(tab, focus) {
+  TABS.forEach((t) => { const on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $(t.getAttribute('aria-controls')).hidden = !on; });
+  if (focus) tab.focus();
+  if (!$('views').hidden) drawPanels(tab.id);
+  if (tab.id === 'tab-time' && !$('views').hidden) renderG3(inView());
+  try { localStorage.setItem('ae-tab', tab.id); } catch (e) { /* storage unavailable */ }
+}
+TABS.forEach((t, i) => {
+  t.addEventListener('click', () => selectTab(t, false));
+  t.addEventListener('keydown', (ev) => {
+    const k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[ev.key];
+    if (k === undefined) return;
+    ev.preventDefault(); selectTab(TABS[(k + TABS.length) % TABS.length], true);
+  });
+});
+try { const t = $(localStorage.getItem('ae-tab') || ''); if (t && TABS.includes(t)) selectTab(t, false); } catch (e) { /* storage unavailable */ }
+indexRoster();
+render();
+})();
+</script>
+</body>
+</html>

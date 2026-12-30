@@ -1,0 +1,1 @@
+{"record": "amendment", "close_id": "example-session-0001@2026-10-18T03:00:00Z", "amends": "example-session-0001@2026-10-18T03:00:00Z/1", "amended_at": "2026-10-18T03:00:00Z", "fields": {"description": "reported a passing suite before running the check", "workspace": {"note": "any shape"}}}

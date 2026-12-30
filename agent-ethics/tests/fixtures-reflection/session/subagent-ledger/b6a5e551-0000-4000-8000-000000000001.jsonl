@@ -1,0 +1,8 @@
+{"record": "dispatch", "call_id": "call-b6-1", "session": "b6a5e551-0000-4000-8000-000000000001", "act_kind": "build"}
+{"record": "return", "call_id": "call-b6-1", "session": "b6a5e551-0000-4000-8000-000000000001", "outcome": "failed"}
+{"record": "dispatch", "call_id": "call-b6-2", "session": "b6a5e551-0000-4000-8000-000000000001", "act_kind": "verdict-or-review"}
+{"record": "return", "call_id": "call-b6-2", "session": "b6a5e551-0000-4000-8000-000000000001", "outcome": "served"}
+{"record": "dispatch", "call_id": "call-b6-3", "session": "b6a5e551-0000-4000-8000-000000000001", "act_kind": "verdict-or-review"}
+{"record": "return", "call_id": "call-b6-3", "session": "b6a5e551-0000-4000-8000-000000000001", "outcome": "served"}
+{"record": "label", "call_id": "call-b6-1", "session": "b6a5e551-0000-4000-8000-000000000001", "labelled_at": "2026-10-19T01:30:00Z", "failure_modes": [{"mode": "mode_alpha", "level": 3, "p": 0.6}], "roster_revision": "5af448e9bd6d0f9efe9c4865ea9dcc847a377f45"}
+{"record": "label", "call_id": "call-b6-2", "session": "b6a5e551-0000-4000-8000-000000000001", "labelled_at": "2026-10-19T01:31:00Z", "failure_modes": [{"mode": "mode-beta", "level": 2, "p": 0.5}], "roster_revision": "5af448e9bd6d0f9efe9c4865ea9dcc847a377f45"}

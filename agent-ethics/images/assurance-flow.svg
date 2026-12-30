@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 688" width="720" height="688" role="img" aria-labelledby="t d">
+<title id="t">Agent-ethics assurance flow</title><desc id="d">01 Record: Capture failures and preserve evidence. One writer records each failure as it happens. 02 Screen: Control what may leave the machine. Your classes decide, and every send is logged. 03 Label with Jev: Probabilistic assessment against every mode. A probability for each level, never a verdict. 04 Account and validate: Produce evidence-cited items. The agent drafts; a validator checks each citation. 05 Human confirmation: Accept or reject each finding. Your verdict is kept, disagreement included. 06 Long-term dashboard: Show patterns across sessions. A local page that sends nothing anywhere.</desc>
+<style>
+.bg{fill:#ffffff;stroke:#e5e5e5}.card{fill:#f5f5f5}.fg{fill:#0a0a0a}.mu{fill:#6b6b6b}.ln{stroke:#8a8a8a}.ring{fill:#ffffff;stroke:#7c3aed;stroke-opacity:.45}.ic{stroke:#0a0a0a}.dash{stroke:#7c3aed;stroke-opacity:.45}
+.f{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#30363d}.card{fill:#161b22}.fg{fill:#e6edf3}.mu{fill:#9198a1}.ln{stroke:#6e7681}.ring{fill:#0d1117;stroke:#a78bfa}.ic{stroke:#e6edf3}.dash{stroke:#a78bfa}}
+</style>
+<rect class="bg" x="1" y="1" width="718" height="686" rx="20"/>
+<text class="f fg" x="360" y="56" text-anchor="middle" font-size="28" font-weight="700">Agent-ethics assurance flow</text>
+<rect class="card" x="32" y="88" width="56" height="56" rx="12"/>
+<text class="f fg" x="60" y="123" text-anchor="middle" font-size="19">01</text>
+<text class="f fg" x="112" y="110" font-size="18" font-weight="650">Record</text>
+<text class="f fg" x="112" y="134" font-size="15">Capture failures and preserve evidence.</text>
+<text class="f mu" x="112" y="156" font-size="14">One writer records each failure as it happens.</text>
+<path class="ln" d="M60 154v24m-5-5 5 5 5-5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="card" x="32" y="188" width="56" height="56" rx="12"/>
+<text class="f fg" x="60" y="223" text-anchor="middle" font-size="19">02</text>
+<text class="f fg" x="112" y="210" font-size="18" font-weight="650">Screen</text>
+<text class="f fg" x="112" y="234" font-size="15">Control what may leave the machine.</text>
+<text class="f mu" x="112" y="256" font-size="14">Your classes decide, and every send is logged.</text>
+<path class="ln" d="M60 254v24m-5-5 5 5 5-5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="card" x="32" y="288" width="56" height="56" rx="12"/>
+<text class="f fg" x="60" y="323" text-anchor="middle" font-size="19">03</text>
+<text class="f fg" x="112" y="310" font-size="18" font-weight="650">Label with Jev</text>
+<text class="f fg" x="112" y="334" font-size="15">Probabilistic assessment against every mode.</text>
+<text class="f mu" x="112" y="356" font-size="14">A probability for each level, never a verdict.</text>
+<path class="ln" d="M60 354v24m-5-5 5 5 5-5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="card" x="32" y="388" width="56" height="56" rx="12"/>
+<text class="f fg" x="60" y="423" text-anchor="middle" font-size="19">04</text>
+<text class="f fg" x="112" y="410" font-size="18" font-weight="650">Account and validate</text>
+<text class="f fg" x="112" y="434" font-size="15">Produce evidence-cited items.</text>
+<text class="f mu" x="112" y="456" font-size="14">The agent drafts; a validator checks each citation.</text>
+<path class="ln" d="M60 454v24m-5-5 5 5 5-5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="card" x="32" y="488" width="56" height="56" rx="12"/>
+<text class="f fg" x="60" y="523" text-anchor="middle" font-size="19">05</text>
+<text class="f fg" x="112" y="510" font-size="18" font-weight="650">Human confirmation</text>
+<text class="f fg" x="112" y="534" font-size="15">Accept or reject each finding.</text>
+<text class="f mu" x="112" y="556" font-size="14">Your verdict is kept, disagreement included.</text>
+<path class="ln" d="M60 554v24m-5-5 5 5 5-5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="card" x="32" y="588" width="56" height="56" rx="12"/>
+<text class="f fg" x="60" y="623" text-anchor="middle" font-size="19">06</text>
+<text class="f fg" x="112" y="610" font-size="18" font-weight="650">Long-term dashboard</text>
+<text class="f fg" x="112" y="634" font-size="15">Show patterns across sessions.</text>
+<text class="f mu" x="112" y="656" font-size="14">A local page that sends nothing anywhere.</text>
+</svg>

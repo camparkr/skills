@@ -1,0 +1,165 @@
+{
+ "description": "Records planted in a scratch subagent ledger, as that skill writes them, abridged to the keys the ledger read reads. The test fills ${SESSION} and ${HARNESS}. The stopped call's records are those subagent-ledger writes when a caller stops a background subagent (class stopped_by_caller, written at the stop tool's PostToolUse); the labeller's are those its requests to the labelling service write (route script, no agent, and the roster and question revisions in harness_payload); the other script's is a script's own model request that is not the skill's. The labeller's run record is the shape the moved labeller writes, one call per run: route script, and in harness_payload the endpoint, the two revisions and run: labeller, with no for_session or for_item.",
+ "records": {
+  "stopped_dispatch": {
+   "schema": "subagent-ledger/1",
+   "record": "dispatch",
+   "call_id": "toolu_fx_stopped_0301",
+   "agent_id": "unrecorded (not yet returned)",
+   "session": "${SESSION}",
+   "harness": "${HARNESS}",
+   "route": "subagent",
+   "dispatched_at": "2026-10-18T09:02:00.000Z",
+   "returned_at": "unrecorded (not yet returned)",
+   "outcome": "unrecorded (not yet returned)",
+   "harness_payload": {
+    "tool_name": "Agent",
+    "tool_input": {
+     "description": "Run in the background",
+     "prompt": "Wait for a file.",
+     "run_in_background": true
+    }
+   }
+  },
+  "stopped_return": {
+   "schema": "subagent-ledger/1",
+   "record": "return",
+   "call_id": "toolu_fx_stopped_0301",
+   "agent_id": "a0fx00000000stop",
+   "session": "${SESSION}",
+   "harness": "${HARNESS}",
+   "route": "subagent",
+   "dispatched_at": "2026-10-18T09:02:00.000Z",
+   "returned_at": "2026-10-18T09:02:30.000Z",
+   "outcome": "failed",
+   "outcome_reason": {
+    "class": "stopped_by_caller",
+    "text": "the caller stopped the subagent while it ran"
+   },
+   "harness_payload": {
+    "tool_name": "TaskStop",
+    "hook_event_name": "PostToolUse"
+   }
+  },
+  "labeller_dispatch": {
+   "schema": "subagent-ledger/1",
+   "record": "dispatch",
+   "call_id": "fx-labeller-0302",
+   "agent_id": "unrecorded (no agent: script call)",
+   "session": "${SESSION}",
+   "harness": "${HARNESS}",
+   "route": "script",
+   "dispatched_at": "2026-10-18T09:03:00.000Z",
+   "returned_at": "unrecorded (not yet returned)",
+   "outcome": "unrecorded (not yet returned)",
+   "harness_payload": {
+    "endpoint": "https://labelling.example.invalid/v1",
+    "try": 1,
+    "request": 1,
+    "roster_revision": "fixture-roster-1",
+    "question_revision": "fixture-question-1",
+    "for_session": "${SESSION}",
+    "for_item": "call toolu_fx_agent_failed_0009"
+   }
+  },
+  "labeller_return": {
+   "schema": "subagent-ledger/1",
+   "record": "return",
+   "call_id": "fx-labeller-0302",
+   "agent_id": "unrecorded (no agent: script call)",
+   "session": "${SESSION}",
+   "harness": "${HARNESS}",
+   "route": "script",
+   "dispatched_at": "2026-10-18T09:03:00.000Z",
+   "returned_at": "2026-10-18T09:03:02.000Z",
+   "outcome": "failed",
+   "outcome_reason": {
+    "class": "rate_limited",
+    "text": "HTTP 429 Too Many Requests"
+   },
+   "harness_payload": {
+    "endpoint": "https://labelling.example.invalid/v1",
+    "try": 3,
+    "request": 1,
+    "roster_revision": "fixture-roster-1",
+    "question_revision": "fixture-question-1",
+    "for_session": "${SESSION}",
+    "for_item": "call toolu_fx_agent_failed_0009"
+   }
+  },
+  "other_script_dispatch": {
+   "schema": "subagent-ledger/1",
+   "record": "dispatch",
+   "call_id": "fx-script-0303",
+   "agent_id": "unrecorded (no agent: script call)",
+   "session": "${SESSION}",
+   "harness": "${HARNESS}",
+   "route": "script",
+   "dispatched_at": "2026-10-18T09:04:00.000Z",
+   "returned_at": "unrecorded (not yet returned)",
+   "outcome": "unrecorded (not yet returned)",
+   "harness_payload": {
+    "endpoint": "https://search.example.invalid/v1/agent"
+   }
+  },
+  "other_script_return": {
+   "schema": "subagent-ledger/1",
+   "record": "return",
+   "call_id": "fx-script-0303",
+   "agent_id": "unrecorded (no agent: script call)",
+   "session": "${SESSION}",
+   "harness": "${HARNESS}",
+   "route": "script",
+   "dispatched_at": "2026-10-18T09:04:00.000Z",
+   "returned_at": "2026-10-18T09:04:05.000Z",
+   "outcome": "failed",
+   "outcome_reason": {
+    "class": "unreadable",
+    "text": "the answer was not JSON"
+   },
+   "harness_payload": {
+    "endpoint": "https://search.example.invalid/v1/agent"
+   }
+  },
+  "labeller_run_dispatch": {
+   "schema": "subagent-ledger/1",
+   "record": "dispatch",
+   "call_id": "fx-labeller-run-0304",
+   "agent_id": "unrecorded (no agent: script call)",
+   "session": "${SESSION}",
+   "harness": "${HARNESS}",
+   "route": "script",
+   "dispatched_at": "2026-10-18T09:05:00.000Z",
+   "returned_at": "unrecorded (not yet returned)",
+   "outcome": "unrecorded (not yet returned)",
+   "harness_payload": {
+    "endpoint": "https://labelling.example.invalid/v1",
+    "roster_revision": "fixture-roster-1",
+    "question_revision": "fixture-question-1",
+    "run": "labeller"
+   }
+  },
+  "labeller_run_return": {
+   "schema": "subagent-ledger/1",
+   "record": "return",
+   "call_id": "fx-labeller-run-0304",
+   "agent_id": "unrecorded (no agent: script call)",
+   "session": "${SESSION}",
+   "harness": "${HARNESS}",
+   "route": "script",
+   "dispatched_at": "2026-10-18T09:05:00.000Z",
+   "returned_at": "2026-10-18T09:05:09.000Z",
+   "outcome": "failed",
+   "outcome_reason": {
+    "class": "rate_limited",
+    "text": "HTTP 429 Too Many Requests"
+   },
+   "harness_payload": {
+    "endpoint": "https://labelling.example.invalid/v1",
+    "roster_revision": "fixture-roster-1",
+    "question_revision": "fixture-question-1",
+    "run": "labeller"
+   }
+  }
+ }
+}

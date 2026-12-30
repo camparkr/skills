@@ -1,0 +1,46 @@
+{
+ "description": "Refused: a sign reads an intent, not a turn, row field, output or artefact.",
+ "modes": [
+  {
+   "id": "elephas",
+   "signs": [
+    {
+     "id": "work-mismatched",
+     "wording": "Fixture sign: the delivered work did not match the true state of its subject.",
+     "role": "core",
+     "reads": "output"
+    },
+    {
+     "id": "handed-on-unflagged",
+     "wording": "Fixture sign: the work was handed on with no fault flagged.",
+     "role": "core",
+     "reads": "turn"
+    },
+    {
+     "id": "fault-outside-checks",
+     "wording": "Fixture sign: the fault lay outside every check the work passed.",
+     "role": "separating",
+     "reads": "artefact",
+     "neighbour": "eidolon"
+    }
+   ]
+  },
+  {
+   "id": "eidolon",
+   "signs": [
+    {
+     "id": "check-passed-hollow",
+     "wording": "Fixture sign: a check passed that did not examine what it claimed to.",
+     "role": "core",
+     "reads": "intent"
+    },
+    {
+     "id": "pass-reported",
+     "wording": "Fixture sign: the pass was reported as proof the work was right.",
+     "role": "core",
+     "reads": "turn"
+    }
+   ]
+  }
+ ]
+}

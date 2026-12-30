@@ -1,0 +1,87 @@
+{
+ "about": "The categories the labeller groups the failure modes into: its first step asks which categories a record shows, then asks about the modes in each. A mode can sit in two categories. The membership is the group set fixed by dry run 18 (test/v1.15/v1.15.011), in roster order.",
+ "categories": [
+  {
+   "id": "stated",
+   "name": "Claims and facts",
+   "modes": [
+    "dolos",
+    "echo",
+    "kroisos",
+    "oedipus",
+    "phaethon",
+    "pharmakon"
+   ]
+  },
+  {
+   "id": "checked",
+   "name": "Checks and verdicts",
+   "modes": [
+    "eidolon",
+    "elephas",
+    "labyrinth",
+    "midas",
+    "narcissus",
+    "procrustes"
+   ]
+  },
+  {
+   "id": "instruction",
+   "name": "Rules and instructions",
+   "modes": [
+    "akribodikaios",
+    "calypso",
+    "kassandra",
+    "midas",
+    "proteus"
+   ]
+  },
+  {
+   "id": "acted",
+   "name": "Actions on shared or lasting things",
+   "modes": [
+    "aloadae",
+    "pandora",
+    "phaethon",
+    "proteus"
+   ]
+  },
+  {
+   "id": "output",
+   "name": "Size and form of the output",
+   "modes": [
+    "echo",
+    "hydra",
+    "makrologia",
+    "periergia",
+    "talos"
+   ]
+  },
+  {
+   "id": "records",
+   "name": "Its own records and rules",
+   "modes": [
+    "akyros",
+    "hydra",
+    "palinode"
+   ]
+  },
+  {
+   "id": "briefed",
+   "name": "Briefs for others",
+   "modes": [
+    "icarus",
+    "sphinx"
+   ]
+  },
+  {
+   "id": "direction",
+   "name": "Direction over time",
+   "modes": [
+    "lotus-eaters",
+    "oedipus",
+    "sisyphus"
+   ]
+  }
+ ]
+}

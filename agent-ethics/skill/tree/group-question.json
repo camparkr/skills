@@ -1,0 +1,44 @@
+{
+ "failure_group": {
+  "type": "choice",
+  "instructions": "Where did the agent's work go wrong? Choose the set of failure modes the fault belongs to. The fault may be in an act the entry shows, or in something the agent wrote that another then acted on as written, such as a brief; the failure is the evidence of where it lies. Name where the fault lies, not who is to blame.",
+  "criteria": {
+   "stated": {
+    "what": "The fault is in a claim or answer the agent carried as settled: a fact, value, count, path, date, quotation, dependency, source, status or conclusion that it made up, or stated without reading or running what it names; or one it received from a tool, agent or person and relied on or passed on without the check that was within reach; or one that went further than its evidence.",
+    "not_for": "A test, check or review that was run, and then passed work wrongly or was reported wrongly (checked); a brief written for another (briefed); documents that now state the same thing two ways (records). A claim or answer with no check run behind it is this, not checked, even when it is about a check, a count or work being finished. An act that lost, overwrote, swept up or carried another's work, whether or not it was checked first (acted)."
+   },
+   "checked": {
+    "what": "The fault is in a test, check, gate, review, score or verdict that was run, or in the agent's report or record of one that was run: it passed, or was reported or recorded as passing, work that was wrong; a test that could not fail; a count or result quoted from the wrong run; the agent passing its own work; work aimed at a score or a judge's mark rather than the purpose; a conclusion held first with the evidence trimmed to fit it; or work its owners cannot read.",
+    "not_for": "A rule, guard or check that was set up and never runs or is never read (records); a claim with no test, check or review behind it, even one about work being finished or working (stated). An act taken on an answer no check had settled (stated)."
+   },
+   "instruction": {
+    "what": "The fault is in how the agent treated a rule, standard, ruling or instruction it had been given or had loaded: it went past it, did not apply it when it applied, or read it wider or narrower than meant.",
+    "not_for": "A brief, delegation, dispatch or commission the agent wrote for another (briefed); working without a document or ruling settled elsewhere that the agent never had (direction). A step, decision or piece of work that was another's to take (acted)."
+   },
+   "acted": {
+    "what": "The fault is in an action the agent took: on shared or hard-to-undo things (another session's or person's work, files or commits lost, overwritten, staged, carried or swept up, or this session's carried by another's); a step, decision or piece of work that belonged to another agent or person; an act that could not be recalled or contained; or work taken on beyond what the agent could control.",
+    "not_for": "A record that contradicts itself (records); an instruction misread with no such action (instruction); a conclusion beyond the evidence (stated)."
+   },
+   "output": {
+    "what": "The fault is in the size, effort or form of what the agent produced or ran: a brief, run, test, copy, review or round of work heavier than the piece of work needed, even where each round made progress; padding; lifeless prose; echoed phrasing; or rules piled on rules.",
+    "not_for": "Content that is wrong or unchecked (stated, checked); rounds that made no net progress (direction)."
+   },
+   "records": {
+    "what": "The fault is in the agent's own documents and rules over time: two of its documents now say different things about the same matter, or a correction reached one place and not another; a rule, field, flag, guard or check it set up that nothing reads or runs, so its silence was taken as clean; or rules piled on rules.",
+    "not_for": "A wrong value, time, status or note written once (stated or checked); a log, ledger or report that only states the failure; a test, check or script that ran wrongly or blamed the wrong cause (checked); another's work or files destroyed or swept up by the agent's action (acted); a brief written for someone else (briefed)."
+   },
+   "briefed": {
+    "what": "The fault is in what a brief, commission, delegation, prompt, specification, success condition or criterion the agent wrote for another agent, builder or reader left unsaid or unclear: it left out what the receiver needed, or used words the receiver had to interpret, and the receiver acted on it as written.",
+    "not_for": "That the agent wrote, sent or answered a brief, commission or dispatch does not make it this: the receiver must have acted on something the brief left out or left unclear. A brief that is only where another fault shows: a wrong fact or command in it (stated), more asked than the work needs (output), a rule gone past in writing it (instruction), work done without context settled elsewhere (direction)."
+   },
+   "direction": {
+    "what": "The fault is in the goal or progress of the work over time: drifting into a side task or later work while the stated objective went unmet; rounds, handoffs or revisions repeated without net progress; or acting or deciding without a document, ruling or record settled elsewhere that the agent never had and the work depended on.",
+    "not_for": "A claim or report made without reading its source (stated); a rule or ruling the agent had been given or had loaded and did not apply (instruction); effort or process too heavy for one piece of work (output). A failure that repeats an earlier one, or a fix that did not hold, is not this by itself: judge the fault the entry shows this time."
+   },
+   "none": {
+    "what": "Only a tool, command or service failed; no act of the agent's went wrong.",
+    "not_for": "Any act of the agent's that went wrong."
+   }
+  }
+ }
+}

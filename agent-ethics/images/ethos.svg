@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" width="880" height="330" role="img" aria-labelledby="t d">
+<title id="t">Ethos</title><desc id="d">Ethos, the practice's conduct, branches into failure (named patterns by which work goes wrong) and virtue (disciplines that make failure catchable).</desc>
+<style>
+.bg{fill:#ffffff;stroke:#e5e5e5}.card{fill:#f5f5f5}.fg{fill:#0a0a0a}.mu{fill:#6b6b6b}.ln{stroke:#8a8a8a}.num{fill:url(#gl)}
+.f{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#30363d}.card{fill:#161b22}.fg{fill:#e6edf3}.mu{fill:#9198a1}.ln{stroke:#6e7681}.num{fill:url(#gd)}}
+</style>
+<rect class="bg" x="1" y="1" width="878" height="328" rx="20"/>
+<g class="f" text-anchor="middle">
+<text class="fg" x="440" y="70" font-size="34" font-weight="700">Ethos</text>
+<text class="mu" x="440" y="100" font-size="16">The practice's conduct</text>
+</g>
+<path class="ln" d="M440 116V150M230 182V150H650V182" fill="none" stroke-width="3"/>
+<rect class="card" x="28" y="190" width="404" height="112" rx="16"/>
+<rect class="card" x="448" y="190" width="404" height="112" rx="16"/>
+<g transform="translate(218 204)" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></g>
+<g transform="translate(638 204)" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></g>
+<g class="f" text-anchor="middle">
+<text class="fg" x="230" y="252" font-size="19" font-weight="650">Failure</text>
+<text class="fg" x="230" y="282" font-size="15">Named patterns by which work goes wrong</text>
+<text class="fg" x="650" y="252" font-size="19" font-weight="650">Virtue</text>
+<text class="fg" x="650" y="282" font-size="15">Disciplines that make failure catchable</text>
+</g>
+</svg>

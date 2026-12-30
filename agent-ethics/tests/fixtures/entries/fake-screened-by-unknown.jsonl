@@ -1,0 +1,1 @@
+{"record": "send", "close_id": "example-session-0001@2026-10-18T03:00:00Z", "request_id": "none (screened before any request)", "object_kind": "ledger_return", "object_id": "call-example-0001", "step": "screened", "answer": "cleared", "by": "the agent"}

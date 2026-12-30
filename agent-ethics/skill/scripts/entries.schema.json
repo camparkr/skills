@@ -1,0 +1,806 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agent-ethics:entries:1",
+  "title": "agent-ethics entries file",
+  "description": "One record a line, its kind in record. Every key listed is required unless the kind marks it optional, and no other key is admitted, except inside workspace, which is admitted and not inspected. That an entry_id begins with its own close_id is the entries writer's check.",
+  "type": "object",
+  "required": [
+    "record"
+  ],
+  "properties": {
+    "record": {
+      "enum": [
+        "draft",
+        "header",
+        "send",
+        "confirmation",
+        "entry",
+        "close_entry",
+        "closing",
+        "amendment"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "record"
+        ],
+        "properties": {
+          "record": {
+            "const": "draft"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/draft"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "record"
+        ],
+        "properties": {
+          "record": {
+            "const": "header"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/header"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "record"
+        ],
+        "properties": {
+          "record": {
+            "const": "send"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/send"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "record"
+        ],
+        "properties": {
+          "record": {
+            "const": "confirmation"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/confirmation"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "record"
+        ],
+        "properties": {
+          "record": {
+            "const": "entry"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "record"
+        ],
+        "properties": {
+          "record": {
+            "const": "close_entry"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/close_entry"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "record"
+        ],
+        "properties": {
+          "record": {
+            "const": "closing"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/closing"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "record"
+        ],
+        "properties": {
+          "record": {
+            "const": "amendment"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/amendment"
+      }
+    }
+  ],
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "utc_time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "uuid4": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+    },
+    "row_id": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|legacy:[0-9a-f]{64}:[1-9][0-9]*)$"
+    },
+    "close_id": {
+      "type": "string",
+      "pattern": "^.+@[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "entry_id": {
+      "type": "string",
+      "pattern": "^.+@[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z/[1-9][0-9]*$"
+    },
+    "workspace": {
+      "type": "object"
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "failure_row",
+              "label_line",
+              "turn",
+              "window",
+              "dispatch",
+              "artefact",
+              "inspection_surface"
+            ]
+          },
+          "ref": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "draft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record",
+        "close_id",
+        "session",
+        "minted_at"
+      ],
+      "properties": {
+        "record": {
+          "const": "draft"
+        },
+        "close_id": {
+          "$ref": "#/$defs/close_id"
+        },
+        "session": {
+          "$ref": "#/$defs/text"
+        },
+        "minted_at": {
+          "$ref": "#/$defs/utc_time"
+        }
+      }
+    },
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record",
+        "close_id",
+        "labeller_state",
+        "capture_state",
+        "sent",
+        "withheld",
+        "shows_none"
+      ],
+      "properties": {
+        "record": {
+          "const": "header"
+        },
+        "close_id": {
+          "$ref": "#/$defs/close_id"
+        },
+        "labeller_state": {
+          "enum": [
+            "ran",
+            "failed",
+            "not_needed"
+          ]
+        },
+        "labeller_failure": {
+          "$ref": "#/$defs/text"
+        },
+        "capture_state": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "seen",
+            "configured_not_run",
+            "failed_writes",
+            "unseen_classes"
+          ],
+          "properties": {
+            "seen": {
+              "type": "boolean"
+            },
+            "configured_not_run": {
+              "type": "boolean"
+            },
+            "failed_writes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unseen_classes": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "tool_failed",
+                  "shell_exit_nonzero",
+                  "subagent_failed",
+                  "model_call_failed",
+                  "outside_call_failed",
+                  "refused_before_run",
+                  "excluded_tool_failed",
+                  "judgement"
+                ]
+              }
+            }
+          }
+        },
+        "sent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "objects",
+            "requests_answered",
+            "requests_unanswered"
+          ],
+          "properties": {
+            "objects": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "requests_answered": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "requests_unanswered": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "withheld": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "object_kind",
+              "object_id",
+              "class"
+            ],
+            "properties": {
+              "object_kind": {
+                "enum": [
+                  "ledger_return",
+                  "failure_row",
+                  "transcript_window"
+                ]
+              },
+              "object_id": {
+                "$ref": "#/$defs/text"
+              },
+              "class": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        },
+        "shows_none": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "row_ids",
+              "statement"
+            ],
+            "properties": {
+              "row_ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/row_id"
+                }
+              },
+              "statement": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        }
+      },
+      "if": {
+        "required": [
+          "labeller_state"
+        ],
+        "properties": {
+          "labeller_state": {
+            "const": "failed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "labeller_failure"
+        ]
+      }
+    },
+    "send": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record",
+        "close_id",
+        "request_id",
+        "step"
+      ],
+      "properties": {
+        "record": {
+          "const": "send"
+        },
+        "close_id": {
+          "$ref": "#/$defs/close_id"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "object_kind": {
+          "enum": [
+            "ledger_return",
+            "failure_row",
+            "transcript_window"
+          ]
+        },
+        "object_id": {
+          "$ref": "#/$defs/text"
+        },
+        "step": {
+          "enum": [
+            "sending",
+            "outcome",
+            "withheld",
+            "screened",
+            "approved"
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "answered",
+            "failed"
+          ]
+        },
+        "class": {
+          "$ref": "#/$defs/text"
+        },
+        "answer": {
+          "$ref": "#/$defs/text"
+        },
+        "by": {
+          "enum": [
+            "pattern",
+            "agent",
+            "no class",
+            "failed screen",
+            "repeated id"
+          ]
+        },
+        "approval": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "objects": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "service": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "outcome"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "outcome"
+            ]
+          },
+          "else": {
+            "properties": {
+              "outcome": false
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "withheld"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "class"
+            ],
+            "properties": {
+              "request_id": {
+                "const": "none (withheld before any request)"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "class": false
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "screened"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "request_id": {
+                "const": "none (screened before any request)"
+              }
+            },
+            "required": [
+              "answer"
+            ]
+          },
+          "else": {
+            "properties": {
+              "answer": false,
+              "by": false
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "enum": [
+                  "sending",
+                  "outcome"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "request_id": {
+                "$ref": "#/$defs/uuid4"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "approved"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "approval",
+              "objects",
+              "service"
+            ],
+            "properties": {
+              "request_id": {
+                "const": "none (approved before any request)"
+              },
+              "object_kind": false,
+              "object_id": false
+            }
+          },
+          "else": {
+            "required": [
+              "object_kind",
+              "object_id"
+            ],
+            "properties": {
+              "approval": false,
+              "objects": false,
+              "service": false
+            }
+          }
+        }
+      ]
+    },
+    "confirmation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record",
+        "close_id",
+        "confirmed_at",
+        "verdicts"
+      ],
+      "properties": {
+        "record": {
+          "const": "confirmation"
+        },
+        "close_id": {
+          "$ref": "#/$defs/close_id"
+        },
+        "confirmed_at": {
+          "$ref": "#/$defs/utc_time"
+        },
+        "verdicts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "number",
+              "verdict"
+            ],
+            "properties": {
+              "number": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "verdict": {
+                "$ref": "#/$defs/verdict"
+              }
+            }
+          }
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record",
+        "close_id",
+        "entry_id",
+        "number",
+        "description",
+        "mode",
+        "session",
+        "date",
+        "harness",
+        "model",
+        "evidence",
+        "rule_that_should_have_fired",
+        "counterweight",
+        "destination",
+        "verdict"
+      ],
+      "properties": {
+        "record": {
+          "const": "entry"
+        },
+        "close_id": {
+          "$ref": "#/$defs/close_id"
+        },
+        "entry_id": {
+          "$ref": "#/$defs/entry_id"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "session": {
+          "$ref": "#/$defs/text"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "harness": {
+          "$ref": "#/$defs/text"
+        },
+        "model": {
+          "$ref": "#/$defs/text"
+        },
+        "verdict": {
+          "$ref": "#/$defs/verdict"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "mode": {
+          "$ref": "#/$defs/text"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "rule_that_should_have_fired": {
+          "$ref": "#/$defs/text"
+        },
+        "counterweight": {
+          "$ref": "#/$defs/text"
+        },
+        "destination": {
+          "$ref": "#/$defs/text"
+        },
+        "workspace": {
+          "$ref": "#/$defs/workspace"
+        }
+      }
+    },
+    "close_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record",
+        "close_id",
+        "workspace"
+      ],
+      "properties": {
+        "record": {
+          "const": "close_entry"
+        },
+        "close_id": {
+          "$ref": "#/$defs/close_id"
+        },
+        "workspace": {
+          "$ref": "#/$defs/workspace"
+        }
+      }
+    },
+    "closing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record",
+        "close_id",
+        "entries"
+      ],
+      "properties": {
+        "record": {
+          "const": "closing"
+        },
+        "close_id": {
+          "$ref": "#/$defs/close_id"
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "amendment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record",
+        "close_id",
+        "amends",
+        "amended_at",
+        "fields"
+      ],
+      "properties": {
+        "record": {
+          "const": "amendment"
+        },
+        "close_id": {
+          "$ref": "#/$defs/close_id"
+        },
+        "amends": {
+          "$ref": "#/$defs/entry_id"
+        },
+        "amended_at": {
+          "$ref": "#/$defs/utc_time"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "$ref": "#/$defs/text"
+            },
+            "mode": {
+              "$ref": "#/$defs/text"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            },
+            "rule_that_should_have_fired": {
+              "$ref": "#/$defs/text"
+            },
+            "counterweight": {
+              "$ref": "#/$defs/text"
+            },
+            "destination": {
+              "$ref": "#/$defs/text"
+            },
+            "workspace": {
+              "$ref": "#/$defs/workspace"
+            }
+          }
+        }
+      }
+    },
+    "verdict": {
+      "enum": [
+        "confirmed",
+        "rejected"
+      ]
+    }
+  }
+}

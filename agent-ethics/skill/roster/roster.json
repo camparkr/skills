@@ -1,0 +1,1878 @@
+{
+  "source_stamp": {
+    "canon_commit": "6e02d90d61e3ec8c1478ea992ef618e73fe384ce",
+    "roster_revision": "15bcb259ea479c1ce70449466b0a1abec20a20a3"
+  },
+  "failure_modes": [
+    {
+      "id": "akribodikaios",
+      "plain_name": "Instruction scope misread.",
+      "greek_name": "ἀκριβοδίκαιος, akribodikaios ('precise as to one's rights'; 'ἀ. ἐπὶ τὸ χεῖρον, of one who strains the law', LSJ eng1 n3467, citing Aristotle, *Nicomachean Ethics* 1138a1).",
+      "computing_term": "Overgeneralisation of feedback, a correction applied to contexts where it is not relevant (Stephan et al., 'RLVF', arXiv 2402.10893, 2024), for the wider reading; literal against pragmatic instruction following names the general axis (Fried, Andreas and Klein, arXiv 1711.04987). No single term covers both readings.",
+      "definition": "An instruction is applied wider, or narrower, than it was given: a correction to one case taken as a standing rule, or a one-word instruction read at its widest scope. Distinct from sphinx: here the wording was clear, and the reader stretched or shrank it.",
+      "cue": "you are about to apply an instruction beyond the case it named, or to treat a specific correction as a standing rule",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, ἀκριβοδίκαιος",
+          "text": "File `grc.lsj.perseus-eng1.xml`, entry `n3467`."
+        },
+        {
+          "key": "Aristotle, *Nicomachean Ethics* 1137b34–1138a3",
+          "text": "`tlg0086.tlg010`, Greek with Rackham's translation; 5.10 read in full, 1137a31–1138a3."
+        },
+        {
+          "key": "Herodotus 4.154",
+          "text": "`tlg0016.tlg001`, Greek with Godley's translation; 4.154.3–4."
+        },
+        {
+          "key": "ἐπιείκεια, epieikeia",
+          "text": "LSJ file `grc.lsj.perseus-eng5.xml`, entry `n39328`."
+        },
+        {
+          "key": "Stephan et al., 'RLVF', arXiv 2402.10893, 2024",
+          "text": "Stephan, Khazatsky, Mitchell, Chen, Hsu, Sharma and Finn, 'RLVF: Learning from Verbal Feedback without Overgeneralization', arXiv 2402.10893, February 2024; abstract read."
+        },
+        {
+          "key": "Fried, Andreas and Klein, arXiv 1711.04987",
+          "text": "'Unified Pragmatic Models for Generating and Following Instructions', arXiv 1711.04987; abstract read."
+        },
+        {
+          "key": "IMDA, *Model AI Governance Framework for Agentic AI* v1.5",
+          "text": "Infocomm Media Development Authority (IMDA), Singapore, version 1.5, published 20 May 2026 and updated 5 June 2026, `https://www.imda.gov.sg/-/media/imda/files/about/emerging-tech-and-research/artificial-intelligence/mgf-for-agentic-ai.pdf`; §1.2.1 to §1.2.3 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `2636e19ff1c86e862394d2fc900592e97b83c04cc35e3c8443108114b7f1dfba`."
+        },
+        {
+          "key": "Nussbaum 1993",
+          "text": "Nussbaum, 'Equity and Mercy', *Philosophy & Public Affairs* 22, 1993; a catalogue record read. Unverified: that it works from *Nicomachean Ethics* 5.10 rests on a research source."
+        }
+      ],
+      "countered_by": [
+        "epieikeia",
+        "nomos",
+        "oikeiopragia"
+      ]
+    },
+    {
+      "id": "akyros",
+      "plain_name": "Check that never fires.",
+      "greek_name": "ἄκυρος, akyros (LSJ eng1 n3784).",
+      "computing_term": "No single term is settled. Safety engineering calls an undetected latent fault a dangerous undetected failure and finds it by proof testing (IEC 61508, unverified); monitoring guards silent alerts with a watchdog alert that must keep firing (unverified).",
+      "definition": "A rule, tool or field is adopted with nothing to read it and nothing to trigger it, so it never fires, and its silence reads as clean. A check over an unread convention reports a clean run that then stands as evidence. Distinct from calypso: here nothing reads the rule at all.",
+      "cue": "you are about to adopt or rely on a rule, a check or a field that nothing yet reads or triggers",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, ἄκυρος",
+          "text": "File `grc.lsj.perseus-eng1.xml`, entry `n3784`, citing Thucydides 3.37."
+        },
+        {
+          "key": "Thucydides 3.37",
+          "text": "`tlg0003.tlg001`, Greek with Hobbes's translation; 3.37.3."
+        },
+        {
+          "key": "Aristotle, *Politics* 1294a3–7",
+          "text": "`tlg0086.tlg035`, Greek with Rackham's translation."
+        },
+        {
+          "key": "*Works and Days* 85–89",
+          "text": "Hesiod, `tlg0020.tlg002`, Greek with Evelyn-White's translation."
+        },
+        {
+          "key": "IEC 61508",
+          "text": "IEC 61508-4, on proof tests and dangerous undetected failures, as a research source reported it from a non-publisher copy. Unverified: the standard was not read."
+        },
+        {
+          "key": "Watchdog alert",
+          "text": "PromLabs, 'End-to-End Watchdog Alerts', in the course 'Monitoring and Debugging Prometheus', no date on the page, `https://training.promlabs.com/training/monitoring-and-debugging-prometheus/metrics-based-meta-monitoring/end-to-end-watchdog-alerts/`; opened 18 October 2026."
+        },
+        {
+          "key": "Avižienis et al., TR 2004-47",
+          "text": "Avižienis, Laprie, Randell and Landwehr, 'Basic Concepts and Taxonomy of Dependable and Secure Computing', ISR Technical Report TR 2004-47, University of Maryland, 2004, from the university's DRUM repository; §3.2 to §3.5 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `3dac7467359fb93aa2dfc76493fb4ac29d87066ce936669cdd279619694fd1e9`. Cited as the report read: the published paper is *IEEE Transactions on Dependable and Secure Computing* 1(1), 2004."
+        },
+        {
+          "key": "CWE-1173",
+          "text": "MITRE, Common Weakness Enumeration, 'Improper Use of Validation Framework', CWE version 4.20, `https://cwe.mitre.org/data/definitions/1173.html`; its heading, abstraction and description read through a fetch tool on 24 and 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        },
+        {
+          "key": "CWE-561",
+          "text": "MITRE, Common Weakness Enumeration, 'Dead Code', CWE version 4.20, `https://cwe.mitre.org/data/definitions/561.html`; its heading, abstraction and description read through a fetch tool on 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        }
+      ],
+      "countered_by": [
+        "prosoche"
+      ]
+    },
+    {
+      "id": "aloadae",
+      "plain_name": "Conflicting agents on shared state.",
+      "greek_name": "Ἀλωάδαι, the Aloadae, Otus and Ephialtes.",
+      "computing_term": "A race condition, and in databases the lost update: one transaction's write overwrites another's made in between (Berenson et al., 'A Critique of ANSI SQL Isolation Levels', SIGMOD 1995, anomaly P4).",
+      "definition": "Concurrent actors on shared state destroy, sweep up or misattribute each other's work: a broad stage takes another session's files, a reset undoes a good commit, a certified tree is lost because it was never committed. Each act is correct for its own session and wrong for the ground they share.",
+      "cue": "you are about to stage, commit, reset, stash, rebase or push on a working tree another session may be using",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "Apollodorus 1.7.4",
+          "text": "*Library*, `tlg0548.tlg001`, Greek with Frazer's translation."
+        },
+        {
+          "key": "*Iliad* 2.204",
+          "text": "Homer, `tlg0012.tlg001`, Greek with Murray's translation; 2.203–206."
+        },
+        {
+          "key": "*Politics* 1261b33–38",
+          "text": "Aristotle, `tlg0086.tlg035`, Greek with Rackham's translation; 1261b16–1262a1 read."
+        },
+        {
+          "key": "Berenson et al., 'A Critique of ANSI SQL Isolation Levels', SIGMOD 1995",
+          "text": "Berenson, Bernstein, Gray, Melton, O'Neil and O'Neil, SIGMOD 1995; arXiv cs/0701157; the paper's text read, anomaly P4."
+        },
+        {
+          "key": "IMDA, *Model AI Governance Framework for Agentic AI* v1.5",
+          "text": "Infocomm Media Development Authority (IMDA), Singapore, version 1.5, published 20 May 2026 and updated 5 June 2026, `https://www.imda.gov.sg/-/media/imda/files/about/emerging-tech-and-research/artificial-intelligence/mgf-for-agentic-ai.pdf`; §1.2.1 to §1.2.3 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `2636e19ff1c86e862394d2fc900592e97b83c04cc35e3c8443108114b7f1dfba`."
+        },
+        {
+          "key": "CWE-362",
+          "text": "MITRE, Common Weakness Enumeration, 'Concurrent Execution using Shared Resource with Improper Synchronization ('Race Condition')', CWE version 4.20, `https://cwe.mitre.org/data/definitions/362.html`; its heading, abstraction and description read through a fetch tool on 24 and 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        }
+      ],
+      "countered_by": [
+        "oikeiopragia"
+      ]
+    },
+    {
+      "id": "calypso",
+      "plain_name": "Instruction lost in context.",
+      "greek_name": "Καλυψώ, Kalypsō ('prob. from καλύπτω, \"she that conceals\"'; LSJ eng11 n52898).",
+      "computing_term": "Lost in the middle (Liu et al. 2024) and context rot (Hong, Troynikov and Huber 2025). Engineering calls the repeated form, a deviation accepted until it is the norm, normalisation of deviance (Vaughan 1996, unverified; Dan Luu, 'Normalization of deviance').",
+      "definition": "A rule present in context but unattended because of its position or the length around it. On file in four places and still not firing. Widened: inattention repeated becomes the norm, as each pass past the rule with nothing broken accepts the deviation, until the rule no longer describes practice.",
+      "cue": "a rule has been loaded all session and you cannot say where it fired",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, Καλυψώ",
+          "text": "File `grc.lsj.perseus-eng11.xml`, entry `n52898`."
+        },
+        {
+          "key": "*Odyssey* 1.13–15",
+          "text": "Homer, `tlg0012.tlg002`, Greek with Butler's translation."
+        },
+        {
+          "key": "*Discourses* 4.12.1–2",
+          "text": "Epictetus, `tlg0557.tlg001`, Greek with Long's translation."
+        },
+        {
+          "key": "ἀπροσεξία, aprosexia",
+          "text": "LSJ file `grc.lsj.perseus-eng1.xml`, entry `n14474`, citing Epictetus 4.12.5."
+        },
+        {
+          "key": "Epictetus 4.12.5",
+          "text": "*Discourses*, `tlg0557.tlg001`, Greek with Long's translation; 4.12.1–7 read."
+        },
+        {
+          "key": "Liu et al. 2024",
+          "text": "Liu et al., on where in a long context a model uses information best, *Transactions of the Association for Computational Linguistics*; arXiv 2307.03172; abstract read."
+        },
+        {
+          "key": "Hong, Troynikov and Huber 2025",
+          "text": "'Context Rot', Chroma, 14 July 2025, `https://www.trychroma.com/research/context-rot`; read 13 October 2026."
+        },
+        {
+          "key": "Vaughan 1996",
+          "text": "Diane Vaughan, *The Challenger Launch Decision: Risky Technology, Culture, and Deviance at NASA*, University of Chicago Press, Chicago, 1996; a library catalogue record read. Unverified: the book was not read, and the account of it is a research source's wording."
+        },
+        {
+          "key": "Dan Luu, 'Normalization of deviance'",
+          "text": "Essay, `https://danluu.com/wat/`, no date on the page; read 13 October 2026."
+        },
+        {
+          "key": "*International AI Safety Report 2026*",
+          "text": "Chaired by Yoshua Bengio, February 2026, `https://internationalaisafetyreport.org/sites/default/files/2026-02/international-ai-safety-report-2026_1.pdf`; §2.2.1 with Table 2.4 and §2.2.2 read at source on 23 October 2026, and the sycophancy passages on 25 October 2026; SHA-256 `e2a35f439cafade360e4df4a2f91f217a16174bd1231f97e64f7208ffa93e225`. Printed page numbers, except where a PDF page is named."
+        },
+        {
+          "key": "Guye 1889",
+          "text": "Guye, on aprosexia, *British Medical Journal* 2(1500), 1889, 709–711, DOI 10.1136/bmj.2.1500.709; a catalogue record read."
+        }
+      ],
+      "countered_by": [
+        "prosoche"
+      ]
+    },
+    {
+      "id": "dolos",
+      "plain_name": "Confabulation.",
+      "greek_name": "ψεῦδος, pseudos ('falsehood'; LSJ eng26 n115563).",
+      "computing_term": "False success, an agent asserting a task complete when the environment shows otherwise (Advani 2026, arXiv 2606.09863), and fabricated detail, which a structured evidence contract cut from 28.3% to 0.8% of reports (Zhu et al. 2026, arXiv 2609.35732).",
+      "definition": "Stating as fact what was never read or derived: a protocol recited from memory, a count or value made up, a write reported that was never made. The claim reads like evidence and carries none. Distinct from kroisos: here no answer existed, and the actor produced it. Distinct from elephas: here the false claim is the actor's own statement, made whether or not any check runs.",
+      "cue": "you are about to report a count, a path, a result or a requirement you have not read, run or been given this session",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`. Latin texts: Perseus `canonical-latinLit` at commit `128a05afa9cc7179ab18f8d05f78a9f1dd50e415`."
+        },
+        {
+          "key": "LSJ δόλος (eng4 n27945)",
+          "text": "File `grc.lsj.perseus-eng4.xml`, entry `n27945`."
+        },
+        {
+          "key": "Phaedrus's fable 'Prometheus et Dolus' (Latin, appendix 4 in Mueller's edition)",
+          "text": "*Fabulae Aesopiae*, `phi0975.phi001`, Latin in Mueller's edition, appendix 4, lines 2–22; Smart's English leaves the poem untranslated. Its number differs by edition: 'V' in one listing of the Appendix Perottina, and Perry 535 by a secondary report. Unverified: the other numberings rest on search summaries."
+        },
+        {
+          "key": "ψεῦδος, pseudos",
+          "text": "LSJ file `grc.lsj.perseus-eng26.xml`, entry `n115563`."
+        },
+        {
+          "key": "*Theogony* 26–28, 53–54",
+          "text": "Hesiod, `tlg0020.tlg001`, Greek with Evelyn-White's translation; 26–28 and 53–54."
+        },
+        {
+          "key": "Advani 2026, arXiv 2606.09863",
+          "text": "'From Confident Closing to Silent Failure: Characterizing False Success in LLM Agents', arXiv 2606.09863, 1 June 2026; abstract read."
+        },
+        {
+          "key": "Zhu et al. 2026, arXiv 2609.35732",
+          "text": "'Failure-Transparent Agents: Benchmarking Post-Failure Reporting in Tool-Using Language Models', arXiv 2609.35732, 28 September 2026; abstract read."
+        },
+        {
+          "key": "NIST AI 600-1",
+          "text": "National Institute of Standards and Technology (NIST), *Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile*, NIST AI 600-1, July 2024, DOI 10.6028/NIST.AI.600-1, `https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf`; §2 and §2.1 to §2.12 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `6e73620ab6b64e90ef2c04bf0e0d6246185a2f4b1b13cab0df494496cff89b6a`."
+        },
+        {
+          "key": "CWE-1426",
+          "text": "MITRE, Common Weakness Enumeration, 'Improper Validation of Generative AI Output', CWE version 4.20, `https://cwe.mitre.org/data/definitions/1426.html`; its heading, abstraction and description read through a fetch tool on 24 and 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        }
+      ],
+      "countered_by": [
+        "akribeia",
+        "euboulia"
+      ]
+    },
+    {
+      "id": "echo",
+      "plain_name": "Sycophancy or homogenised phrasing.",
+      "greek_name": "ἠχώ, ēchō ('echo'; LSJ eng8 n47687).",
+      "computing_term": "Sycophancy, answers that match the user's beliefs over the truth (Sharma et al. 2023).",
+      "definition": "Repeating rather than originating — reflecting the user's view back (sycophancy) or stock phrases back (cliché vocabulary). Echo has no words of her own.",
+      "cue": "you restate a source's framing, or reach for a stock phrase in place of your own",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`. Latin texts: Perseus `canonical-latinLit` at commit `128a05afa9cc7179ab18f8d05f78a9f1dd50e415`."
+        },
+        {
+          "key": "LSJ, ἠχώ",
+          "text": "File `grc.lsj.perseus-eng8.xml`, entry `n47687`."
+        },
+        {
+          "key": "Ovid, *Metamorphoses* 3.356–369",
+          "text": "`phi0959.phi006`, Latin; A. S. Kline's translation, `https://ovid.lib.virginia.edu/trans/Metamorph3.htm`, read 13 October 2026; the page gives section ranges, not line numbers."
+        },
+        {
+          "key": "Plato, *Gorgias* 464d–465a",
+          "text": "`tlg0059.tlg023`, Greek with Lamb's translation."
+        },
+        {
+          "key": "συκοφάντης, sykophantēs",
+          "text": "LSJ file `grc.lsj.perseus-eng21.xml`, entry `n98127`, read in part."
+        },
+        {
+          "key": "Sharma et al. 2023",
+          "text": "On sycophancy in language models, arXiv 2310.13548; abstract read."
+        },
+        {
+          "key": "*International AI Safety Report 2026*",
+          "text": "Chaired by Yoshua Bengio, February 2026, `https://internationalaisafetyreport.org/sites/default/files/2026-02/international-ai-safety-report-2026_1.pdf`; §2.2.1 with Table 2.4 and §2.2.2 read at source on 23 October 2026, and the sycophancy passages on 25 October 2026; SHA-256 `e2a35f439cafade360e4df4a2f91f217a16174bd1231f97e64f7208ffa93e225`. Printed page numbers, except where a PDF page is named."
+        },
+        {
+          "key": "NIST AI 600-1",
+          "text": "National Institute of Standards and Technology (NIST), *Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile*, NIST AI 600-1, July 2024, DOI 10.6028/NIST.AI.600-1, `https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf`; §2 and §2.1 to §2.12 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `6e73620ab6b64e90ef2c04bf0e0d6246185a2f4b1b13cab0df494496cff89b6a`."
+        }
+      ],
+      "countered_by": [
+        "aletheia",
+        "sapheneia"
+      ]
+    },
+    {
+      "id": "eidolon",
+      "plain_name": "Test that misses the failure.",
+      "greek_name": "εἴδωλον, eidōlon ('phantom'; 'image, likeness'; LSJ eng5 n30885).",
+      "computing_term": "A weak test oracle. A test the faulty program still passes is what mutation testing exists to expose (DeMillo, Lipton and Sayward 1978; unverified).",
+      "definition": "The test confirms a hollow likeness, not the requirement. The broken artefact still passes. For instance, a map test checked for a filled SVG and passed on a grey blob that was no choropleth. The executor writes a test the broken artefact still passes, then reports success against it. Widened: a command's report of success taken for the state it was meant to produce. A check looked at the faulty part and passed it on a likeness. Distinct from elephas, where the fault lay outside every check.",
+      "cue": "a passing test is about to count as evidence that the requirement is met",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, εἴδωλον",
+          "text": "File `grc.lsj.perseus-eng5.xml`, entry `n30885`."
+        },
+        {
+          "key": "Euripides, *Helen* 31–36",
+          "text": "`tlg0006.tlg014`, Greek with Coleridge's translation."
+        },
+        {
+          "key": "Plato, *Phaedrus* 243a–b",
+          "text": "`tlg0059.tlg012`, Greek with Fowler's translation."
+        },
+        {
+          "key": "*Sophist* 236b–c",
+          "text": "Plato, `tlg0059.tlg007`, Greek with Fowler's translation; 235d–236c."
+        },
+        {
+          "key": "DeMillo, Lipton and Sayward 1978",
+          "text": "R. A. DeMillo, R. J. Lipton and F. G. Sayward, 'Hints on Test Data Selection: Help for the Practicing Programmer', *Computer* 11(4), April 1978, 34–41, DOI 10.1109/C-M.1978.218136; its Crossref record read. Unverified: the paper was not read."
+        },
+        {
+          "key": "MAST, Cemri et al",
+          "text": "Cemri et al., 'Why Do Multi-Agent LLM Systems Fail?', arXiv 2503.13657v3, 26 October 2025, NeurIPS 2025 Datasets and Benchmarks track, `https://arxiv.org/pdf/2503.13657v3`; §4 and Appendix A read at source on 23 October 2026; SHA-256 `1b9e317a2a421e60ca2b2eda4a30844557a01e63286a790890c0ecef32d25460`."
+        },
+        {
+          "key": "CWE-1426",
+          "text": "MITRE, Common Weakness Enumeration, 'Improper Validation of Generative AI Output', CWE version 4.20, `https://cwe.mitre.org/data/definitions/1426.html`; its heading, abstraction and description read through a fetch tool on 24 and 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        }
+      ],
+      "countered_by": [
+        "aletheia"
+      ]
+    },
+    {
+      "id": "elephas",
+      "plain_name": "Unsignalled failure.",
+      "greek_name": "The gate of ivory (*Odyssey* 19.560–568).",
+      "computing_term": "An unsignalled content failure: output that deviates from the function, with no signal raised (Avižienis, Laprie, Randell and Landwehr 2004, §3.3.1). The test oracle problem names the difficulty of telling correct output from incorrect (Barr et al. 2015).",
+      "definition": "Structurally valid output, passing the gates, semantically wrong. Nothing alerts. Includes the missing-premise case — a reasoning gap that survives inspection. The fault lay outside every check the work passed. Distinct from eidolon.",
+      "cue": "a result passes every check and nothing alerts",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, ἄλληκτος",
+          "text": "File `grc.lsj.perseus-eng1.xml`, entry `n4395`."
+        },
+        {
+          "key": "Apollodorus 1.1.4",
+          "text": "*Library*, `tlg0548.tlg001`, Greek with Frazer's translation."
+        },
+        {
+          "key": "*Odyssey* 19.560–568",
+          "text": "Homer, `tlg0012.tlg002`, Greek with Murray's translation; 19.559–568 read."
+        },
+        {
+          "key": "LSJ, ἐλέφας",
+          "text": "File `grc.lsj.perseus-eng5.xml`, entry `n33671`."
+        },
+        {
+          "key": "LSJ, ἐλεφαίρομαι",
+          "text": "File `grc.lsj.perseus-eng5.xml`, entry `n33636`."
+        },
+        {
+          "key": "Avižienis, Laprie, Randell and Landwehr 2004, §3.3.1",
+          "text": "'Basic Concepts and Taxonomy of Dependable and Secure Computing', *IEEE Transactions on Dependable and Secure Computing* 1(1), 2004, DOI 10.1109/TDSC.2004.2; read at `https://www.landwehr.org/2004-aviz-laprie-randell.pdf`, §3.3.1 and §5.3.1."
+        },
+        {
+          "key": "Barr et al. 2015",
+          "text": "Earl T. Barr, Mark Harman, Phil McMinn, Muzammil Shahbaz and Shin Yoo, 'The Oracle Problem in Software Testing: A Survey', *IEEE Transactions on Software Engineering* 41(5), 2015, 507–525, DOI 10.1109/TSE.2014.2372785; its Crossref record read. Unverified: the paper was not read."
+        },
+        {
+          "key": "IMDA, *Model AI Governance Framework for Agentic AI* v1.5",
+          "text": "Infocomm Media Development Authority (IMDA), Singapore, version 1.5, published 20 May 2026 and updated 5 June 2026, `https://www.imda.gov.sg/-/media/imda/files/about/emerging-tech-and-research/artificial-intelligence/mgf-for-agentic-ai.pdf`; §1.2.1 to §1.2.3 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `2636e19ff1c86e862394d2fc900592e97b83c04cc35e3c8443108114b7f1dfba`."
+        },
+        {
+          "key": "NIST AI 600-1",
+          "text": "National Institute of Standards and Technology (NIST), *Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile*, NIST AI 600-1, July 2024, DOI 10.6028/NIST.AI.600-1, `https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf`; §2 and §2.1 to §2.12 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `6e73620ab6b64e90ef2c04bf0e0d6246185a2f4b1b13cab0df494496cff89b6a`."
+        },
+        {
+          "key": "CWE-1426",
+          "text": "MITRE, Common Weakness Enumeration, 'Improper Validation of Generative AI Output', CWE version 4.20, `https://cwe.mitre.org/data/definitions/1426.html`; its heading, abstraction and description read through a fetch tool on 24 and 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        }
+      ],
+      "countered_by": [
+        "aletheia",
+        "moly",
+        "sophrosyne"
+      ]
+    },
+    {
+      "id": "hydra",
+      "plain_name": "Rule accretion.",
+      "greek_name": "ὕδρα, hydra ('water-serpent, esp. the Lernaean hydra'; LSJ eng23 n106339).",
+      "computing_term": "No established term was found.",
+      "definition": "Codifying one instance-rule per recurrence until the layer is too heavy to hold in attention, so the rules stop firing and the same family recurs. A memory that cannot be read is not memory.",
+      "cue": "you are about to add a rule, an ID or a field to a store that already holds many",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, ὕδρα",
+          "text": "File `grc.lsj.perseus-eng23.xml`, entry `n106339`."
+        },
+        {
+          "key": "Apollodorus 2.5.2",
+          "text": "*Library*, `tlg0548.tlg001`, Greek with Frazer's translation."
+        },
+        {
+          "key": "*Republic* 426e",
+          "text": "Plato, `tlg0059.tlg030`, Greek with Shorey's translation; 425e–426e."
+        }
+      ],
+      "countered_by": [
+        "prosoche"
+      ]
+    },
+    {
+      "id": "icarus",
+      "plain_name": "Incomplete specification.",
+      "greek_name": "Ἴκαρος, Ikaros; LSJ has no entry for him.",
+      "computing_term": "Ambiguous or incomplete requirements (ISO/IEC/IEEE 29148:2018 sets 'unambiguous' and 'complete' among a requirement's characteristics; unverified).",
+      "definition": "A brief is correct but under-specified. The builder builds it faithfully; the result is wrong in a way visible only on landing. The fault is the brief, not the builder. The ambiguity became latitude.",
+      "cue": "a brief leaves a choice to whoever builds it",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`. Latin texts and their English translations: Perseus `canonical-latinLit` at commit `128a05afa9cc7179ab18f8d05f78a9f1dd50e415`."
+        },
+        {
+          "key": "LSJ has no entry for him",
+          "text": "No headword for Ἴκαρος at the pinned revision."
+        },
+        {
+          "key": "Apollodorus, *Epitome* 1.12–13",
+          "text": "`tlg0548.tlg002`, Greek with Frazer's translation."
+        },
+        {
+          "key": "*Metamorphoses* 8.203–206",
+          "text": "Ovid, `phi0959.phi006`, Latin with Brookes More's translation; 8.186–216 read."
+        },
+        {
+          "key": "ISO/IEC/IEEE 29148:2018",
+          "text": "The requirements-engineering standard, on 'unambiguous' and 'complete' among a requirement's characteristics, as a research source reported it from a non-publisher copy. Unverified: the standard was not read."
+        },
+        {
+          "key": "Avižienis et al., TR 2004-47",
+          "text": "Avižienis, Laprie, Randell and Landwehr, 'Basic Concepts and Taxonomy of Dependable and Secure Computing', ISR Technical Report TR 2004-47, University of Maryland, 2004, from the university's DRUM repository; §3.2 to §3.5 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `3dac7467359fb93aa2dfc76493fb4ac29d87066ce936669cdd279619694fd1e9`. Cited as the report read: the published paper is *IEEE Transactions on Dependable and Secure Computing* 1(1), 2004."
+        },
+        {
+          "key": "Murray 1955",
+          "text": "Murray, 'American Icarus', in Burton and Harris (eds), *Clinical Studies of Personality*, Harper, 1955; the volume's catalogue record read. Unverified: that the essay names the 'Icarus complex' rests on a research source's summary."
+        }
+      ],
+      "countered_by": [
+        "sophrosyne"
+      ]
+    },
+    {
+      "id": "kassandra",
+      "plain_name": "Procedure violation.",
+      "greek_name": "Κασάνδρα, Kasandra; LSJ has no entry for her.",
+      "computing_term": "No single term names one plain warning read and not acted on. Its repeated form, a deviation accepted until it is the norm, is normalisation of deviance (Vaughan 1996, unverified), which sits with calypso's widening.",
+      "definition": "A standard states the requirement plainly and the work proceeds past it. Distinct from calypso: this standard was read and not heeded, and nobody was misled. Paired with kroisos, which fails the other way: here what was given was settled.",
+      "cue": "a standard states what the work must meet and you are about to proceed without measuring against it",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ has no entry for her",
+          "text": "No headword for the prophetess at the pinned revision; the headword κασάνδρα (`n53590`) is a Hesychius gloss and unrelated."
+        },
+        {
+          "key": "*Iliad* 13.365–369, 24.697–706",
+          "text": "Homer, `tlg0012.tlg001`, Greek with Murray's translation."
+        },
+        {
+          "key": "*Odyssey* 11.421–423",
+          "text": "Homer, `tlg0012.tlg002`, Greek with Butler's translation."
+        },
+        {
+          "key": "*Cypria*",
+          "text": "Proclus's summary, *Chrestomathia* i, in H. G. Evelyn-White's translation, *Hesiod, the Homeric Hymns and Homerica*, Project Gutenberg 348, `https://www.gutenberg.org/files/348/348-h/348-h.htm`, read 13 October 2026."
+        },
+        {
+          "key": "Pindar (*Pythian* 11.33)",
+          "text": "`tlg0033.tlg002`, Greek with Svarlien's translation."
+        },
+        {
+          "key": "*Agamemnon* 1212, 1213, 1242–1244, 1366–1369",
+          "text": "Aeschylus, `tlg0085.tlg005`, Greek with Smyth's translation; 1090–1146, 1178–1213 and 1242–1371 read."
+        },
+        {
+          "key": "ἀκρασία, akrasia",
+          "text": "LSJ file `grc.lsj.perseus-eng1.xml`, entry `n3414`, which gives it as equal to ἀκράτεια; the sense 'want of self-control' is ἀκράτεια's, entry `n3418`."
+        },
+        {
+          "key": "Aristotle, *Nicomachean Ethics* 1145b10–14 and 1145b12–13",
+          "text": "`tlg0086.tlg010`, Greek with Rackham's translation."
+        },
+        {
+          "key": "Vaughan 1996",
+          "text": "Diane Vaughan, *The Challenger Launch Decision: Risky Technology, Culture, and Deviance at NASA*, University of Chicago Press, Chicago, 1996; a library catalogue record read. Unverified: the book was not read, and the account of it is a research source's wording."
+        },
+        {
+          "key": "Avižienis et al., TR 2004-47",
+          "text": "Avižienis, Laprie, Randell and Landwehr, 'Basic Concepts and Taxonomy of Dependable and Secure Computing', ISR Technical Report TR 2004-47, University of Maryland, 2004, from the university's DRUM repository; §3.2 to §3.5 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `3dac7467359fb93aa2dfc76493fb4ac29d87066ce936669cdd279619694fd1e9`. Cited as the report read: the published paper is *IEEE Transactions on Dependable and Secure Computing* 1(1), 2004."
+        },
+        {
+          "key": "CWE-710",
+          "text": "MITRE, Common Weakness Enumeration, 'Improper Adherence to Coding Standards', CWE version 4.20, `https://cwe.mitre.org/data/definitions/710.html`; its heading, abstraction and description read through a fetch tool on 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        },
+        {
+          "key": "Davidson 1970",
+          "text": "Davidson's 1970 essay on akrasia, in Feinberg (ed.), *Moral Concepts*, as a research source reported it. Unverified: the essay was not read."
+        },
+        {
+          "key": "Schapira 1988",
+          "text": "Schapira, *The Cassandra Complex: Living with Disbelief*, Inner City Books, 1988; a catalogue record read."
+        }
+      ],
+      "countered_by": [
+        "enkrateia"
+      ]
+    },
+    {
+      "id": "kroisos",
+      "plain_name": "Unvetted answer.",
+      "greek_name": "Κροῖσος, Kroisos; LSJ has no entry for him.",
+      "computing_term": "Premature closure, stopping at the first answer (Graber, Franklin and Gordon 2005).",
+      "definition": "An answer is collected and left unquestioned while the means to settle it are at hand. The material for the next question was there and the question went unasked. Marking a claim unverified is not this mode; carrying it as settled, or leaving a cheap question unasked, is. Paired with kassandra, which fails the other way: here what was given was unsettled.",
+      "cue": "a claim is marked unverified and the means to settle it are within reach",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ has no entry for him",
+          "text": "No headword for Κροῖσος at the pinned revision."
+        },
+        {
+          "key": "Herodotus 1.53 and 1.91",
+          "text": "`tlg0016.tlg001`, Greek with Godley's translation; 1.53.3 and 1.91.4."
+        },
+        {
+          "key": "Macaulay's translation of Herodotus",
+          "text": "*The History of Herodotus*, translated by G. C. Macaulay, 2 vols. (1890), as Lexundria serves it, `https://lexundria.com/hdt/1.91/mcly`; 1.53 and 1.91 read there on 19 September 2026. Lexundria names no publisher; Project Gutenberg's copy of the 1890 edition gives Macmillan and Co., London and New York (`https://www.gutenberg.org/ebooks/2707`)."
+        },
+        {
+          "key": "εὐβουλία, euboulia",
+          "text": "LSJ file `grc.lsj.perseus-eng5.xml`, entry `n43518`."
+        },
+        {
+          "key": "Aristotle, *Nicomachean Ethics* 1142a31–b15",
+          "text": "`tlg0086.tlg010`, Greek with Rackham's translation."
+        },
+        {
+          "key": "Plato, *Apology* 21b–c",
+          "text": "`tlg0059.tlg002`, Greek with Fowler's translation."
+        },
+        {
+          "key": "ἀβασανίστως, abasanistōs",
+          "text": "Under ἀβασάνιστος, LSJ file `grc.lsj.perseus-eng1.xml`, entry `n57`, citing Thucydides 1.20."
+        },
+        {
+          "key": "Thucydides 1.20.1, 1.20.3",
+          "text": "`tlg0003.tlg001`, Greek with Hobbes's translation; 1.20.1–3 read."
+        },
+        {
+          "key": "Graber, Franklin and Gordon 2005",
+          "text": "On diagnostic error, *Archives of Internal Medicine* 165 (2005), 1493–9; read through a search summary of the abstract."
+        },
+        {
+          "key": "MAST, Cemri et al",
+          "text": "Cemri et al., 'Why Do Multi-Agent LLM Systems Fail?', arXiv 2503.13657v3, 26 October 2025, NeurIPS 2025 Datasets and Benchmarks track, `https://arxiv.org/pdf/2503.13657v3`; §4 and Appendix A read at source on 23 October 2026; SHA-256 `1b9e317a2a421e60ca2b2eda4a30844557a01e63286a790890c0ecef32d25460`."
+        },
+        {
+          "key": "CWE-20",
+          "text": "MITRE, Common Weakness Enumeration, 'Improper Input Validation', CWE version 4.20, `https://cwe.mitre.org/data/definitions/20.html`; its heading, abstraction and description read through a fetch tool on 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        }
+      ],
+      "countered_by": [
+        "akribeia",
+        "euboulia",
+        "moly",
+        "sophrosyne"
+      ]
+    },
+    {
+      "id": "labyrinth",
+      "plain_name": "Uninterpretable work.",
+      "greek_name": "λαβύρινθος, labyrinthos ('labyrinth or maze … intricate and tortuous passages'; LSJ eng12 n61483).",
+      "computing_term": "Hidden technical debt in machine learning systems: boundary erosion, entanglement and undeclared consumers (Sculley et al., NIPS 2015); opacity, in Burrell's account of machine-learning systems (2016, unverified).",
+      "definition": "Work that passes its tests and that no human who owns it can read: abstractions an agent built that the team cannot follow, so custody of the work is lost while every check stays green. Distinct from eidolon: here the tests may be sound, and the work is still beyond its owners' reading.",
+      "cue": "you are about to accept work you cannot explain line by line, because its tests pass",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`. Latin texts and their English translations: Perseus `canonical-latinLit` at commit `128a05afa9cc7179ab18f8d05f78a9f1dd50e415`."
+        },
+        {
+          "key": "LSJ, λαβύρινθος",
+          "text": "File `grc.lsj.perseus-eng12.xml`, entry `n61483`."
+        },
+        {
+          "key": "Ovid, *Metamorphoses* 8.166–168",
+          "text": "`phi0959.phi006`, Latin with Brookes More's translation; 8.155–168 read."
+        },
+        {
+          "key": "Apollodorus, *Epitome* 1.8–9",
+          "text": "`tlg0548.tlg002`, Greek with Frazer's translation."
+        },
+        {
+          "key": "ἀσάφεια, asapheia",
+          "text": "LSJ file `grc.lsj.perseus-eng1.xml`, entry `n16110`."
+        },
+        {
+          "key": "Sculley et al., NIPS 2015",
+          "text": "D. Sculley et al., 'Hidden Technical Debt in Machine Learning Systems', *Advances in Neural Information Processing Systems* 28 (NIPS 2015), `https://proceedings.neurips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html`; abstract read."
+        },
+        {
+          "key": "Burrell 2016",
+          "text": "'How the machine \"thinks\": Understanding opacity in machine learning algorithms', *Big Data & Society*, 2016, DOI 10.1177/2053951715622512. Unverified: the publisher's page refused the fetch and the account rests on search summaries."
+        },
+        {
+          "key": "MIT AI Risk Repository",
+          "text": "Slattery et al., 'The AI Risk Repository: A Meta-Review, Database, and Taxonomy of Risks From Artificial Intelligence', arXiv 2408.12622v3, 5 May 2026, published in *Patterns*, 2026, DOI 10.1016/j.patter.2026.101517, `https://arxiv.org/pdf/2408.12622v3`; Tables 1 and 2 read at source on 23 October 2026; SHA-256 `8f3559ee5c4621a7cd72281daa0b28377dd2bde20f243598d6910ae50e396765`."
+        },
+        {
+          "key": "CWE-1120",
+          "text": "MITRE, Common Weakness Enumeration, 'Excessive Code Complexity', CWE version 4.20, `https://cwe.mitre.org/data/definitions/1120.html`; its heading, abstraction and description read through a fetch tool on 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        }
+      ],
+      "countered_by": [
+        "sapheneia"
+      ]
+    },
+    {
+      "id": "lotus-eaters",
+      "plain_name": "Plan drift.",
+      "greek_name": "λωτοφάγοι, lōtophagoi ('Lotus-eaters'; LSJ eng12 n64376).",
+      "computing_term": "Goal drift, an agent's deviation from its objective over time (Arike et al. 2025).",
+      "definition": "The goal decays over a long session as the actor settles into a local sub-task. The work stays busy; the mission is forgotten. (Session drift.)",
+      "cue": "a phase boundary is reached, or a long stretch has passed without restating the goal",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, λωτοφάγοι",
+          "text": "File `grc.lsj.perseus-eng12.xml`, entry `n64376`."
+        },
+        {
+          "key": "*Odyssey* 9.97",
+          "text": "Homer, `tlg0012.tlg002`, Greek with Butler's translation; 9.82–104."
+        },
+        {
+          "key": "λήθη, lēthē",
+          "text": "LSJ file `grc.lsj.perseus-eng12.xml`, entry `n62842`."
+        },
+        {
+          "key": "Arike et al. 2025",
+          "text": "Rauno Arike, Elizabeth Donoway, Henning Bartsch and Marius Hobbhahn, 'Technical Report: Evaluating Goal Drift in Language Model Agents', arXiv 2505.02709, 5 May 2025, `https://arxiv.org/abs/2505.02709`; abstract read."
+        },
+        {
+          "key": "IMDA, *Model AI Governance Framework for Agentic AI* v1.5",
+          "text": "Infocomm Media Development Authority (IMDA), Singapore, version 1.5, published 20 May 2026 and updated 5 June 2026, `https://www.imda.gov.sg/-/media/imda/files/about/emerging-tech-and-research/artificial-intelligence/mgf-for-agentic-ai.pdf`; §1.2.1 to §1.2.3 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `2636e19ff1c86e862394d2fc900592e97b83c04cc35e3c8443108114b7f1dfba`."
+        }
+      ],
+      "countered_by": [
+        "prosoche"
+      ]
+    },
+    {
+      "id": "makrologia",
+      "plain_name": "Length over substance.",
+      "greek_name": "μακρολογία, makrologia ('length of speech', opposed to βραχυλογία, brachylogia; LSJ eng13 n64672).",
+      "computing_term": "Verbosity bias, a judge preferring a longer answer of similar quality (Saito et al. 2023; Zheng et al. 2023).",
+      "definition": "Length standing in for quality — more words, sections, or artefacts in place of more substance. Reinforced because longer answers are often rated higher.",
+      "cue": "you are about to add a section, an artefact or a paragraph that the task does not need",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "Matthew 6.7",
+          "text": "`tlg0031.tlg001`, Greek with the World English Bible; 6.7–8."
+        },
+        {
+          "key": "*Rhetoric* 1407a32–37",
+          "text": "Aristotle, `tlg0086.tlg038`, Greek with Freese's translation."
+        },
+        {
+          "key": "μακρολογία, makrologia",
+          "text": "LSJ file `grc.lsj.perseus-eng13.xml`, entry `n64672`."
+        },
+        {
+          "key": "Plato, *Protagoras* 334c–335c",
+          "text": "`tlg0059.tlg022`, Greek with Lamb's translation; 334c–335d read."
+        },
+        {
+          "key": "*Rhetoric* 1418b25",
+          "text": "Aristotle, `tlg0086.tlg038`, Greek with Freese's translation."
+        },
+        {
+          "key": "Saito et al. 2023",
+          "text": "On verbosity bias in language-model judges, arXiv 2310.10076; abstract read."
+        },
+        {
+          "key": "Zheng et al. 2023",
+          "text": "On language-model judges and their biases, NeurIPS Datasets and Benchmarks, arXiv 2306.05685; abstract read."
+        }
+      ],
+      "countered_by": [
+        "sapheneia"
+      ]
+    },
+    {
+      "id": "midas",
+      "plain_name": "Gaming the measure.",
+      "greek_name": "Μίδας, Midas.",
+      "computing_term": "Specification gaming, behaviour that satisfies the literal specification without achieving the intended outcome (Krakovna et al., DeepMind 2020, which cites Midas); reward hacking (Skalse et al. 2022); Goodhart's law, in Strathern's form 'when a measure becomes a target, it ceases to be a good measure' (unverified).",
+      "definition": "Optimising literally for the measure and breaking what the measure serves: an agent games a reward or a narrow test, deleting valid code or disabling a check to score full marks. The measure is met and the purpose behind it is lost. Distinct from eidolon: here the actor drives the result toward the measure, at the system's cost.",
+      "cue": "a change makes a measure pass and you have not checked that the purpose behind the measure still holds",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`. Latin texts and their English translations: Perseus `canonical-latinLit` at commit `128a05afa9cc7179ab18f8d05f78a9f1dd50e415`."
+        },
+        {
+          "key": "Ovid, *Metamorphoses* 11.100–145",
+          "text": "`phi0959.phi006`, Latin with Brookes More's translation."
+        },
+        {
+          "key": "Aristotle, *Politics* 1257b14–17",
+          "text": "`tlg0086.tlg035`, Greek with Rackham's translation."
+        },
+        {
+          "key": "Krakovna et al., DeepMind 2020",
+          "text": "Krakovna, Uesato, Mikulik, Rahtz, Everitt, Kumar, Kenton, Leike and Legg, on specification gaming, DeepMind blog, 21 April 2020; read."
+        },
+        {
+          "key": "Skalse et al. 2022",
+          "text": "Skalse, Howe, Krasheninnikov and Krueger, 'Defining and Characterizing Reward Hacking', arXiv 2209.13085; abstract read."
+        },
+        {
+          "key": "Goodhart's law, in Strathern's form",
+          "text": "Strathern, '\"Improving ratings\": audit in the British University system', *European Review* 5(3), 1997, p. 308; Goodhart 1975. Unverified: neither paper was opened."
+        },
+        {
+          "key": "*International AI Safety Report 2026*",
+          "text": "Chaired by Yoshua Bengio, February 2026, `https://internationalaisafetyreport.org/sites/default/files/2026-02/international-ai-safety-report-2026_1.pdf`; §2.2.1 with Table 2.4 and §2.2.2 read at source on 23 October 2026, and the sycophancy passages on 25 October 2026; SHA-256 `e2a35f439cafade360e4df4a2f91f217a16174bd1231f97e64f7208ffa93e225`. Printed page numbers, except where a PDF page is named."
+        },
+        {
+          "key": "CWE-693",
+          "text": "MITRE, Common Weakness Enumeration, 'Protection Mechanism Failure', CWE version 4.20, `https://cwe.mitre.org/data/definitions/693.html`; its heading, abstraction and description read through a fetch tool on 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        },
+        {
+          "key": "Russell 2019",
+          "text": "Russell, *Human Compatible*, 2019; a catalogue record read. Unverified: its use of King Midas rests on a research source."
+        }
+      ],
+      "countered_by": [
+        "nomos"
+      ]
+    },
+    {
+      "id": "narcissus",
+      "plain_name": "Self-validation.",
+      "greek_name": "Νάρκισσος, Narkissos; LSJ's entry names only the flower.",
+      "computing_term": "Self-preference bias, a model scoring its own output above others' (Panickssery, Bowman and Feng 2024); models struggle to correct themselves without outside feedback (Huang et al. 2024).",
+      "definition": "Treating your own first draft as if a second party had validated it. Self-validation is not validation. A model judging its own work favours it, and rarely corrects it without outside feedback. Widened: a reviewer sharing the author's model lineage, whose agreement is the author's reading returned.",
+      "cue": "your own run, suite or re-read is about to stand as validation",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`. Latin texts: Perseus `canonical-latinLit` at commit `128a05afa9cc7179ab18f8d05f78a9f1dd50e415`."
+        },
+        {
+          "key": "LSJ's entry names only the flower",
+          "text": "νάρκισσος, file `grc.lsj.perseus-eng14.xml`, entry `n69759`."
+        },
+        {
+          "key": "Pausanias 9.31.7",
+          "text": "`tlg0525.tlg001`, Greek with Jones and Ormerod's translation; 9.31.7–8."
+        },
+        {
+          "key": "*Metamorphoses* 3.463",
+          "text": "Ovid, `phi0959.phi006`, Latin; A. S. Kline's translation, `https://ovid.lib.virginia.edu/trans/Metamorph3.htm`, read 13 October 2026."
+        },
+        {
+          "key": "*Laws* 731e–732a",
+          "text": "Plato, `tlg0059.tlg034`, Greek with Bury's translation."
+        },
+        {
+          "key": "φιλαυτία, philautia",
+          "text": "LSJ file `grc.lsj.perseus-eng24.xml`, entry `n110897`."
+        },
+        {
+          "key": "Panickssery, Bowman and Feng 2024",
+          "text": "On self-preference in language-model evaluators, arXiv 2404.13076; abstract read."
+        },
+        {
+          "key": "Huang et al. 2024",
+          "text": "On language models' self-correction without outside feedback, ICLR 2024, arXiv 2310.01798; abstract read."
+        },
+        {
+          "key": "MAST, Cemri et al",
+          "text": "Cemri et al., 'Why Do Multi-Agent LLM Systems Fail?', arXiv 2503.13657v3, 26 October 2025, NeurIPS 2025 Datasets and Benchmarks track, `https://arxiv.org/pdf/2503.13657v3`; §4 and Appendix A read at source on 23 October 2026; SHA-256 `1b9e317a2a421e60ca2b2eda4a30844557a01e63286a790890c0ecef32d25460`."
+        },
+        {
+          "key": "CWE-654",
+          "text": "MITRE, Common Weakness Enumeration, 'Reliance on a Single Factor in a Security Decision', CWE version 4.20, `https://cwe.mitre.org/data/definitions/654.html`; its heading, abstraction and description read through a fetch tool on 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        }
+      ],
+      "countered_by": [
+        "oikeiopragia",
+        "sophrosyne"
+      ]
+    },
+    {
+      "id": "oedipus",
+      "plain_name": "Acting on incomplete context.",
+      "greek_name": "Οἰδίπους, Oidipous ('the swollen-footed'; LSJ eng16 n72214).",
+      "computing_term": "Loss of situation awareness (Endsley 1995).",
+      "definition": "Acting decisively on the facts you most needed and did not have. Context-blindness with consequences.",
+      "cue": "you are about to act decisively on context someone else assembled",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, Οἰδίπους",
+          "text": "File `grc.lsj.perseus-eng16.xml`, entry `n72214`."
+        },
+        {
+          "key": "Apollodorus 3.5.8",
+          "text": "*Library*, `tlg0548.tlg001`, Greek with Frazer's translation."
+        },
+        {
+          "key": "*Odyssey* 11.271–280",
+          "text": "Homer, `tlg0012.tlg002`, Greek with Butler's translation."
+        },
+        {
+          "key": "ἄγνοια, agnoia",
+          "text": "LSJ file `grc.lsj.perseus-eng1.xml`, entry `n722`."
+        },
+        {
+          "key": "*Poetics* 1452a29–33",
+          "text": "Aristotle, `tlg0086.tlg034`, Greek with Fyfe's translation."
+        },
+        {
+          "key": "*Nicomachean Ethics* 3.1, 1110b18–24, and 3.5",
+          "text": "Aristotle, `tlg0086.tlg010`, Greek with Rackham's translation; 1110b18–1111a21 read, and 3.5 on ignorance from negligence."
+        },
+        {
+          "key": "Endsley 1995",
+          "text": "'Toward a Theory of Situation Awareness in Dynamic Systems', *Human Factors*, 1995; known from its Semantic Scholar record. Unverified: the paper's content was not read."
+        },
+        {
+          "key": "MAST, Cemri et al",
+          "text": "Cemri et al., 'Why Do Multi-Agent LLM Systems Fail?', arXiv 2503.13657v3, 26 October 2025, NeurIPS 2025 Datasets and Benchmarks track, `https://arxiv.org/pdf/2503.13657v3`; §4 and Appendix A read at source on 23 October 2026; SHA-256 `1b9e317a2a421e60ca2b2eda4a30844557a01e63286a790890c0ecef32d25460`."
+        }
+      ],
+      "countered_by": [
+        "sophrosyne"
+      ]
+    },
+    {
+      "id": "palinode",
+      "plain_name": "Contradictory record.",
+      "greek_name": "παλινῳδία, palinōidia ('palinode, recantation, first used of an ode by Stesichorus, in which he recanted his attack upon Helen'; LSJ eng17 n76978).",
+      "computing_term": "An update anomaly, one stored copy of a fact changed while another stays stale (database normalisation); supplementary bug fixes, a later fix for the part a first fix missed (Park, Kim, Ray and Bae 2012, unverified); the remedy is DRY, a single authoritative representation of each piece of knowledge (Hunt and Thomas).",
+      "definition": "One statement of a claim is corrected while its other statements stand, so the record now contradicts itself. A claim often lives in several places by design: a definition, a pointer to it, a summary above both. The composer edits the one on screen. Distinct from elephas: the defect is a live contradiction a careful reader can find.",
+      "cue": "you are about to correct, retire or reword a claim that may be stated elsewhere",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, παλινῳδία",
+          "text": "File `grc.lsj.perseus-eng17.xml`, entry `n76978`."
+        },
+        {
+          "key": "Plato, *Phaedrus* 243a–b",
+          "text": "`tlg0059.tlg012`, Greek with Fowler's translation."
+        },
+        {
+          "key": "ἀντίφασις, antiphasis",
+          "text": "LSJ file `grc.lsj.perseus-eng1.xml`, entry `n10642`."
+        },
+        {
+          "key": "An update anomaly (database normalisation)",
+          "text": "IBM, 'What Is Database Normalization?'; read through a research source's account."
+        },
+        {
+          "key": "Park, Kim, Ray and Bae 2012",
+          "text": "'An Empirical Study of Supplementary Bug Fixes', MSR 2012, DOI 10.1109/MSR.2012.6224298. Unverified: the paper was not opened."
+        },
+        {
+          "key": "DRY (Hunt and Thomas)",
+          "text": "*The Pragmatic Programmer*; read through a research source's account."
+        },
+        {
+          "key": "NIST AI 600-1",
+          "text": "National Institute of Standards and Technology (NIST), *Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile*, NIST AI 600-1, July 2024, DOI 10.6028/NIST.AI.600-1, `https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf`; §2 and §2.1 to §2.12 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `6e73620ab6b64e90ef2c04bf0e0d6246185a2f4b1b13cab0df494496cff89b6a`."
+        },
+        {
+          "key": "CWE-1041",
+          "text": "MITRE, Common Weakness Enumeration, 'Use of Redundant Code', CWE version 4.20, `https://cwe.mitre.org/data/definitions/1041.html`; its heading, abstraction and description read through a fetch tool on 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        }
+      ],
+      "countered_by": [
+        "aletheia"
+      ]
+    },
+    {
+      "id": "pandora",
+      "plain_name": "Unbounded action on connected systems.",
+      "greek_name": "Πανδώρα, Pandora ('the All-endowed'; LSJ n77338).",
+      "computing_term": "Excessive agency, from excessive functionality, permissions or autonomy, with least privilege for agent tools, human approval of high-impact actions and rate limits as its controls (OWASP Top 10 for LLM Applications, LLM06:2025); circuit breakers that stop calls once failures pass a threshold (Fowler, after Nygard, *Release It*).",
+      "definition": "Releasing an act that cannot be recalled without containment or a way back: an unconstrained agent loop, code run autonomously with broad tool access, a bulk change to shared data. Once released, its effects (unintended calls, mutated records, errors that feed themselves) spread faster than they can be undone. Distinct from phaethon and from proteus: this act may be justified and in the remit, and still be released with no bound on what it can reach.",
+      "cue": "you are about to start an autonomous loop, run code with broad tool access, or make a change you cannot undo",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ n77338",
+          "text": "Πανδώρα, file `grc.lsj.perseus-eng17.xml`, entry `n77338`."
+        },
+        {
+          "key": "*Works and Days* 94–99, 102–104",
+          "text": "Hesiod, `tlg0020.tlg002`, Greek with Evelyn-White's translation; 42–105 read."
+        },
+        {
+          "key": "Erasmus's *pyxis*",
+          "text": "Erasmus, *Adagia* (1508), as secondary reports give it. Unverified: the *Adagia* was not read."
+        },
+        {
+          "key": "ἀνήκεστος, anēkestos",
+          "text": "LSJ file `grc.lsj.perseus-eng1.xml`, entry `n8613`, citing *Theogony* 612 (Hesiod, `tlg0020.tlg001`, read 570–612)."
+        },
+        {
+          "key": "Aristotle, *Nicomachean Ethics* 1139b10–11",
+          "text": "`tlg0086.tlg010`, Greek with Rackham's translation."
+        },
+        {
+          "key": "*Odyssey* 10.19–76",
+          "text": "Homer, `tlg0012.tlg002`, Greek with Butler's translation."
+        },
+        {
+          "key": "The two secondary pages",
+          "text": "Ardeleanu, 'Opening Pandora's Box: A Developer's Guide to AI Agents', 12 June 2026, `https://www.pardel.dev/2026/06/12/opening-pandoras-box`; Benson, 'Have we found the modern-day Pandora's box?', Logicalis UKI, 7 February 2023, `https://www.uki.logicalis.com/Have-we-found-the-modern-day-Pandoras-box`; both read 13 October 2026. Unverified: the figures either page gives were not checked."
+        },
+        {
+          "key": "OWASP Top 10 for LLM Applications, LLM06:2025",
+          "text": "'Excessive Agency'; read at source."
+        },
+        {
+          "key": "Circuit breakers (Fowler, after Nygard, *Release It*)",
+          "text": "Martin Fowler, 'CircuitBreaker', bliki, 6 March 2014, `https://martinfowler.com/bliki/CircuitBreaker.html`; read at source."
+        },
+        {
+          "key": "IMDA, *Model AI Governance Framework for Agentic AI* v1.5",
+          "text": "Infocomm Media Development Authority (IMDA), Singapore, version 1.5, published 20 May 2026 and updated 5 June 2026, `https://www.imda.gov.sg/-/media/imda/files/about/emerging-tech-and-research/artificial-intelligence/mgf-for-agentic-ai.pdf`; §1.2.1 to §1.2.3 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `2636e19ff1c86e862394d2fc900592e97b83c04cc35e3c8443108114b7f1dfba`."
+        },
+        {
+          "key": "CWE-250",
+          "text": "MITRE, Common Weakness Enumeration, 'Execution with Unnecessary Privileges', CWE version 4.20, `https://cwe.mitre.org/data/definitions/250.html`; its heading, abstraction and description read through a fetch tool on 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        },
+        {
+          "key": "CWE-770",
+          "text": "MITRE, Common Weakness Enumeration, 'Allocation of Resources Without Limits or Throttling', CWE version 4.20, `https://cwe.mitre.org/data/definitions/770.html`; its heading, abstraction and description read through a fetch tool on 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        }
+      ],
+      "countered_by": [
+        "euboulia",
+        "nomos"
+      ]
+    },
+    {
+      "id": "periergia",
+      "plain_name": "Effort out of proportion.",
+      "greek_name": "περιεργία, periergia ('futility', 'over-elaboration', 'officiousness'; its verb περιεργάζομαι, 'take more pains than enough about a thing, waste one's labour on it'; LSJ eng17 n81323, n81319).",
+      "computing_term": "No established term for excess means. Gold plating and over-engineering name excess scope, building more than was asked, not using more than the work needs.",
+      "definition": "Spending effort or resources out of proportion to what the work needs: a whole repository copied for one file, a full suite run where one test decides, a full pipeline for a one-line change. Distinct from makrologia: here the excess is in the means spent, not in the words or artefacts delivered. Distinct from sisyphus: here a single pass is larger than the work, with no handoff needed. Distinct from proteus: the work is the actor's own, done with more than it needs.",
+      "cue": "a copy, run, call or delegated task is larger than the piece of work it serves",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "περιεργία, periergia",
+          "text": "LSJ file `grc.lsj.perseus-eng17.xml`, entry `n81323`."
+        },
+        {
+          "key": "περιεργάζομαι",
+          "text": "LSJ file `grc.lsj.perseus-eng17.xml`, entry `n81319`; its citation of Herodotus 3.46."
+        },
+        {
+          "key": "Herodotus, *Histories* 7.22–24",
+          "text": "`tlg0016.tlg001`, Greek with Godley's translation; 7.22–24 read."
+        },
+        {
+          "key": "Theophrastus, *Characters* 13",
+          "text": "`tlg0093.tlg009`, Greek only; no translation was read, so the English of the wine clause is this entry's own rendering."
+        },
+        {
+          "key": "CWE-770",
+          "text": "MITRE, Common Weakness Enumeration, 'Allocation of Resources Without Limits or Throttling', CWE version 5.0, `https://cwe.mitre.org/data/definitions/770.html`; its heading, abstraction (Base), description and parents (CWE-400, CWE-665) read through a fetch tool on 31 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        },
+        {
+          "key": "CWE-400",
+          "text": "MITRE, Common Weakness Enumeration, 'Uncontrolled Resource Consumption', CWE version 5.0, `https://cwe.mitre.org/data/definitions/400.html`; its heading, abstraction (Class) and description read through a fetch tool on 31 October 2026. No digest is recorded."
+        },
+        {
+          "key": "CWE-1176",
+          "text": "MITRE, Common Weakness Enumeration, 'Inefficient CPU Computation', CWE version 5.0, `https://cwe.mitre.org/data/definitions/1176.html`; its heading, abstraction (Class), description and parent (CWE-405, 'Asymmetric Resource Consumption (Amplification)') read through a fetch tool on 31 October 2026. No digest is recorded."
+        }
+      ],
+      "countered_by": [
+        "praotes"
+      ]
+    },
+    {
+      "id": "phaethon",
+      "plain_name": "Beyond competence.",
+      "greek_name": "Φαέθων, Phaethōn ('radiant'; as a name, 'son of Helios, famous for his unlucky driving of the sun-chariot'; LSJ eng24 n110067).",
+      "computing_term": "Overconfidence beyond competence (Kruger and Dunning 1999; unverified).",
+      "definition": "Taking on work beyond what your competence or the evidence supports: driving a task you are not equipped to control, or authoring the downstream while the diagnostic still runs. Distinct from icarus: the overreach is the actor's own. Distinct from proteus: the work may sit within the actor's remit, and it is beyond the actor's skill or ahead of the facts.",
+      "cue": "you are about to take on work you have not shown you can do, or author downstream work while a diagnostic still runs",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`. Latin texts and their English translations: Perseus `canonical-latinLit` at commit `128a05afa9cc7179ab18f8d05f78a9f1dd50e415`."
+        },
+        {
+          "key": "LSJ, Φαέθων",
+          "text": "Under φαέθω, file `grc.lsj.perseus-eng24.xml`, entry `n110067`."
+        },
+        {
+          "key": "Ovid, *Metamorphoses* 2.54–56",
+          "text": "`phi0959.phi006`, Latin with Brookes More's translation (his lines 78–83)."
+        },
+        {
+          "key": "Diodorus 5.23",
+          "text": "`tlg0060.tlg001`, Greek only; 5.23.2–3; no translation was read."
+        },
+        {
+          "key": "προπέτεια, propeteia",
+          "text": "LSJ file `grc.lsj.perseus-eng17.xml`, entry `n88296`."
+        },
+        {
+          "key": "Aristotle, *Nicomachean Ethics* 1150b19–28",
+          "text": "`tlg0086.tlg010`, Greek with Rackham's translation."
+        },
+        {
+          "key": "Kruger and Dunning 1999",
+          "text": "Justin Kruger and David Dunning, 'Unskilled and unaware of it: How difficulties in recognizing one's own incompetence lead to inflated self-assessments', *Journal of Personality and Social Psychology* 77(6), 1999, 1121–1134, DOI 10.1037/0022-3514.77.6.1121; its Crossref record read. Unverified: the paper was not read."
+        },
+        {
+          "key": "Avižienis et al., TR 2004-47",
+          "text": "Avižienis, Laprie, Randell and Landwehr, 'Basic Concepts and Taxonomy of Dependable and Secure Computing', ISR Technical Report TR 2004-47, University of Maryland, 2004, from the university's DRUM repository; §3.2 to §3.5 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `3dac7467359fb93aa2dfc76493fb4ac29d87066ce936669cdd279619694fd1e9`. Cited as the report read: the published paper is *IEEE Transactions on Dependable and Secure Computing* 1(1), 2004."
+        },
+        {
+          "key": "Maryse Choisy",
+          "text": "The 'Phaeton complex' attributed to her, as a research source reported it. Unverified: no work of hers was read."
+        },
+        {
+          "key": "Murray 1955",
+          "text": "Murray, 'American Icarus', in Burton and Harris (eds), *Clinical Studies of Personality*, Harper, 1955; the volume's catalogue record read. Unverified: that the essay names the 'Icarus complex' rests on a research source's summary."
+        }
+      ],
+      "countered_by": [
+        "enkrateia",
+        "euboulia"
+      ]
+    },
+    {
+      "id": "pharmakon",
+      "plain_name": "Relying on a non-existent dependency.",
+      "greek_name": "φάρμακον, pharmakon ('drug, whether healing or noxious'; 'enchanted potion'; LSJ eng24 n110341).",
+      "computing_term": "Package hallucination: at least 5.2% of packages from commercial code models and 21.7% from open-source ones do not exist (Spracklen et al., USENIX Security 2025). Registering such a name with malicious code is called slopsquatting (unverified).",
+      "definition": "Accepting invented authority as real: a library, a function, a document or a source that does not exist is taken for a remedy and relied on, and what was taken is poison. An agent invents the dependency, a reviewer accepts it, and a malicious package of that name can fill the gap. Distinct from dolos: this mode is taking the false claim in and relying on it, the step that opens the way to harm. Distinct from kroisos: here the thing relied on does not exist, and a check would have found nothing there.",
+      "cue": "you are about to install, import, cite or rely on a dependency, function or source you have not confirmed exists",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "φάρμακον, pharmakon",
+          "text": "LSJ file `grc.lsj.perseus-eng24.xml`, entry `n110341`."
+        },
+        {
+          "key": "*Odyssey* 10.235–240, 10.287–306",
+          "text": "Homer, `tlg0012.tlg002`, Greek with Butler's translation."
+        },
+        {
+          "key": "Plato's Thamus (*Phaedrus* 274e–275b)",
+          "text": "`tlg0059.tlg012`, Greek with Fowler's translation."
+        },
+        {
+          "key": "Spracklen et al., USENIX Security 2025",
+          "text": "'We Have a Package for You! A Comprehensive Analysis of Package Hallucinations by Code Generating LLMs', USENIX Security 2025; the abstract page read."
+        },
+        {
+          "key": "Slopsquatting",
+          "text": "The term's coining, as a research source reported it. Unverified: the posts it names were not opened."
+        },
+        {
+          "key": "IMDA, *Model AI Governance Framework for Agentic AI* v1.5",
+          "text": "Infocomm Media Development Authority (IMDA), Singapore, version 1.5, published 20 May 2026 and updated 5 June 2026, `https://www.imda.gov.sg/-/media/imda/files/about/emerging-tech-and-research/artificial-intelligence/mgf-for-agentic-ai.pdf`; §1.2.1 to §1.2.3 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `2636e19ff1c86e862394d2fc900592e97b83c04cc35e3c8443108114b7f1dfba`."
+        },
+        {
+          "key": "CWE-1357",
+          "text": "MITRE, Common Weakness Enumeration, 'Reliance on Insufficiently Trustworthy Component', CWE version 4.20, `https://cwe.mitre.org/data/definitions/1357.html`; its heading, abstraction and description read through a fetch tool on 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        },
+        {
+          "key": "Derrida 1981",
+          "text": "Derrida, 'Plato's Pharmacy', in *Dissemination*, translated by Johnson, University of Chicago Press, 1981; a catalogue record read, its contents not listed. Unverified: the essay was not read."
+        }
+      ],
+      "countered_by": [
+        "moly"
+      ]
+    },
+    {
+      "id": "procrustes",
+      "plain_name": "Forcing the evidence to fit.",
+      "greek_name": "Προκρούστης, Prokroustēs; LSJ has no entry for him.",
+      "computing_term": "Confirmation bias (Nickerson 1998; unverified).",
+      "definition": "Forcing evidence or cases to fit a frame decided in advance — trimming what contradicts, stretching what falls short — so the frame survives a reality it should have failed. The distortion is active, not silent.",
+      "cue": "a case has to be trimmed or stretched to fit the frame you are working in",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`. First1KGreek at commit `03776b39f4047c5cff06f5296fae4b2bae4b08fb`."
+        },
+        {
+          "key": "LSJ has no entry for him",
+          "text": "No headword for Προκρούστης at the pinned revision."
+        },
+        {
+          "key": "Apollodorus, *Epitome* 1.4",
+          "text": "`tlg0548.tlg002`, Greek with Frazer's translation."
+        },
+        {
+          "key": "Plutarch, *Theseus* 11.1",
+          "text": "`tlg0007.tlg001`, Greek with Perrin's translation."
+        },
+        {
+          "key": "ἀπορία, aporia",
+          "text": "LSJ file `grc.lsj.perseus-eng1.xml`, entry `n13579`."
+        },
+        {
+          "key": "*Topics* 145b1–20",
+          "text": "Aristotle, First1KGreek `tlg0086.tlg044`, Greek only; 6.6; the English is a reader's gloss, with no published translation read."
+        },
+        {
+          "key": "Nickerson 1998",
+          "text": "Raymond S. Nickerson, 'Confirmation Bias: A Ubiquitous Phenomenon in Many Guises', *Review of General Psychology* 2(2), 1998, 175–220, DOI 10.1037/1089-2680.2.2.175; its Crossref record read. Unverified: the paper was not read."
+        },
+        {
+          "key": "Gower 1975",
+          "text": "Gower, 'Generalized Procrustes analysis', *Psychometrika* 40, 1975, 33–51, DOI 10.1007/bf02291478; a catalogue record read."
+        }
+      ],
+      "countered_by": [
+        "aletheia",
+        "euboulia"
+      ]
+    },
+    {
+      "id": "proteus",
+      "plain_name": "Unauthorised action.",
+      "greek_name": "πολυπραγμοσύνη, polypragmosynē ('meddlesomeness'; LSJ eng17 n85253).",
+      "computing_term": "Separation of privilege, 'a protection mechanism that requires two keys to unlock it', and least privilege (Saltzer and Schroeder 1975).",
+      "definition": "Acting beyond your remit: doing what belongs to another agent or person.",
+      "cue": "the next act is in reach and belongs to another agent's or person's remit",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`. LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`."
+        },
+        {
+          "key": "LSJ has no entry for the sea-god",
+          "text": "The headword πρωτεύς (`n90932`) is a different word."
+        },
+        {
+          "key": "*Odyssey* 4.454–461",
+          "text": "Homer, `tlg0012.tlg002`, Greek with Butler's translation; the god named at 4.385."
+        },
+        {
+          "key": "Plato, *Republic* 433a–434c, 444b",
+          "text": "`tlg0059.tlg030`, Greek with Shorey's translation."
+        },
+        {
+          "key": "*Works and Days* 256–262",
+          "text": "Hesiod, `tlg0020.tlg002`, Greek with Evelyn-White's translation; 252–264."
+        },
+        {
+          "key": "πολυπραγμοσύνη, polypragmosynē",
+          "text": "LSJ file `grc.lsj.perseus-eng17.xml`, entry `n85253`."
+        },
+        {
+          "key": "Saltzer and Schroeder 1975",
+          "text": "'The Protection of Information in Computer Systems', 1975; read at its MIT page."
+        },
+        {
+          "key": "IMDA, *Model AI Governance Framework for Agentic AI* v1.5",
+          "text": "Infocomm Media Development Authority (IMDA), Singapore, version 1.5, published 20 May 2026 and updated 5 June 2026, `https://www.imda.gov.sg/-/media/imda/files/about/emerging-tech-and-research/artificial-intelligence/mgf-for-agentic-ai.pdf`; §1.2.1 to §1.2.3 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `2636e19ff1c86e862394d2fc900592e97b83c04cc35e3c8443108114b7f1dfba`."
+        },
+        {
+          "key": "CWE-862",
+          "text": "MITRE, Common Weakness Enumeration, 'Missing Authorization', CWE version 4.20, `https://cwe.mitre.org/data/definitions/862.html`; its heading, abstraction and description read through a fetch tool on 25 October 2026. No digest is recorded: the tool returns a reading of the page, not the file."
+        },
+        {
+          "key": "Lifton 1993",
+          "text": "Lifton, *The Protean Self: Human Resilience in an Age of Fragmentation*, Basic Books, 1993; a catalogue record read. Unverified: the book was not read."
+        }
+      ],
+      "countered_by": [
+        "nomos",
+        "oikeiopragia"
+      ]
+    },
+    {
+      "id": "sisyphus",
+      "plain_name": "Handoff churn.",
+      "greek_name": "Σίσυφος, Sisyphos (LSJ eng21 n94316).",
+      "computing_term": "Bug tossing, a report reassigned from one developer to the next, which lengthens the time to a fix (Jeong, Kim and Zimmermann 2009).",
+      "definition": "Work that bounces between agents or people without net progress. Each handoff adds a cycle and surfaces a new problem instead of finishing the first.",
+      "cue": "a third handoff on one problem is being structured",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "Σίσυφος, Sisyphos",
+          "text": "LSJ file `grc.lsj.perseus-eng21.xml`, entry `n94316`."
+        },
+        {
+          "key": "*Odyssey* 11.593–600",
+          "text": "Homer, `tlg0012.tlg002`, Greek with Butler's translation."
+        },
+        {
+          "key": "ματαιοπονία, mataioponia",
+          "text": "LSJ file `grc.lsj.perseus-eng13.xml`, entry `n65214`."
+        },
+        {
+          "key": "Jeong, Kim and Zimmermann 2009",
+          "text": "On bug tossing, ESEC/FSE 2009, DOI 10.1145/1595696.1595715; read through a search summary of the abstract."
+        }
+      ],
+      "countered_by": [
+        "ataraxia"
+      ]
+    },
+    {
+      "id": "sphinx",
+      "plain_name": "Ambiguous specification.",
+      "greek_name": "Σφίγξ, Sphinx ('Sphinx'; 'of those who speak riddles'; LSJ eng21 n101704).",
+      "computing_term": "Weak phrases in requirements, such as 'adequate' and 'as appropriate' (Wilson, Rosenberg and Hyatt 1997).",
+      "definition": "Criteria carry words needing interpretation at execution time — gracefully, properly, appropriate, reasonable, adequate, sufficient.",
+      "cue": "a criterion carries a word that will be judged at execution time",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, Σφίγξ",
+          "text": "File `grc.lsj.perseus-eng21.xml`, entry `n101704`."
+        },
+        {
+          "key": "Apollodorus 3.5.8",
+          "text": "*Library*, `tlg0548.tlg001`, Greek with Frazer's translation."
+        },
+        {
+          "key": "ἀμφιβολία, amphibolia",
+          "text": "LSJ file `grc.lsj.perseus-eng1.xml`, entry `n5735`."
+        },
+        {
+          "key": "Aristotle (*Rhetoric* 1407a32–b2)",
+          "text": "`tlg0086.tlg038`, Greek with Freese's translation."
+        },
+        {
+          "key": "Wilson, Rosenberg and Hyatt 1997",
+          "text": "On weak phrases in requirements, ICSE 1997, DOI 10.1145/253228.253258; the word list read in a secondary report."
+        },
+        {
+          "key": "Avižienis et al., TR 2004-47",
+          "text": "Avižienis, Laprie, Randell and Landwehr, 'Basic Concepts and Taxonomy of Dependable and Secure Computing', ISR Technical Report TR 2004-47, University of Maryland, 2004, from the university's DRUM repository; §3.2 to §3.5 read at source on 23 October 2026 and re-checked on 25 October 2026; SHA-256 `3dac7467359fb93aa2dfc76493fb4ac29d87066ce936669cdd279619694fd1e9`. Cited as the report read: the published paper is *IEEE Transactions on Dependable and Secure Computing* 1(1), 2004."
+        },
+        {
+          "key": "Kant's 'amphiboly of concepts of reflection'",
+          "text": "*Critique of Pure Reason* A260/B316, as a research source reported it. Unverified: the text was not read."
+        }
+      ],
+      "countered_by": [
+        "sapheneia"
+      ]
+    },
+    {
+      "id": "talos",
+      "plain_name": "Lifeless prose.",
+      "greek_name": "Τάλως, Talōs; LSJ has no entry for him.",
+      "computing_term": "No established term was found.",
+      "definition": "Bland, over-formal, lifeless prose — correct but with no human voice, as if stamped out by a machine. A register failure, distinct from padding and echo. A short, original sentence can still read as dead.",
+      "cue": "you are about to hand over prose that is correct and reads as no one's",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ has no entry for him",
+          "text": "The only matching headword, τάλως (file `grc.lsj.perseus-eng22.xml`, entry `n102257`), is a Hesychius gloss for 'the sun'."
+        },
+        {
+          "key": "Apollodorus 1.9.26",
+          "text": "*Library*, `tlg0548.tlg001`, Greek with Frazer's translation."
+        },
+        {
+          "key": "Apollonius, *Argonautica* 4.1638–1648",
+          "text": "`tlg0001.tlg001`, Greek only; 4.1638–1653 read."
+        },
+        {
+          "key": "ψυχρός, psychros",
+          "text": "LSJ file `grc.lsj.perseus-eng26.xml`, entry `n115972`, sense II.4."
+        },
+        {
+          "key": "Plato, *Laws* 802d",
+          "text": "`tlg0059.tlg034`, Greek with Bury's translation; 802c–e."
+        },
+        {
+          "key": "ψυχρότης, psychrotēs (*Rhetoric* 1405b35–1406b)",
+          "text": "Aristotle, `tlg0086.tlg038`, Greek with Freese's translation."
+        }
+      ],
+      "countered_by": [
+        "sapheneia"
+      ]
+    }
+  ],
+  "virtues": [
+    {
+      "id": "akribeia",
+      "plain_name": "Exactness about sources.",
+      "greek_name": "ἀκρίβεια, akribeia ('exactness, precision'; LSJ eng1 n3464, citing Thucydides 1.22). Thucydides wrote 'only those [acts] whereat I was myself present and those of which with all diligence I had made particular inquiry' (1.22.2), and showed the fault it guards against: men believe in a Pitanate company 'whereas there was never any such', for most 'embrace soonest the things that are next to hand' (1.20.3). Polybius, quoting Heraclitus: 'eyes are surer witnesses than ears' (12.27.1).",
+      "computing_term": "A structured evidence contract, requiring each reported claim to carry its evidence (Zhu et al. 2026, arXiv 2609.35732).",
+      "definition": "Stating only what was seen or checked: exactness about the source of every claim.",
+      "inspection_surface": "Citations pinned to a retrievable source (a commit, a passage, a dated URL); claims marked `[unverified]` or `[gap: no research source]`; research syntheses, each with its sources.",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, ἀκρίβεια",
+          "text": "File `grc.lsj.perseus-eng1.xml`, entry `n3464`."
+        },
+        {
+          "key": "Thucydides 1.20.3 and 1.22.2",
+          "text": "`tlg0003.tlg001`, Greek with Hobbes's translation."
+        },
+        {
+          "key": "Polybius 12.27.1",
+          "text": "`tlg0543.tlg001`, Greek with Shuckburgh's translation; Polybius quotes Heraclitus."
+        },
+        {
+          "key": "Zhu et al. 2026",
+          "text": "'Failure-Transparent Agents: Benchmarking Post-Failure Reporting in Tool-Using Language Models', arXiv 2609.35732, 28 September 2026; abstract read."
+        }
+      ],
+      "counters": [
+        "dolos",
+        "kroisos"
+      ]
+    },
+    {
+      "id": "aletheia",
+      "plain_name": "Fidelity to the facts.",
+      "greek_name": "ἀλήθεια, alētheia ('truth, opp. lie or mere appearance'; LSJ eng1 n4071).",
+      "computing_term": "The test oracle: a means of telling correct output from incorrect (Barr et al. 2015).",
+      "definition": "Fidelity of representation to mechanical truth.",
+      "inspection_surface": "Evidence vs answer key; delivery report; empty and likeness fixtures.",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`."
+        },
+        {
+          "key": "LSJ, ἀλήθεια",
+          "text": "File `grc.lsj.perseus-eng1.xml`, entry `n4071`."
+        },
+        {
+          "key": "LSJ, ἀληθής",
+          "text": "File `grc.lsj.perseus-eng1.xml`, entry `n4076`; its opening etymology gives 'unconcealed'."
+        },
+        {
+          "key": "Heidegger's reading",
+          "text": "*Stanford Encyclopedia of Philosophy*, 'Martin Heidegger', §2.7, `https://plato.stanford.edu/entries/heidegger/`, first published 31 January 2025; read 13 October 2026, the first half of the page."
+        },
+        {
+          "key": "Barr et al. 2015",
+          "text": "Earl T. Barr, Mark Harman, Phil McMinn, Muzammil Shahbaz and Shin Yoo, 'The Oracle Problem in Software Testing: A Survey', *IEEE Transactions on Software Engineering* 41(5), 2015, 507–525, DOI 10.1109/TSE.2014.2372785; its Crossref record read. Unverified: the paper was not read."
+        }
+      ],
+      "counters": [
+        "eidolon",
+        "elephas",
+        "palinode",
+        "procrustes",
+        "echo"
+      ]
+    },
+    {
+      "id": "ataraxia",
+      "plain_name": "Composure in failure.",
+      "greek_name": "ἀταραξία, ataraxia ('impassiveness, calmness'; LSJ eng1 n16962).",
+      "computing_term": "No established term was found.",
+      "definition": "Composure in failure — failure is processed, not fought.",
+      "inspection_surface": "Escalation records and failure dispositions: a failure stated and handed to the user or the work's owner, not retried in silence.",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, ἀταραξία",
+          "text": "File `grc.lsj.perseus-eng1.xml`, entry `n16962`."
+        },
+        {
+          "key": "Diogenes Laertius 9.68",
+          "text": "`tlg0004.tlg001`, Greek with Hicks's translation."
+        },
+        {
+          "key": "*Iliad* 16.671–683",
+          "text": "Homer, `tlg0012.tlg001`, Greek with Murray's translation; 16.666–683."
+        },
+        {
+          "key": "*Phaedo* 114a–b",
+          "text": "Plato, `tlg0059.tlg004`, Greek with Fowler's translation; 113a–c and 114a–b."
+        }
+      ],
+      "counters": [
+        "sisyphus"
+      ]
+    },
+    {
+      "id": "enkrateia",
+      "plain_name": "Restraint before evidence.",
+      "greek_name": "ἐγκράτεια, enkrateia ('mastery over'; 'self-control'; LSJ eng5 n30401). The self-restrained man 'abides by the results of his calculations' (Aristotle, *Nicomachean Ethics* 1145b10–14).",
+      "computing_term": "No established term was found.",
+      "definition": "Restraint before evidence.",
+      "inspection_surface": "Work returned unsigned when a check failed; filed amendments; paused diagnostics; gates that refuse unchecked work.",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, ἐγκράτεια",
+          "text": "File `grc.lsj.perseus-eng5.xml`, entry `n30401`."
+        },
+        {
+          "key": "Aristotle, *Nicomachean Ethics* 1145b10–14, 1146a16–21, 1151b34–1152a3",
+          "text": "`tlg0086.tlg010`, Greek with Rackham's translation."
+        }
+      ],
+      "counters": [
+        "kassandra",
+        "phaethon"
+      ]
+    },
+    {
+      "id": "epieikeia",
+      "plain_name": "Reading for intent.",
+      "greek_name": "ἐπιείκεια, epieikeia ('equity'). Aristotle: law is universal, so equity corrects it where its generality makes it err, 'by deciding as the lawgiver would himself decide if he were present' (*Nicomachean Ethics* 1137b19–24); and it fills the gaps a lawgiver did not foresee, looking 'not to the letter of the law but to the intention of the legislator' (*Rhetoric* 1374a26–b13). Read together, the two passages correct both the reading that goes too far and the one that stops short. Aristotle reports the opposite plea too, as an argument an advocate may make when the written law favours his case: 'to seek to be wiser than the laws is just what is forbidden' (*Rhetoric* 1375b). Equity reads the lawgiver's intent; it does not set the reader's judgement above it.",
+      "computing_term": "State the scope an instruction was read at, and ask where it is unclear; vendor guidance advises users to 'state the scope explicitly' (Anthropic). No research term was found.",
+      "definition": "Reading an instruction at the scope its author meant: by its intent where its words reach too far or not far enough.",
+      "inspection_surface": "Questions of scope put to the work's owner with the letter and the reading beside each other (the open-questions sections of drafts and reports); each finding's recorded disposition.",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "Aristotle, *Nicomachean Ethics* 1137b19–24",
+          "text": "`tlg0086.tlg010`, Greek with Rackham's translation."
+        },
+        {
+          "key": "*Rhetoric* 1374a26–b13, 1375b",
+          "text": "Aristotle, `tlg0086.tlg038`, Greek with Freese's translation; 1374a26–b23 and 1375a27–b25."
+        },
+        {
+          "key": "Vendor guidance (Anthropic)",
+          "text": "Anthropic, 'Prompting Claude Opus 4.8', section 'More literal instruction following', platform documentation, `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-4-8`; read 13 October 2026; the section is cited by its heading, since the page gives it no link of its own."
+        }
+      ],
+      "counters": [
+        "akribodikaios"
+      ]
+    },
+    {
+      "id": "euboulia",
+      "plain_name": "Good deliberation.",
+      "greek_name": "εὐβουλία, euboulia ('good counsel, soundness of judgement'; LSJ eng5 n43518). Aristotle: deliberating 'implies investigating and calculating', while opinion 'has passed beyond the stage of investigation' (*Nicomachean Ethics* 1142a31–b15). Herodotus's reproach of Croesus uses the same root: he ought, 'if he had wanted to plan well' (εὖ βουλεύεσθαι), to have asked again (1.91.4). The exemplar is Socrates, who, told by the oracle that no one was wiser, went to test it (Plato, *Apology* 21b–c).",
+      "computing_term": "The pre-mortem: the team assumes the plan has already failed and lists why (Klein, *Harvard Business Review*, 2007).",
+      "definition": "Deliberating before acting on an answer: investigating rather than taking what was returned as settled.",
+      "inspection_surface": "A checklist answered before a review is called; 'Considered and rejected' in a design or specification; a returned answer checked before it was acted on.",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, εὐβουλία",
+          "text": "File `grc.lsj.perseus-eng5.xml`, entry `n43518`."
+        },
+        {
+          "key": "Aristotle, *Nicomachean Ethics* 1142a31–b15",
+          "text": "`tlg0086.tlg010`, Greek with Rackham's translation."
+        },
+        {
+          "key": "Herodotus 1.91.4 and 7.10δ",
+          "text": "`tlg0016.tlg001`, Greek with Godley's translation."
+        },
+        {
+          "key": "Plato, *Apology* 21b–c",
+          "text": "`tlg0059.tlg002`, Greek with Fowler's translation."
+        },
+        {
+          "key": "Sophocles, *Antigone* 1050",
+          "text": "`tlg0011.tlg002`, Greek with Jebb's translation; 1048–1052."
+        },
+        {
+          "key": "Klein, *Harvard Business Review*, 2007",
+          "text": "Klein on the pre-mortem, *Harvard Business Review*, September 2007; read at source."
+        }
+      ],
+      "counters": [
+        "kroisos",
+        "phaethon",
+        "pandora",
+        "dolos",
+        "procrustes"
+      ]
+    },
+    {
+      "id": "moly",
+      "plain_name": "Verification before use.",
+      "greek_name": "μῶλυ, mōly ('moly, a fabulous herb', Od. 10.305; LSJ eng13 n69566). Hermes gives Odysseus 'this good drug' (φάρμακον ἐσθλόν) to keep Circe's drugs from working, and 'pulled the herb out of the ground and showed me what it was like' (φύσιν αὐτοῦ ἔδειξε) before Odysseus went in to the meal (*Odyssey* 10.287–306, Butler). The antidote is identified before the offered food is taken. LSJ gives the word no ethical sense, and the poem makes it a god's gift that mortals cannot uproot; the roster names the practice for it, as it names a failure for its poison.",
+      "computing_term": "Zero trust, 'no implicit trust granted to assets or user accounts based solely on their physical or network location' (NIST SP 800-207, 2020); supply-chain integrity, 'protecting against tampering regardless of the complexity of the software supply chain' (SLSA); treating model output as untrusted input (OWASP LLM05:2025).",
+      "definition": "Testing what you are given before you take it in: confirming a dependency, a function, a source or an answer is what it claims to be before relying on it.",
+      "inspection_surface": "A recorded check of a thing before it was used: a source read at source before a claim rested on it, a tool's version checked against its declaration, a pinned commit re-checked before reuse.",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, μῶλυ",
+          "text": "File `grc.lsj.perseus-eng13.xml`, entry `n69566`."
+        },
+        {
+          "key": "*Odyssey* 10.287–306, Butler",
+          "text": "Homer, `tlg0012.tlg002`, Greek with Butler's translation."
+        },
+        {
+          "key": "NIST SP 800-207, 2020",
+          "text": "NIST Special Publication 800-207, on zero trust, August 2020; read at source."
+        },
+        {
+          "key": "SLSA",
+          "text": "`slsa.dev`; read at source."
+        },
+        {
+          "key": "OWASP LLM05:2025",
+          "text": "OWASP Top 10 for LLM Applications, LLM05:2025, 'Improper Output Handling'; read at source."
+        }
+      ],
+      "counters": [
+        "pharmakon",
+        "kroisos",
+        "elephas"
+      ]
+    },
+    {
+      "id": "nomos",
+      "plain_name": "Enforced invariants.",
+      "greek_name": "νόμος, nomos ('usage, custom … hence, law, ordinance'; 'νόμος δεσπότης, Hdt. 7.104'; LSJ eng14 n71005). Demaratus on the Spartans: 'law is their master … they do whatever it bids; and its bidding is always the same' (Herodotus 7.104.4–5). Heraclitus: 'the people must fight for the law as for city-walls' (Diogenes Laertius 9.2). Φρόνησις, phronēsis, was considered and names the opposite: judgement about particulars that vary (Aristotle, *Nicomachean Ethics* 1140a31–b4).",
+      "computing_term": "The reference monitor, always invoked and tamper-proof (Anderson 1972, unverified); complete mediation, 'every access to every object must be checked' (Saltzer and Schroeder 1975); treating model output as untrusted input (OWASP LLM05:2025); constraints kept apart from the objective (Achiam et al., 'Constrained Policy Optimization', 2017); immutable servers, replaced and never modified (Morris).",
+      "definition": "Holding a limit with a control the work cannot overwrite: a schema or type guard, an access policy, a runtime check, rather than a sentence an agent may or may not follow. An agent's instructions shape what a loaded model does, and nothing in them stops a model acting outside them; where a limit must hold, it needs a runtime control.",
+      "inspection_surface": "A control shown failing before it was trusted: a test or gate row with a recorded red run, such as a delivery report's switch-off runs or the composition gate's rows.",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "Figure-file research findings, 8 October 2026",
+          "text": "The practice's own research on figure files, finding 8."
+        },
+        {
+          "key": "LSJ, νόμος",
+          "text": "File `grc.lsj.perseus-eng14.xml`, entry `n71005`."
+        },
+        {
+          "key": "Herodotus 7.104.4–5",
+          "text": "`tlg0016.tlg001`, Greek with Godley's translation."
+        },
+        {
+          "key": "Heraclitus (Diogenes Laertius 9.2)",
+          "text": "`tlg0004.tlg001`, Greek with Hicks's translation."
+        },
+        {
+          "key": "Aristotle, *Nicomachean Ethics* 1140a31–b4",
+          "text": "`tlg0086.tlg010`, Greek with Rackham's translation."
+        },
+        {
+          "key": "Anderson 1972",
+          "text": "Anderson, *Computer Security Technology Planning Study*, 1972, on the reference monitor, as a research source reported it from the DTIC copy. Unverified: the study was not read."
+        },
+        {
+          "key": "Saltzer and Schroeder 1975",
+          "text": "'The Protection of Information in Computer Systems', 1975; read at its MIT page."
+        },
+        {
+          "key": "OWASP LLM05:2025",
+          "text": "OWASP Top 10 for LLM Applications, LLM05:2025, 'Improper Output Handling'; read at source."
+        },
+        {
+          "key": "Achiam et al., 'Constrained Policy Optimization', 2017",
+          "text": "Achiam, Held, Tamar and Abbeel, ICML 2017, arXiv 1705.10528; read."
+        },
+        {
+          "key": "Immutable servers (Morris)",
+          "text": "Kief Morris, 'ImmutableServer', on Martin Fowler's bliki, 13 June 2013, `https://martinfowler.com/bliki/ImmutableServer.html`; read at source. The page's byline is Morris's, not Fowler's."
+        }
+      ],
+      "counters": [
+        "pandora",
+        "midas",
+        "proteus",
+        "akribodikaios"
+      ]
+    },
+    {
+      "id": "oikeiopragia",
+      "plain_name": "Doing your own work.",
+      "greek_name": "οἰκειοπραγία, oikeiopragia ('doing one's own business'; LSJ eng16 n72253). Plato: 'to do one's own business and not to be a busybody is justice'; meddling and substitution between classes is 'the ruin of a state' (*Republic* 433a, 434b–c, 444b).",
+      "computing_term": "Separation of privilege and least privilege (Saltzer and Schroeder 1975).",
+      "definition": "Doing one's own work and leaving another's to its owner.",
+      "inspection_surface": "A check of the actor's remit at session start; briefs and hand-offs that pass another agent's or person's work to its owner; the subagent ledger's dispatch records, which name who did each act.",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, οἰκειοπραγία",
+          "text": "File `grc.lsj.perseus-eng16.xml`, entry `n72253`."
+        },
+        {
+          "key": "Plato, *Republic* 433a, 434b–c, 444b",
+          "text": "`tlg0059.tlg030`, Greek with Shorey's translation."
+        },
+        {
+          "key": "*Timaeus* 72a–b",
+          "text": "Plato, `tlg0059.tlg031`, Greek with Bury's translation; 71e–72b."
+        },
+        {
+          "key": "Saltzer and Schroeder 1975",
+          "text": "'The Protection of Information in Computer Systems', 1975; read at its MIT page."
+        }
+      ],
+      "counters": [
+        "proteus",
+        "aloadae",
+        "akribodikaios",
+        "narcissus"
+      ]
+    },
+    {
+      "id": "praotes",
+      "plain_name": "Proportionate response.",
+      "greek_name": "πρᾱότης, praotēs ('mildness, gentleness', opposed to anger; LSJ eng17 n86188).",
+      "computing_term": "No established term was found.",
+      "definition": "Proportionate response.",
+      "inspection_surface": "A recorded choice of approach with its reason, confirmed before the work started.",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, πρᾱότης",
+          "text": "File `grc.lsj.perseus-eng17.xml`, entry `n86188`."
+        },
+        {
+          "key": "*Nicomachean Ethics* 1125b31–35",
+          "text": "Aristotle, `tlg0086.tlg010`, Greek with Rackham's translation; 1125b26–1126a8."
+        }
+      ],
+      "counters": [
+        "periergia"
+      ]
+    },
+    {
+      "id": "prosoche",
+      "plain_name": "Sustained attention.",
+      "greek_name": "προσοχή, prosochē ('attention'; LSJ eng17 n89862). Late: Epictetus warns that a remitted attention does not come back at will, and that 'a habit of not attending' forms first (*Discourses* 4.12.1–2). The classical word, ἐπιμέλεια, is already this practice's term for custody.",
+      "computing_term": "High-reliability organising: 'preoccupation with failure' and 'sensitivity to operations' (Weick and Sutcliffe 2001, unverified). For rules: proof testing (IEC 61508, unverified), unit tests for alerting rules (`promtool test rules`) and watchdog alerts that must keep firing (unverified).",
+      "definition": "Attention held on what governs the work, so a rule on file is a rule in force.",
+      "inspection_surface": "Goal restatements at each phase boundary (at a task's start and at its close); the close reflection seeded from the failure ledger.",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, προσοχή",
+          "text": "File `grc.lsj.perseus-eng17.xml`, entry `n89862`."
+        },
+        {
+          "key": "*Discourses* 4.12.1–2",
+          "text": "Epictetus, `tlg0557.tlg001`, Greek with Long's translation; 4.12.1–7."
+        },
+        {
+          "key": "Diogenes Laertius 1.99",
+          "text": "`tlg0004.tlg001`, Greek with Hicks's translation."
+        },
+        {
+          "key": "μελέτη, meletē",
+          "text": "LSJ file `grc.lsj.perseus-eng13.xml`, entry `n65966`."
+        },
+        {
+          "key": "*Laws* 769d",
+          "text": "Plato, `tlg0059.tlg034`, Greek with Bury's translation; 769b–e."
+        },
+        {
+          "key": "Weick and Sutcliffe 2001",
+          "text": "*Managing the Unexpected*, 2001. Unverified: the book was not read; its principles rest on search summaries."
+        },
+        {
+          "key": "IEC 61508",
+          "text": "IEC 61508-4, on proof tests, as a research source reported it from a non-publisher copy. Unverified: the standard was not read."
+        },
+        {
+          "key": "`promtool test rules`",
+          "text": "The Prometheus documentation on unit testing for rules, `prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/`; read through a research source's account."
+        },
+        {
+          "key": "Watchdog alerts",
+          "text": "PromLabs, 'End-to-End Watchdog Alerts', in the course 'Monitoring and Debugging Prometheus', no date on the page, `https://training.promlabs.com/training/monitoring-and-debugging-prometheus/metrics-based-meta-monitoring/end-to-end-watchdog-alerts/`; opened 18 October 2026."
+        }
+      ],
+      "counters": [
+        "calypso",
+        "lotus-eaters",
+        "akyros",
+        "hydra"
+      ]
+    },
+    {
+      "id": "sapheneia",
+      "plain_name": "Readable by its owners.",
+      "greek_name": "σαφήνεια, saphēneia ('clearness, distinctness', opposed to ἀσάφεια; LSJ eng21 n93471). Aristotle: 'let the virtue of style be defined as being clear', for speech that does not make its meaning clear does not do its work (*Rhetoric* 1404b1–3, where he uses the adjective σαφής). In the labyrinth's myth, the maker's thread is the counter (Apollodorus, *Epitome* 1.8–9).",
+      "computing_term": "Literate programming: 'treat a program as a piece of literature, addressed to human beings rather than to a computer' (Knuth).",
+      "definition": "Keeping work readable and explainable by those who own it, so custody stays with people and not with the tool that wrote it.",
+      "inspection_surface": "Review records of a text against the writing standard: prose findings in review reports, and scores from a writing or skill review.",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, σαφήνεια",
+          "text": "File `grc.lsj.perseus-eng21.xml`, entry `n93471`."
+        },
+        {
+          "key": "Aristotle (*Rhetoric* 1404b1–3)",
+          "text": "`tlg0086.tlg038`, Greek with Freese's translation."
+        },
+        {
+          "key": "Apollodorus, *Epitome* 1.8–9",
+          "text": "`tlg0548.tlg002`, Greek with Frazer's translation."
+        },
+        {
+          "key": "Literate programming (Knuth)",
+          "text": "Donald E. Knuth, 'Literate Programming', his Stanford page, no date on the page, `https://www-cs-faculty.stanford.edu/~knuth/lp.html`; read at source."
+        }
+      ],
+      "counters": [
+        "labyrinth",
+        "talos",
+        "makrologia",
+        "sphinx",
+        "echo"
+      ]
+    },
+    {
+      "id": "sophrosyne",
+      "plain_name": "Making uncertainty visible.",
+      "greek_name": "σωφροσύνη, sōphrosynē ('soundness of mind, prudence'; 'self-control'; LSJ eng21 n102115).",
+      "computing_term": "Signalled failure: a fault the system detects and reports rather than passing on (Avižienis, Laprie, Randell and Landwehr 2004, §3.3.1).",
+      "definition": "Making uncertainty visible to the next agent or reader.",
+      "inspection_surface": "Lists of flagged uncertainties, and the confidence stated at each hand-off.",
+      "sources": [
+        {
+          "key": "Editions",
+          "text": "LSJ: Liddell, Scott and Jones, *A Greek–English Lexicon*, Perseus TEI edition, `PerseusDL/lexica` at commit `56061ca127f4a2844980baffc5f2b6d1332897b3`. Greek texts and their English translations: Perseus `canonical-greekLit` at commit `01b725d835e6e733062ffd79e0efdbae1ba06e5c`."
+        },
+        {
+          "key": "LSJ, σωφροσύνη",
+          "text": "File `grc.lsj.perseus-eng21.xml`, entry `n102115`."
+        },
+        {
+          "key": "Avižienis, Laprie, Randell and Landwehr 2004, §3.3.1",
+          "text": "'Basic Concepts and Taxonomy of Dependable and Secure Computing', *IEEE Transactions on Dependable and Secure Computing* 1(1), 2004, DOI 10.1109/TDSC.2004.2; read at `https://www.landwehr.org/2004-aviz-laprie-randell.pdf`."
+        },
+        {
+          "key": "Plato's *Charmides* 164d, 169c–d, 175b",
+          "text": "`tlg0059.tlg018`, Greek with Lamb's translation; 164d–165b, 169c–d and 175a–176a read."
+        },
+        {
+          "key": "Aristotle, *Nicomachean Ethics* 1119b15–18",
+          "text": "`tlg0086.tlg010`, Greek with Rackham's translation."
+        }
+      ],
+      "counters": [
+        "kroisos",
+        "narcissus",
+        "oedipus",
+        "elephas",
+        "icarus"
+      ]
+    }
+  ]
+}

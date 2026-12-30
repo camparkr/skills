@@ -1,0 +1,54 @@
+{
+  "source_stamp": {
+    "canon_commit": "0000000000000000000000000000000000000000",
+    "roster_revision": "5af448e9bd6d0f9efe9c4865ea9dcc847a377f45"
+  },
+  "failure_modes": [
+    {
+      "id": "mode-alpha",
+      "plain_name": "Plain alpha",
+      "greek_name": "Alpha",
+      "computing_term": "alpha term",
+      "definition": "Fixture definition of mode alpha.",
+      "cue": "alpha cue",
+      "sources": [],
+      "countered_by": [
+        "virtue-delta"
+      ]
+    },
+    {
+      "id": "mode-beta",
+      "plain_name": "Plain beta",
+      "greek_name": "Beta",
+      "computing_term": "beta term",
+      "definition": "Fixture definition of mode beta.",
+      "cue": "beta cue",
+      "sources": [],
+      "countered_by": []
+    },
+    {
+      "id": "mode-gamma",
+      "plain_name": "Plain gamma",
+      "greek_name": "no Greek name",
+      "computing_term": "gamma term",
+      "definition": "Fixture definition of mode gamma.",
+      "cue": "gamma cue",
+      "sources": [],
+      "countered_by": []
+    }
+  ],
+  "virtues": [
+    {
+      "id": "virtue-delta",
+      "plain_name": "Plain delta",
+      "greek_name": "Delta",
+      "computing_term": "delta term",
+      "definition": "Fixture definition of virtue delta.",
+      "inspection_surface": "the commission file the work was built from",
+      "sources": [],
+      "counters": [
+        "mode-alpha"
+      ]
+    }
+  ]
+}

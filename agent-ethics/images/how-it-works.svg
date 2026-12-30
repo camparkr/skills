@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 500" width="880" height="500" role="img" aria-labelledby="t d">
+<title id="t">How it works: Trust your intelligence</title><desc id="d">Keep a record of what your AI agent gets wrong: its failed calls, its refused commands and its own mistakes. Every finding cites its evidence, and you confirm or reject it. 1. Records as it happens: Hooks record failed calls and refused commands. The agent records its own mistakes. 2. Leads, not verdicts: Jev scores the calls you clear against a suite of failure modes, grounded in hundreds of sources. 3. Makes virtue visible: You confirm every finding. A behaviours dashboard becomes the lasting record of how your agent really behaves.</desc>
+<style>
+.bg{fill:#ffffff;stroke:#e5e5e5}.card{fill:#f5f5f5}.fg{fill:#0a0a0a}.mu{fill:#6b6b6b}.ln{stroke:#8a8a8a}.ring{fill:#ffffff;stroke:#7c3aed;stroke-opacity:.45}.ic{stroke:#0a0a0a}.dash{stroke:#7c3aed;stroke-opacity:.45}
+.f{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#30363d}.card{fill:#161b22}.fg{fill:#e6edf3}.mu{fill:#9198a1}.ln{stroke:#6e7681}.ring{fill:#0d1117;stroke:#a78bfa}.ic{stroke:#e6edf3}.dash{stroke:#a78bfa}}
+</style>
+<rect class="bg" x="1" y="1" width="878" height="498" rx="20"/>
+<rect class="bg" x="383" y="34" width="114" height="28" rx="14"/>
+<g transform="translate(395 41) scale(.58)" fill="none" class="ic" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect x="13" y="13" width="8" height="8" rx="2"/></g>
+<text class="f fg" x="415" y="53" font-size="13" font-weight="500">How it works</text>
+<text class="f fg" x="440" y="116" text-anchor="middle" font-size="36" font-weight="750">Trust your intelligence</text>
+<text class="f mu" x="440" y="152" text-anchor="middle" font-size="16.5">Keep a record of what your AI agent gets wrong: its failed calls, its refused</text>
+<text class="f mu" x="440" y="176" text-anchor="middle" font-size="16.5">commands and its own mistakes. Every finding cites its evidence,</text>
+<text class="f mu" x="440" y="200" text-anchor="middle" font-size="16.5">and you confirm or reject it.</text>
+<path class="dash" d="M212 272 C280 254 320 290 388 272" fill="none" stroke-width="1.5" stroke-dasharray="6 4"/>
+<path class="dash" d="M492 272 C560 254 600 290 668 272" fill="none" stroke-width="1.5" stroke-dasharray="6 4"/>
+<circle class="ring" cx="160" cy="272" r="40" stroke-width="1.5" stroke-dasharray="5 4"/>
+<g transform="translate(146 258) scale(1.1667)" fill="none" class="ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></g>
+<circle cx="190" cy="242" r="12" fill="#7c3aed"/><text class="f" x="190" y="246.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">1</text>
+<text class="f fg" x="160" y="354" text-anchor="middle" font-size="18" font-weight="650">Records as it happens</text>
+<text class="f mu" x="160" y="382" text-anchor="middle" font-size="14.5">Hooks record failed calls and</text>
+<text class="f mu" x="160" y="403" text-anchor="middle" font-size="14.5">refused commands. The agent</text>
+<text class="f mu" x="160" y="424" text-anchor="middle" font-size="14.5">records its own mistakes.</text>
+<circle class="ring" cx="440" cy="272" r="40" stroke-width="1.5" stroke-dasharray="5 4"/>
+<g transform="translate(426 258) scale(1.1667)" fill="none" class="ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3Z"/><circle cx="12" cy="12" r="10"/></g>
+<circle cx="470" cy="242" r="12" fill="#7c3aed"/><text class="f" x="470" y="246.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">2</text>
+<text class="f fg" x="440" y="354" text-anchor="middle" font-size="18" font-weight="650">Leads, not verdicts</text>
+<text class="f mu" x="440" y="382" text-anchor="middle" font-size="14.5">Jev scores the calls you clear</text>
+<text class="f mu" x="440" y="403" text-anchor="middle" font-size="14.5">against a suite of failure modes,</text>
+<text class="f mu" x="440" y="424" text-anchor="middle" font-size="14.5">grounded in hundreds of sources.</text>
+<circle class="ring" cx="720" cy="272" r="40" stroke-width="1.5" stroke-dasharray="5 4"/>
+<g transform="translate(706 258) scale(1.1667)" fill="none" class="ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></g>
+<circle cx="750" cy="242" r="12" fill="#7c3aed"/><text class="f" x="750" y="246.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">3</text>
+<text class="f fg" x="720" y="354" text-anchor="middle" font-size="18" font-weight="650">Makes virtue visible</text>
+<text class="f mu" x="720" y="382" text-anchor="middle" font-size="14.5">You confirm every finding. A</text>
+<text class="f mu" x="720" y="403" text-anchor="middle" font-size="14.5">behaviours dashboard becomes the</text>
+<text class="f mu" x="720" y="424" text-anchor="middle" font-size="14.5">lasting record of how your agent</text>
+<text class="f mu" x="720" y="445" text-anchor="middle" font-size="14.5">really behaves.</text>
+</svg>

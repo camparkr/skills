@@ -1,0 +1,116 @@
+﻿{
+ "rows": [
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_present",
+   "class": "tool_failed",
+   "signal": "`PostToolUseFailure` for a tool other than `Bash`, the excluded tools, and the search, fetch and MCP tools",
+   "writer": "hook"
+  },
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_absent",
+   "class": "tool_failed",
+   "signal": "`PostToolUseFailure` for a tool other than `Bash`, the excluded tools, and the search, fetch and MCP tools",
+   "writer": "hook"
+  },
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_present",
+   "class": "shell_exit_nonzero",
+   "signal": "`PostToolUseFailure` for `Bash`, except a command subagent-ledger records as a model call and the skill's own commands",
+   "writer": "hook"
+  },
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_absent",
+   "class": "shell_exit_nonzero",
+   "signal": "`PostToolUseFailure` for `Bash`, except a command subagent-ledger records as a model call and the skill's own commands",
+   "writer": "hook"
+  },
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_present",
+   "class": "subagent_failed",
+   "signal": "a `failed` return in subagent-ledger's ledger for an `Agent`, `Task` or `SendMessage` call",
+   "writer": "ledger"
+  },
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_absent",
+   "class": "subagent_failed",
+   "signal": "the agent sees a subagent call fail",
+   "writer": "agent"
+  },
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_present",
+   "class": "model_call_failed",
+   "signal": "a `failed` return in subagent-ledger's ledger for a model call through the shell or `call.py`",
+   "writer": "ledger"
+  },
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_absent",
+   "class": "model_call_failed",
+   "signal": "the agent sees a model call fail",
+   "writer": "agent"
+  },
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_present",
+   "class": "outside_call_failed",
+   "signal": "`PostToolUseFailure` for `WebSearch`, `WebFetch` or an `mcp__` tool",
+   "writer": "hook"
+  },
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_absent",
+   "class": "outside_call_failed",
+   "signal": "`PostToolUseFailure` for `WebSearch`, `WebFetch` or an `mcp__` tool",
+   "writer": "hook"
+  },
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_present",
+   "class": "refused_before_run",
+   "signal": "an `is_error` tool result in the transcript, joined by `tool_use_id` to a call no post event reported, read at a later event",
+   "writer": "hook"
+  },
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_absent",
+   "class": "refused_before_run",
+   "signal": "an `is_error` tool result in the transcript, joined by `tool_use_id` to a call no post event reported, read at a later event",
+   "writer": "hook"
+  },
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_present",
+   "class": "excluded_tool_failed",
+   "signal": "the agent sees a call of an excluded tool fail (`TaskStop` naming no pending agent, for one)",
+   "writer": "agent"
+  },
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_absent",
+   "class": "excluded_tool_failed",
+   "signal": "the agent sees a call of an excluded tool fail (`TaskStop` naming no pending agent, for one)",
+   "writer": "agent"
+  },
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_present",
+   "class": "judgement",
+   "signal": "the agent finds a misread, a false premise or a claim that does not hold",
+   "writer": "agent"
+  },
+  {
+   "harness": "claude-code",
+   "install_state": "ledger_hooks_absent",
+   "class": "judgement",
+   "signal": "the agent finds a misread, a false premise or a claim that does not hold",
+   "writer": "agent"
+  }
+ ]
+}

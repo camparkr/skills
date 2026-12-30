@@ -1,0 +1,1 @@
+{"line": "error", "at": "2026-10-18T01:00:01.123Z", "session": "session-alpha-0001", "harness": "claude-code", "stage": "malformed", "id": "none", "reason": "refused as malformed: at $.source: not one of [\"hook\", \"ledger\", \"agent\"]"}

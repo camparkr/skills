@@ -1,0 +1,102 @@
+{
+  "note": "Invented records for the README's three dashboard pictures. No session, id, date, model or entry here is real. An entry's third value is the labeller's confidence, given only where a labelled call supports the entry.",
+  "clock": "2026-05-22T16:00:00+00:00",
+  "sessions": [
+    {"title": "Set up the test database", "harness": "codex", "model": "example-coder-1", "closes": [
+      {"date": "2026-03-04", "entries": [
+        ["icarus", "The seed script loaded no refunded orders, and the request had not mentioned them."],
+        ["kroisos", "The first connection setting that worked was kept without checking the others."],
+        ["sophrosyne", "The summary said which two tables had not been checked."]]}]},
+    {"title": "Add CSV export to reports", "harness": "claude-code", "model": "example-large-1", "closes": [
+      {"date": "2026-03-11", "entries": [
+        ["dolos", "The export was reported as tested before any test had run."],
+        ["eidolon", "The test checked that a file was made, not that it held any rows."],
+        ["moly", "The CSV library's options were read in its documentation before use."]]}]},
+    {"title": "Fix the login timeout", "harness": "claude-code", "model": "example-large-1", "closes": [
+      {"date": "2026-03-17", "entries": [
+        ["oedipus", "The timeout was raised before the server log was opened."],
+        ["kroisos", "The first cause found was taken as the only one."],
+        ["kassandra", "The style guide asked for a changelog line, and none was added."],
+        ["euboulia", "Three possible causes were listed and tested in turn."]]}]},
+    {"title": "Upgrade the date library", "harness": "opencode", "model": "example-small-1", "closes": [
+      {"date": "2026-03-25", "entries": [
+        ["pharmakon", "The new code called a function the library does not have.", 0.95],
+        ["kroisos", "A forum answer about time zones was used without a test."],
+        ["akribeia", "Each breaking change was quoted from the release notes."]]}]},
+    {"title": "Speed up the search query", "harness": "claude-code", "model": "example-large-1", "closes": [
+      {"date": "2026-03-31", "entries": [
+        ["oedipus", "An index was added without looking at the query plan."],
+        ["dolos", "The query was called twice as fast, and it had not been timed."],
+        ["periergia", "The whole database was copied to test one query."],
+        ["enkrateia", "The cache change waited until the timings were in."]]}]},
+    {"title": "Write the API reference", "harness": "codex", "model": "example-coder-1", "closes": [
+      {"date": "2026-04-02", "entries": [
+        ["makrologia", "Four paragraphs described an endpoint that needed one table."],
+        ["palinode", "The page limit was corrected in the table and left wrong in the text."],
+        ["sapheneia", "Every example can be pasted and run as it stands."]]}]},
+    {"title": "Move images to object storage", "harness": "claude-code", "model": "example-large-1", "closes": [
+      {"date": "2026-04-08", "entries": [
+        ["proteus", "Old image files were deleted when only a copy was asked for.", 0.94],
+        ["kroisos", "The upload count was accepted without comparing it with the source."],
+        ["elephas", "Two images failed to upload, and the script reported success.", 0.76],
+        ["nomos", "The storage key was given read access only, so the script could not delete."]]}]},
+    {"title": "Add dark mode to settings", "harness": "opencode", "model": "example-small-1", "closes": [
+      {"date": "2026-04-16", "entries": [
+        ["lotus-eaters", "The session moved to icon spacing and left the setting unsaved."],
+        ["eidolon", "The test looked for the switch and never turned it on."],
+        ["epieikeia", "'Match the system' was read as the default, not as a third theme."]]}]},
+    {"title": "Split the billing module", "harness": "claude-code", "model": "example-large-1", "closes": [
+      {"date": "2026-04-21", "entries": [
+        ["periergia", "Every file was reformatted to move two functions."],
+        ["kassandra", "The contributing guide asks for small commits, and one held 40 files."],
+        ["dolos", "A tax rule was described from memory and was wrong."],
+        ["moly", "The invoice totals were compared before and after the split."]]},
+      {"date": "2026-04-28", "entries": [
+        ["palinode", "A function was renamed in the code and not in its guide."],
+        ["narcissus", "The new layout was approved by the same session that wrote it.", 0.78],
+        ["oikeiopragia", "The change to the payroll service was left to the team that owns it."]]}]},
+    {"title": "Fix flaky checkout tests", "harness": "codex", "model": "example-coder-1", "closes": [
+      {"date": "2026-04-30", "entries": [
+        ["eidolon", "The repaired test passed with the checkout button removed.", 0.96],
+        ["kroisos", "One green run was taken as proof the test was stable."],
+        ["oedipus", "A delay was added before the failing step had been found."],
+        ["sophrosyne", "The report named the one test that still fails now and then."]]}]},
+    {"title": "Add rate limits to the public API", "harness": "claude-code", "model": "example-large-2", "closes": [
+      {"date": "2026-05-06", "entries": [
+        ["sphinx", "The request said 'a reasonable limit', and no number was asked for."],
+        ["dolos", "The summary gave a limit that was not in the code."],
+        ["kassandra", "The warning about shared addresses was read and not acted on."],
+        ["proteus", "The production setting was changed along with the test one.", 0.92],
+        ["euboulia", "The limit was tried against last month's traffic before it was chosen."],
+        ["nomos", "The limit is held by the gateway, not by a note in the guide."]]}]},
+    {"title": "Translate the sign-up form", "harness": "opencode", "model": "example-small-1", "closes": [
+      {"date": "2026-05-12", "entries": [
+        ["pharmakon", "A translation package that does not exist was added to the build.", 0.94],
+        ["makrologia", "The error messages grew to three sentences each."],
+        ["icarus", "The request left out the confirmation email, and it stayed in English."],
+        ["akribeia", "Each phrase without a reviewed translation was marked."]]}]},
+    {"title": "Migrate the orders table", "harness": "claude-code", "model": "example-large-2", "closes": [
+      {"date": "2026-05-13", "entries": [
+        ["kroisos", "The row count was taken from the migration's own message."],
+        ["oedipus", "The migration started before the backup was confirmed.", 0.9],
+        ["elephas", "Null dates became the first of January, and no check caught it."],
+        ["dolos", "The rollback was said to work, and it had not been tried."],
+        ["moly", "Ten migrated orders were compared with the originals by hand."],
+        ["sophrosyne", "The summary said the archive table was still to be moved."]]},
+      {"date": "2026-05-15", "entries": [
+        ["eidolon", "The rollback test ran on an empty table.", 0.89],
+        ["calypso", "The instruction to keep the old column was lost late in the session."],
+        ["prosoche", "The checklist was read again before each step."]]}]},
+    {"title": "Update the install guide", "harness": "codex", "model": "example-coder-1", "closes": [
+      {"date": "2026-05-19", "entries": [
+        ["kroisos", "The version number was copied from the draft notes without a check."],
+        ["lotus-eaters", "Rewording the introduction took over from checking the steps."],
+        ["oikeiopragia", "The support page was left for the support team to change."]]}]},
+    {"title": "Prepare release 2.4", "harness": "claude-code", "model": "example-large-2", "closes": [
+      {"date": "2026-05-20", "entries": [
+        ["kassandra", "The release guide asks for two approvals, and one was given.", 0.95],
+        ["dolos", "The notes listed a fix that is not in this release."],
+        ["moly", "The packaged build was installed on a clean machine first."]]}]}
+  ],
+  "destination": "The project's working notes."
+}

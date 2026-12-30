@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 464" width="880" height="464" role="img" aria-labelledby="t d">
+<title id="t">Inside a session</title><desc id="d">Step 01, During the session: Records failures. One writer checks each failure row against a schema and withholds any credential it finds.; Step 02, At the close: Drafts the account. Jev labels the cleared calls. The agent drafts and a validator checks each item cites evidence.; Step 03, Your verdict: Keeps what you decide. You confirm or reject each item. Each is kept as an entry, and a later change sits beside it.; Step 04, On request: Reads the whole transcript. Cleared windows of turns go to Jev. Only the marks and the counts come back to the agent.</desc>
+<defs><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#737373"/><stop offset="1" stop-color="#737373" stop-opacity="0.05"/></linearGradient><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d1d9"/><stop offset="1" stop-color="#c9d1d9" stop-opacity="0.05"/></linearGradient></defs>
+<style>
+.bg{fill:#ffffff;stroke:#e5e5e5}.card{fill:#f5f5f5}.fg{fill:#0a0a0a}.mu{fill:#6b6b6b}.ln{stroke:#8a8a8a}.num{fill:url(#gl)}
+.f{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#30363d}.card{fill:#161b22}.fg{fill:#e6edf3}.mu{fill:#9198a1}.ln{stroke:#6e7681}.num{fill:url(#gd)}}
+</style>
+<rect class="bg" x="24" y="24" width="404" height="196" rx="16"/>
+<text class="f mu" x="48" y="58" font-size="13">Step 01 · During the session</text>
+<text class="f num" x="406" y="132" text-anchor="end" font-size="104" font-weight="800">1</text>
+<text class="f fg" x="48" y="160" font-size="18" font-weight="650">Records failures</text>
+<text class="f mu" x="48" y="186" font-size="14">One writer checks each failure row against a</text>
+<text class="f mu" x="48" y="206" font-size="14">schema and withholds any credential it finds.</text>
+<rect class="bg" x="452" y="24" width="404" height="196" rx="16"/>
+<text class="f mu" x="476" y="58" font-size="13">Step 02 · At the close</text>
+<text class="f num" x="834" y="132" text-anchor="end" font-size="104" font-weight="800">2</text>
+<text class="f fg" x="476" y="160" font-size="18" font-weight="650">Drafts the account</text>
+<text class="f mu" x="476" y="186" font-size="14">Jev labels the cleared calls. The agent drafts</text>
+<text class="f mu" x="476" y="206" font-size="14">and a validator checks each item cites evidence.</text>
+<rect class="bg" x="24" y="244" width="404" height="196" rx="16"/>
+<text class="f mu" x="48" y="278" font-size="13">Step 03 · Your verdict</text>
+<text class="f num" x="406" y="352" text-anchor="end" font-size="104" font-weight="800">3</text>
+<text class="f fg" x="48" y="380" font-size="18" font-weight="650">Keeps what you decide</text>
+<text class="f mu" x="48" y="406" font-size="14">You confirm or reject each item. Each is kept as</text>
+<text class="f mu" x="48" y="426" font-size="14">an entry, and a later change sits beside it.</text>
+<rect class="bg" x="452" y="244" width="404" height="196" rx="16"/>
+<text class="f mu" x="476" y="278" font-size="13">Step 04 · On request</text>
+<text class="f num" x="834" y="352" text-anchor="end" font-size="104" font-weight="800">4</text>
+<text class="f fg" x="476" y="380" font-size="18" font-weight="650">Reads the whole transcript</text>
+<text class="f mu" x="476" y="406" font-size="14">Cleared windows of turns go to Jev. Only the</text>
+<text class="f mu" x="476" y="426" font-size="14">marks and the counts come back to the agent.</text>
+</svg>

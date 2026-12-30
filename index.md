@@ -9,6 +9,8 @@ tags: [index, skill]
 
 The repository holds these skills:
 
+- `agent-ethics/`, which records an agent's failures as they happen and drafts an account of its conduct for you to
+  confirm or reject, with the skill's files listed in `agent-ethics/index.md`;
 - `dry-run/`, which tests a planned change before the change is merged, published or put to use, to find
   what the change would break, with the skill's files listed in `dry-run/index.md`;
 - `persona-judge/`, which reviews dedicated agent personas and scores each out of five stars, quoting every

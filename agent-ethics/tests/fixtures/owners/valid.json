@@ -1,0 +1,26 @@
+{
+  "description": "an example owner table",
+  "rows": [
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_present",
+      "class": "shell_exit_nonzero",
+      "signal": "the tool-failure event for the shell tool",
+      "writer": "hook"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_present",
+      "class": "subagent_failed",
+      "signal": "a failed return in the call ledger",
+      "writer": "ledger"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_present",
+      "class": "judgement",
+      "signal": "the agent recognises its own failure",
+      "writer": "agent"
+    }
+  ]
+}

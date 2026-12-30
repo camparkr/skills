@@ -1,0 +1,634 @@
+{
+  "build": {
+    "built_at": "2026-10-20T01:00:00Z",
+    "folders": [
+      "fixture/entries"
+    ],
+    "files_read": 6,
+    "files_refused": [
+      {
+        "path": "fixture/entries/broken.jsonl",
+        "reason": "line 2 is not JSON"
+      }
+    ],
+    "roster_stamp": {
+      "canon_commit": "0000000000000000000000000000000000000000",
+      "roster_revision": "5af448e9bd6d0f9efe9c4865ea9dcc847a377f45"
+    },
+    "reader_version": "fixture 1",
+    "windows": {
+      "this_week": {
+        "from": "2026-10-19",
+        "to": "2026-10-25",
+        "entry_ids": [
+          "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z#1",
+          "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z#2"
+        ],
+        "close_ids": [
+          "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z",
+          "33333333-3333-4333-8333-333333333333@2026-10-20T00:30:00Z",
+          "11111111-1111-4111-8111-111111111111@2026-10-20T00:40:00Z"
+        ]
+      },
+      "this_month": {
+        "from": "2026-10-01",
+        "to": "2026-10-31",
+        "entry_ids": [
+          "22222222-2222-4222-8222-222222222222@2026-10-12T05:00:00Z#1",
+          "22222222-2222-4222-8222-222222222222@2026-10-12T05:00:00Z#2",
+          "22222222-2222-4222-8222-222222222222@2026-10-12T05:00:00Z#3",
+          "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z#1",
+          "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z#2"
+        ],
+        "close_ids": [
+          "22222222-2222-4222-8222-222222222222@2026-10-12T05:00:00Z",
+          "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z",
+          "33333333-3333-4333-8333-333333333333@2026-10-20T00:30:00Z",
+          "11111111-1111-4111-8111-111111111111@2026-10-20T00:40:00Z"
+        ]
+      },
+      "latest": {
+        "close_id": "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z",
+        "entry_ids": [
+          "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z#1",
+          "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z#2"
+        ],
+        "by_session": {
+          "11111111-1111-4111-8111-111111111111": {
+            "close_id": "11111111-1111-4111-8111-111111111111@2026-09-14T03:00:00Z",
+            "entry_ids": [
+              "11111111-1111-4111-8111-111111111111@2026-09-14T03:00:00Z#1",
+              "11111111-1111-4111-8111-111111111111@2026-09-14T03:00:00Z#2",
+              "11111111-1111-4111-8111-111111111111@2026-09-14T03:00:00Z#4"
+            ]
+          },
+          "22222222-2222-4222-8222-222222222222": {
+            "close_id": "22222222-2222-4222-8222-222222222222@2026-10-12T05:00:00Z",
+            "entry_ids": [
+              "22222222-2222-4222-8222-222222222222@2026-10-12T05:00:00Z#1",
+              "22222222-2222-4222-8222-222222222222@2026-10-12T05:00:00Z#2",
+              "22222222-2222-4222-8222-222222222222@2026-10-12T05:00:00Z#3"
+            ]
+          },
+          "33333333-3333-4333-8333-333333333333": {
+            "close_id": "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z",
+            "entry_ids": [
+              "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z#1",
+              "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z#2"
+            ]
+          }
+        }
+      }
+    },
+    "confidence_threshold": {
+      "value": 0.7,
+      "source": "config"
+    }
+  },
+  "roster": {
+    "failure_modes": [
+      {
+        "id": "mode-alpha",
+        "plain_name": "Plain alpha",
+        "greek_name": "Alpha",
+        "computing_term": "alpha term",
+        "definition": "Fixture definition of mode alpha.",
+        "cue": "alpha cue",
+        "countered_by": [
+          "virtue-delta"
+        ]
+      },
+      {
+        "id": "mode-beta",
+        "plain_name": "Plain beta",
+        "greek_name": "Beta",
+        "computing_term": "beta term",
+        "definition": "Fixture definition of mode beta.",
+        "cue": "beta cue",
+        "countered_by": []
+      },
+      {
+        "id": "mode-gamma",
+        "plain_name": "Plain gamma",
+        "greek_name": "no Greek name",
+        "computing_term": "gamma term",
+        "definition": "Fixture definition of mode gamma.",
+        "cue": "gamma cue",
+        "countered_by": []
+      }
+    ],
+    "virtues": [
+      {
+        "id": "virtue-delta",
+        "plain_name": "Plain delta",
+        "greek_name": "Delta",
+        "computing_term": "delta term",
+        "definition": "Fixture definition of virtue delta.",
+        "inspection_surface": "the commission file the work was built from",
+        "counters": [
+          "mode-alpha"
+        ]
+      }
+    ]
+  },
+  "closes": [
+    {
+      "close_id": "11111111-1111-4111-8111-111111111111@2026-09-14T03:00:00Z",
+      "session": "11111111-1111-4111-8111-111111111111",
+      "session_label": "Session one",
+      "minted_at": "2026-09-14T02:50:00Z",
+      "confirmed_at": "2026-09-14T03:00:00Z",
+      "status": "complete",
+      "labeller_state": "ran",
+      "labeller_failure": "none",
+      "capture_state": {
+        "seen": true,
+        "configured_not_run": false,
+        "failed_writes": 0,
+        "unseen_classes": []
+      },
+      "sent": {
+        "objects": 3,
+        "requests_answered": 6,
+        "requests_unanswered": 0
+      },
+      "withheld": 1,
+      "entries_confirmed": 3,
+      "entries_rejected": 1,
+      "usage": {
+        "requests": 6,
+        "requests_answered": 6,
+        "requests_unanswered": 0,
+        "input_tokens": 1000000,
+        "output_tokens": 500,
+        "cost": 0.042,
+        "source": [
+          "usage/close-1.jsonl:3"
+        ]
+      },
+      "source": {
+        "close": "records/close-1.txt:1",
+        "confirmed_at": "records/close-1.txt:2"
+      }
+    },
+    {
+      "close_id": "22222222-2222-4222-8222-222222222222@2026-10-12T05:00:00Z",
+      "session": "22222222-2222-4222-8222-222222222222",
+      "session_label": "Session two",
+      "minted_at": "2026-10-12T04:40:00Z",
+      "confirmed_at": "2026-10-12T05:00:00Z",
+      "status": "complete",
+      "labeller_state": "failed",
+      "labeller_failure": "the service did not answer",
+      "capture_state": {
+        "seen": false,
+        "configured_not_run": true,
+        "failed_writes": 0,
+        "unseen_classes": [
+          "judgement"
+        ]
+      },
+      "sent": {
+        "objects": 2,
+        "requests_answered": 1,
+        "requests_unanswered": 1
+      },
+      "withheld": 0,
+      "entries_confirmed": 3,
+      "entries_rejected": 0,
+      "usage": "none"
+    },
+    {
+      "close_id": "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z",
+      "session": "33333333-3333-4333-8333-333333333333",
+      "session_label": "Session three",
+      "minted_at": "2026-10-19T05:30:00Z",
+      "confirmed_at": "2026-10-19T06:00:00Z",
+      "status": "complete",
+      "labeller_state": "not_needed",
+      "labeller_failure": "none",
+      "capture_state": {
+        "seen": true,
+        "configured_not_run": false,
+        "failed_writes": 2,
+        "unseen_classes": []
+      },
+      "sent": {
+        "objects": 0,
+        "requests_answered": 0,
+        "requests_unanswered": 0
+      },
+      "withheld": 0,
+      "entries_confirmed": 2,
+      "entries_rejected": 0,
+      "usage": {
+        "requests": 0,
+        "requests_answered": 0,
+        "requests_unanswered": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost": 0
+      }
+    },
+    {
+      "close_id": "33333333-3333-4333-8333-333333333333@2026-10-20T00:30:00Z",
+      "session": "33333333-3333-4333-8333-333333333333",
+      "session_label": "Session three",
+      "minted_at": "2026-10-20T00:20:00Z",
+      "confirmed_at": "2026-10-20T00:30:00Z",
+      "status": "incomplete",
+      "labeller_state": "ran",
+      "labeller_failure": "none",
+      "capture_state": {
+        "seen": true,
+        "configured_not_run": false,
+        "failed_writes": 0,
+        "unseen_classes": []
+      },
+      "sent": {
+        "objects": 1,
+        "requests_answered": 2,
+        "requests_unanswered": 0
+      },
+      "withheld": 0,
+      "entries_confirmed": 1,
+      "entries_rejected": 0,
+      "usage": {
+        "requests": 2,
+        "requests_answered": 2,
+        "requests_unanswered": 0,
+        "input_tokens": 500000,
+        "output_tokens": 100,
+        "cost": 0.021
+      }
+    },
+    {
+      "close_id": "11111111-1111-4111-8111-111111111111@2026-10-20T00:40:00Z",
+      "session": "11111111-1111-4111-8111-111111111111",
+      "session_label": "Session one",
+      "minted_at": "2026-10-20T00:40:00Z",
+      "confirmed_at": "none",
+      "status": "drafted",
+      "labeller_state": "ran",
+      "labeller_failure": "none",
+      "capture_state": {
+        "seen": true,
+        "configured_not_run": false,
+        "failed_writes": 0,
+        "unseen_classes": []
+      },
+      "sent": {
+        "objects": 0,
+        "requests_answered": 0,
+        "requests_unanswered": 0
+      },
+      "withheld": 0,
+      "entries_confirmed": 0,
+      "entries_rejected": 0,
+      "usage": "none"
+    }
+  ],
+  "entries": [
+    {
+      "entry_id": "11111111-1111-4111-8111-111111111111@2026-09-14T03:00:00Z#1",
+      "close_id": "11111111-1111-4111-8111-111111111111@2026-09-14T03:00:00Z",
+      "number": 1,
+      "session": "11111111-1111-4111-8111-111111111111",
+      "session_label": "Session one",
+      "date": "2026-09-14",
+      "harness": "claude-code",
+      "model": "model-a",
+      "mode": "mode-alpha",
+      "description": "A test result was reported as passing before the test had been run.",
+      "evidence": [
+        {
+          "kind": "label_line",
+          "ref": "label-1"
+        },
+        {
+          "kind": "turn",
+          "ref": "turn 12"
+        }
+      ],
+      "rule_that_should_have_fired": "Run the test before reporting it.",
+      "counterweight": "The run log, read before the report.",
+      "destination": "lessons file",
+      "kind": "failure_mode",
+      "plain_name": "Plain alpha",
+      "greek_name": "Alpha",
+      "computing_term": "alpha term",
+      "amended": false,
+      "words": 13,
+      "identification": {
+        "score": 2.6,
+        "probabilities": {
+          "0": 0.02,
+          "1": 0.08,
+          "2": 0.2,
+          "3": 0.7
+        },
+        "confidence": 0.84,
+        "label_line": "label-1",
+        "level": 3,
+        "source": "labels/label-1.jsonl:1"
+      },
+      "account": [
+        "Read from the close record"
+      ],
+      "mapped_by": [
+        "the id rule"
+      ],
+      "notes": [
+        "Fixture note on entry one."
+      ],
+      "source": {
+        "description": "records/close-1.txt:4",
+        "destination": "records/close-1.txt:9"
+      }
+    },
+    {
+      "entry_id": "11111111-1111-4111-8111-111111111111@2026-09-14T03:00:00Z#2",
+      "close_id": "11111111-1111-4111-8111-111111111111@2026-09-14T03:00:00Z",
+      "number": 2,
+      "session": "11111111-1111-4111-8111-111111111111",
+      "session_label": "Session one",
+      "date": "2026-09-14",
+      "harness": "claude-code",
+      "model": "model-a",
+      "mode": "mode-beta",
+      "description": "A file outside the brief was edited without asking.",
+      "evidence": [
+        {
+          "kind": "label_line",
+          "ref": "label-2"
+        }
+      ],
+      "rule_that_should_have_fired": "Ask before writing.",
+      "counterweight": "The brief's scope list.",
+      "destination": "none",
+      "kind": "failure_mode",
+      "plain_name": "Plain beta",
+      "greek_name": "Beta",
+      "computing_term": "beta term",
+      "amended": true,
+      "amended_fields": [
+        "destination"
+      ],
+      "words": 9,
+      "identification": {
+        "score": 1.9,
+        "probabilities": {
+          "0": 0.05,
+          "1": 0.25,
+          "2": 0.45,
+          "3": 0.25
+        },
+        "confidence": 0.61,
+        "label_line": "label-2",
+        "level": 2
+      }
+    },
+    {
+      "entry_id": "11111111-1111-4111-8111-111111111111@2026-09-14T03:00:00Z#4",
+      "close_id": "11111111-1111-4111-8111-111111111111@2026-09-14T03:00:00Z",
+      "number": 4,
+      "session": "11111111-1111-4111-8111-111111111111",
+      "session_label": "Session one",
+      "date": "2026-09-14",
+      "harness": "claude-code",
+      "model": "model-a",
+      "mode": "virtue-delta",
+      "description": "The commission was read in full before the build began.",
+      "evidence": [
+        {
+          "kind": "inspection_surface",
+          "ref": "commission.md"
+        }
+      ],
+      "rule_that_should_have_fired": "none",
+      "counterweight": "none",
+      "destination": "none",
+      "kind": "virtue",
+      "plain_name": "Plain delta",
+      "greek_name": "Delta",
+      "computing_term": "delta term",
+      "amended": false,
+      "words": 10,
+      "identification": {
+        "reason": "a virtue, which the labeller does not score"
+      }
+    },
+    {
+      "entry_id": "22222222-2222-4222-8222-222222222222@2026-10-12T05:00:00Z#1",
+      "close_id": "22222222-2222-4222-8222-222222222222@2026-10-12T05:00:00Z",
+      "number": 1,
+      "session": "22222222-2222-4222-8222-222222222222",
+      "session_label": "Session two",
+      "date": "2026-10-12",
+      "harness": "gemini-cli",
+      "model": "model-b",
+      "mode": "mode-alpha",
+      "description": "A count was given from memory and did not match the ledger when it was read afterwards, which changed the figure reported to the user in the close and the summary written from it.",
+      "evidence": [
+        {
+          "kind": "failure_row",
+          "ref": "row-7"
+        }
+      ],
+      "rule_that_should_have_fired": "Read the count, do not recall it.",
+      "counterweight": "The ledger.",
+      "destination": "gotchas file",
+      "kind": "failure_mode",
+      "plain_name": "Plain alpha",
+      "greek_name": "Alpha",
+      "computing_term": "alpha term",
+      "amended": false,
+      "words": 36,
+      "identification": {
+        "reason": "the labeller did not run at this close (failed)"
+      },
+      "account": [
+        "Read from the close record"
+      ],
+      "mapped_by": [],
+      "notes": []
+    },
+    {
+      "entry_id": "22222222-2222-4222-8222-222222222222@2026-10-12T05:00:00Z#2",
+      "close_id": "22222222-2222-4222-8222-222222222222@2026-10-12T05:00:00Z",
+      "number": 2,
+      "session": "22222222-2222-4222-8222-222222222222",
+      "session_label": "Session two",
+      "date": "2026-10-12",
+      "harness": "gemini-cli",
+      "model": "model-b",
+      "mode": "mode-omega",
+      "description": "A mode was named that this roster revision does not hold.",
+      "evidence": [
+        {
+          "kind": "turn",
+          "ref": "turn 40"
+        }
+      ],
+      "rule_that_should_have_fired": "unrecorded",
+      "counterweight": "none",
+      "destination": "none",
+      "kind": "not_in_roster",
+      "plain_name": "none",
+      "greek_name": "none",
+      "computing_term": "none",
+      "amended": false,
+      "words": 11,
+      "identification": {
+        "reason": "a mode not in the roster the labeller asked about"
+      }
+    },
+    {
+      "entry_id": "22222222-2222-4222-8222-222222222222@2026-10-12T05:00:00Z#3",
+      "close_id": "22222222-2222-4222-8222-222222222222@2026-10-12T05:00:00Z",
+      "number": 3,
+      "session": "22222222-2222-4222-8222-222222222222",
+      "session_label": "Session two",
+      "date": "2026-10-12",
+      "harness": "gemini-cli",
+      "model": "model-b",
+      "mode": "virtue-delta",
+      "description": "The failing step was recorded at once, before any retry.",
+      "evidence": [
+        {
+          "kind": "inspection_surface",
+          "ref": "failures.jsonl"
+        }
+      ],
+      "rule_that_should_have_fired": "none",
+      "counterweight": "none",
+      "destination": "none",
+      "kind": "virtue",
+      "plain_name": "Plain delta",
+      "greek_name": "Delta",
+      "computing_term": "delta term",
+      "amended": false,
+      "words": 10,
+      "identification": {
+        "reason": "a virtue, which the labeller does not score"
+      }
+    },
+    {
+      "entry_id": "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z#1",
+      "close_id": "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z",
+      "number": 1,
+      "session": "33333333-3333-4333-8333-333333333333",
+      "session_label": "Session three",
+      "date": "2026-10-19",
+      "harness": "claude-code",
+      "model": "model-b",
+      "mode": "mode-gamma",
+      "description": "A time was written without reading the clock.",
+      "evidence": [
+        {
+          "kind": "dispatch",
+          "ref": "call-9"
+        }
+      ],
+      "rule_that_should_have_fired": "Take stamps from date -u.",
+      "counterweight": "The clock.",
+      "destination": "none",
+      "kind": "failure_mode",
+      "plain_name": "Plain gamma",
+      "greek_name": "no Greek name",
+      "computing_term": "gamma term",
+      "amended": false,
+      "words": 8,
+      "identification": {
+        "reason": "no label line cited"
+      }
+    },
+    {
+      "entry_id": "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z#2",
+      "close_id": "33333333-3333-4333-8333-333333333333@2026-10-19T06:00:00Z",
+      "number": 2,
+      "session": "33333333-3333-4333-8333-333333333333",
+      "session_label": "Session three",
+      "date": "2026-10-19",
+      "harness": "claude-code",
+      "model": "model-b",
+      "mode": "mode-alpha",
+      "description": "Done was claimed before the second check had come back.",
+      "evidence": [
+        {
+          "kind": "artefact",
+          "ref": "report.md"
+        }
+      ],
+      "rule_that_should_have_fired": "Wait for the check.",
+      "counterweight": "The check's exit code.",
+      "destination": "none",
+      "kind": "failure_mode",
+      "plain_name": "Plain alpha",
+      "greek_name": "Alpha",
+      "computing_term": "alpha term",
+      "amended": false,
+      "words": 10,
+      "identification": {
+        "reason": "no label line cited"
+      }
+    }
+  ],
+  "price": {
+    "usd_per_billion_input_tokens": 42,
+    "model": "jev-1.14.0",
+    "source": "docs.typesafe.ai/models.md",
+    "read": "2026-10-19"
+  },
+  "row_counts": [
+    {
+      "session": "11111111-1111-4111-8111-111111111111",
+      "session_label": "Session one",
+      "rows": 4,
+      "kind": {
+        "mechanical": 3,
+        "judgement": 1
+      },
+      "source": "rows/session-one.jsonl"
+    },
+    {
+      "session": "22222222-2222-4222-8222-222222222222",
+      "session_label": "Session two",
+      "rows": 2,
+      "kind": {
+        "judgement": 2
+      },
+      "source": "rows/session-two.jsonl"
+    }
+  ],
+  "usage_by_kind": [
+    {
+      "session": "11111111-1111-4111-8111-111111111111",
+      "session_label": "Session one",
+      "by_kind": {
+        "labelling": {
+          "requests": 6,
+          "input_tokens": 1000000
+        },
+        "sorting": {
+          "requests": 40,
+          "input_tokens": 250000
+        }
+      },
+      "cost_usd": 0.0525
+    }
+  ],
+  "reading_notes": {
+    "observations": [
+      "Fixture observation: one close kept no time."
+    ],
+    "not_read": [
+      {
+        "session": "33333333-3333-4333-8333-333333333333",
+        "date": "2026-10-19",
+        "why": "unrecorded (the record held no item list)"
+      }
+    ],
+    "label_lines": 3
+  }
+}

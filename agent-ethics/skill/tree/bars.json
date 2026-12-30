@@ -1,0 +1,14 @@
+{
+ "description": "The tree's own bars, frozen with its question files: a group is 'no' under group.no_under of the Choice's share and 'yes' at group.yes_at, and 'yes' where a kept Noul for it is at kept_yes_at or more; kept names each kept Noul's group. The runner-up branch's bars are in runner-up-branch.json only.",
+ "group": {
+  "no_under": 0.02,
+  "yes_at": 0.8
+ },
+ "kept_yes_at": 0.9,
+ "kept": {
+  "instruction_evidence": "instruction",
+  "stated_evidence": "stated",
+  "acted_remit": "acted",
+  "kroisos_unchecked": "stated"
+ }
+}

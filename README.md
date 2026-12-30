@@ -7,6 +7,7 @@ The collection holds these skills:
 
 | Skill | What the skill does |
 |---|---|
+| [*agent-ethics*](agent-ethics/) | Records an agent's failures as they happen, then drafts an account of how it behaved, citing its evidence. You confirm or reject every item. Pre-release. |
 | [*dry-run*](dry-run/) | Tests a planned change before the change is merged, published or put to use, to find what the change would break. Every check must first show that the check can fail, and the agent commits its predictions before looking. |
 | [*persona-judge*](persona-judge/) | Reviews dedicated agent personas, such as subagents and custom agents, and scores each out of five stars. Every line that lowered the score is quoted, and no file is changed. |
 | [*agent-identity*](agent-identity/) | Shows what an agent may reach, and who answers for it, from its definition file. It scores each file on nine questions, quotes the lines behind the score and changes no file. Pre-release. |

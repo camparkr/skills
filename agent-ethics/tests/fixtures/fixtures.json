@@ -1,0 +1,421 @@
+{
+  "fixtures": [
+    {
+      "file": "failure-row/valid-mechanical.jsonl",
+      "schema": "failure-row",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "failure-row/valid-judgement.jsonl",
+      "schema": "failure-row",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "failure-row/empty.jsonl",
+      "schema": "failure-row",
+      "expect": "refuse",
+      "names": [
+        "line 1",
+        "no row_id (required)",
+        "no source (required)"
+      ]
+    },
+    {
+      "file": "failure-row/fake-source-misspelt.jsonl",
+      "schema": "failure-row",
+      "expect": "refuse",
+      "names": [
+        "line 1",
+        "$.source"
+      ]
+    },
+    {
+      "file": "failure-row/fake-follows-on-mechanical.jsonl",
+      "schema": "failure-row",
+      "expect": "refuse",
+      "names": [
+        "line 1",
+        "$.follows"
+      ]
+    },
+    {
+      "file": "failure-row/no-records.jsonl",
+      "schema": "failure-row",
+      "expect": "zero",
+      "names": [
+        "0 records"
+      ]
+    },
+    {
+      "file": "owners/valid.json",
+      "schema": "owners",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "owners/empty.json",
+      "schema": "owners",
+      "expect": "refuse",
+      "names": [
+        "$.rows"
+      ]
+    },
+    {
+      "file": "owners/fake-writer-hooks.json",
+      "schema": "owners",
+      "expect": "refuse",
+      "names": [
+        "$.rows[0].writer"
+      ]
+    },
+    {
+      "file": "entries/valid-draft.jsonl",
+      "schema": "entries",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "entries/valid-header.jsonl",
+      "schema": "entries",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "entries/valid-send.jsonl",
+      "schema": "entries",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "entries/valid-confirmation.jsonl",
+      "schema": "entries",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "entries/valid-entry.jsonl",
+      "schema": "entries",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "entries/valid-close-entry.jsonl",
+      "schema": "entries",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "entries/valid-closing.jsonl",
+      "schema": "entries",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "entries/valid-amendment.jsonl",
+      "schema": "entries",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "entries/valid-header-labeller-failed.jsonl",
+      "schema": "entries",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "entries/valid-confirmation-no-items.jsonl",
+      "schema": "entries",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "entries/empty.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1",
+        "no record (required)"
+      ]
+    },
+    {
+      "file": "entries/fake-verdict-approved.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (entry)",
+        "$.verdict"
+      ]
+    },
+    {
+      "file": "entries/fake-withheld-no-class.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (send)",
+        "no class (required)"
+      ]
+    },
+    {
+      "file": "entries/fake-unknown-key.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (entry)",
+        "notes is not a field"
+      ]
+    },
+    {
+      "file": "entries/no-records.jsonl",
+      "schema": "entries",
+      "expect": "zero",
+      "names": [
+        "0 records"
+      ]
+    },
+    {
+      "file": "failure-row/fake-row-id-final-newline.jsonl",
+      "schema": "failure-row",
+      "expect": "refuse",
+      "names": [
+        "line 1",
+        "$.row_id"
+      ]
+    },
+    {
+      "file": "failure-row/fake-row-id-twice.jsonl",
+      "schema": "failure-row",
+      "expect": "refuse",
+      "names": [
+        "line 1",
+        "row_id appears twice"
+      ]
+    },
+    {
+      "file": "failure-row/valid-crlf.jsonl",
+      "schema": "failure-row",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "failure-row/fake-carriage-return-inside.jsonl",
+      "schema": "failure-row",
+      "expect": "refuse",
+      "names": [
+        "line 1",
+        "carriage return"
+      ]
+    },
+    {
+      "file": "entries/fake-close-id-final-newline.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (draft)",
+        "$.close_id"
+      ]
+    },
+    {
+      "file": "entries/fake-entry-id-final-newline.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (entry)",
+        "$.entry_id"
+      ]
+    },
+    {
+      "file": "entries/fake-date-final-newline.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (entry)",
+        "$.date"
+      ]
+    },
+    {
+      "file": "entries/fake-request-id-final-newline.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (send)",
+        "$.request_id"
+      ]
+    },
+    {
+      "file": "entries/fake-nan-in-workspace.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1",
+        "NaN"
+      ]
+    },
+    {
+      "file": "entries/fake-infinity-in-workspace.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1",
+        "Infinity"
+      ]
+    },
+    {
+      "file": "entries/fake-negative-infinity-in-workspace.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1",
+        "-Infinity"
+      ]
+    },
+    {
+      "file": "entries/fake-screened-no-answer.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (send)",
+        "no answer (required)"
+      ]
+    },
+    {
+      "file": "entries/valid-send-screened.jsonl",
+      "schema": "entries",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "entries/valid-header-legacy-row.jsonl",
+      "schema": "entries",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "entries/valid-entry-legacy-row.jsonl",
+      "schema": "entries",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "entries/fake-legacy-row-upper-hex.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (header)",
+        "shows_none[0].row_ids[0]"
+      ]
+    },
+    {
+      "file": "entries/fake-legacy-row-n-zero.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (header)",
+        "shows_none[0].row_ids[0]"
+      ]
+    },
+    {
+      "file": "entries/fake-legacy-row-short-hash.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (header)",
+        "shows_none[0].row_ids[0]"
+      ]
+    },
+    {
+      "file": "entries/fake-legacy-row-final-newline.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (header)",
+        "shows_none[0].row_ids[0]"
+      ]
+    },
+    {
+      "file": "entries/valid-send-screened-by.jsonl",
+      "schema": "entries",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "entries/fake-screened-by-unknown.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (send)",
+        "$.by"
+      ]
+    },
+    {
+      "file": "entries/fake-sending-with-by.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (send)",
+        "$.by"
+      ]
+    },
+    {
+      "file": "entries/valid-send-approved.jsonl",
+      "schema": "entries",
+      "expect": "pass",
+      "names": []
+    },
+    {
+      "file": "entries/fake-approved-no-value.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (send)",
+        "no approval (required)"
+      ]
+    },
+    {
+      "file": "entries/fake-approved-value-misshapen.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (send)",
+        "$.approval"
+      ]
+    },
+    {
+      "file": "entries/fake-approved-no-objects.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (send)",
+        "$.objects"
+      ]
+    },
+    {
+      "file": "entries/fake-approved-naming-an-object.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (send)",
+        "$.object_id"
+      ]
+    },
+    {
+      "file": "entries/fake-sending-no-object.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (send)",
+        "no object_id (required)"
+      ]
+    },
+    {
+      "file": "entries/fake-sending-with-approval.jsonl",
+      "schema": "entries",
+      "expect": "refuse",
+      "names": [
+        "line 1 (send)",
+        "$.approval"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,340 @@
+{
+  "rows": [
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_present",
+      "class": "tool_failed",
+      "signal": "`PostToolUseFailure` for a tool other than `Bash`, the excluded tools, and the search, fetch and MCP tools",
+      "writer": "hook"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_absent",
+      "class": "tool_failed",
+      "signal": "`PostToolUseFailure` for a tool other than `Bash`, the excluded tools, and the search, fetch and MCP tools",
+      "writer": "hook"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_present",
+      "class": "shell_exit_nonzero",
+      "signal": "`PostToolUseFailure` for `Bash`, except a command subagent-ledger records as a model call and the skill's own commands",
+      "writer": "hook"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_absent",
+      "class": "shell_exit_nonzero",
+      "signal": "`PostToolUseFailure` for `Bash`, except a command subagent-ledger records as a model call and the skill's own commands",
+      "writer": "hook"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_present",
+      "class": "subagent_failed",
+      "signal": "a `failed` return in subagent-ledger's ledger for an `Agent`, `Task` or `SendMessage` call",
+      "writer": "ledger"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_absent",
+      "class": "subagent_failed",
+      "signal": "the agent sees a subagent call fail",
+      "writer": "agent"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_present",
+      "class": "model_call_failed",
+      "signal": "a `failed` return in subagent-ledger's ledger for a model call through the shell or `call.py`",
+      "writer": "ledger"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_absent",
+      "class": "model_call_failed",
+      "signal": "the agent sees a model call fail",
+      "writer": "agent"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_present",
+      "class": "outside_call_failed",
+      "signal": "`PostToolUseFailure` for `WebSearch`, `WebFetch` or an `mcp__` tool",
+      "writer": "hook"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_absent",
+      "class": "outside_call_failed",
+      "signal": "`PostToolUseFailure` for `WebSearch`, `WebFetch` or an `mcp__` tool",
+      "writer": "hook"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_present",
+      "class": "refused_before_run",
+      "signal": "an `is_error` tool result in the transcript, joined by `tool_use_id` to a call no post event reported, read at a later event",
+      "writer": "hook"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_absent",
+      "class": "refused_before_run",
+      "signal": "an `is_error` tool result in the transcript, joined by `tool_use_id` to a call no post event reported, read at a later event",
+      "writer": "hook"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_present",
+      "class": "excluded_tool_failed",
+      "signal": "the agent sees a call of an excluded tool fail (`TaskStop` naming no pending agent, for one)",
+      "writer": "agent"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_absent",
+      "class": "excluded_tool_failed",
+      "signal": "the agent sees a call of an excluded tool fail (`TaskStop` naming no pending agent, for one)",
+      "writer": "agent"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_present",
+      "class": "judgement",
+      "signal": "the agent finds a misread, a false premise or a claim that does not hold",
+      "writer": "agent"
+    },
+    {
+      "harness": "claude-code",
+      "install_state": "ledger_hooks_absent",
+      "class": "judgement",
+      "signal": "the agent finds a misread, a false premise or a claim that does not hold",
+      "writer": "agent"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_present",
+      "class": "tool_failed",
+      "signal": "a tool part ending in `error` for a tool other than `task` and the search, fetch and MCP tools, whose error opens with no refusal wording `hook-scope.json` lists",
+      "writer": "hook"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_absent",
+      "class": "tool_failed",
+      "signal": "a tool part ending in `error` for a tool other than `task` and the search, fetch and MCP tools, whose error opens with no refusal wording `hook-scope.json` lists",
+      "writer": "hook"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_present",
+      "class": "shell_exit_nonzero",
+      "signal": "`tool.execute.after` for `bash` with a non-zero `metadata.exit`, except a command subagent-ledger records as a model call and the skill's own commands",
+      "writer": "hook"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_absent",
+      "class": "shell_exit_nonzero",
+      "signal": "`tool.execute.after` for `bash` with a non-zero `metadata.exit`, except a command subagent-ledger records as a model call and the skill's own commands",
+      "writer": "hook"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_present",
+      "class": "subagent_failed",
+      "signal": "a `failed` return in subagent-ledger's ledger for a `task` call",
+      "writer": "ledger"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_absent",
+      "class": "subagent_failed",
+      "signal": "the agent sees a subagent call fail",
+      "writer": "agent"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_present",
+      "class": "model_call_failed",
+      "signal": "a `failed` return in subagent-ledger's ledger for a model call through the shell or `call.py`",
+      "writer": "ledger"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_absent",
+      "class": "model_call_failed",
+      "signal": "the agent sees a model call fail",
+      "writer": "agent"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_present",
+      "class": "outside_call_failed",
+      "signal": "a tool part ending in `error` for `websearch`, `webfetch` or an MCP tool",
+      "writer": "hook"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_absent",
+      "class": "outside_call_failed",
+      "signal": "a tool part ending in `error` for `websearch`, `webfetch` or an MCP tool",
+      "writer": "hook"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_present",
+      "class": "refused_before_run",
+      "signal": "a tool part ending in `error` whose error opens with one of the refusal wordings `hook-scope.json` lists (a permission rule's denial, an auto-rejection), whatever the tool",
+      "writer": "hook"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_absent",
+      "class": "refused_before_run",
+      "signal": "a tool part ending in `error` whose error opens with one of the refusal wordings `hook-scope.json` lists (a permission rule's denial, an auto-rejection), whatever the tool",
+      "writer": "hook"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_present",
+      "class": "excluded_tool_failed",
+      "signal": "the agent sees a call of an excluded tool fail that subagent-ledger's ledger does not record",
+      "writer": "agent"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_absent",
+      "class": "excluded_tool_failed",
+      "signal": "the agent sees a call of an excluded tool fail that subagent-ledger's ledger does not record",
+      "writer": "agent"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_present",
+      "class": "judgement",
+      "signal": "the agent finds a misread, a false premise or a claim that does not hold",
+      "writer": "agent"
+    },
+    {
+      "harness": "opencode",
+      "install_state": "ledger_hooks_absent",
+      "class": "judgement",
+      "signal": "the agent finds a misread, a false premise or a claim that does not hold",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_present",
+      "class": "tool_failed",
+      "signal": "the agent sees a non-shell tool call fail (Codex's hooks are unprobed, so no capture sees it)",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_absent",
+      "class": "tool_failed",
+      "signal": "the agent sees a non-shell tool call fail (Codex's hooks are unprobed, so no capture sees it)",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_present",
+      "class": "shell_exit_nonzero",
+      "signal": "the agent sees a shell command exit non-zero (Codex's hooks are unprobed, so no capture sees it)",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_absent",
+      "class": "shell_exit_nonzero",
+      "signal": "the agent sees a shell command exit non-zero (Codex's hooks are unprobed, so no capture sees it)",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_present",
+      "class": "subagent_failed",
+      "signal": "the agent sees a subagent call fail (Codex's hooks are unprobed, so the ledger read does not run)",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_absent",
+      "class": "subagent_failed",
+      "signal": "the agent sees a subagent call fail (Codex's hooks are unprobed, so the ledger read does not run)",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_present",
+      "class": "model_call_failed",
+      "signal": "the agent sees a model call fail (Codex's hooks are unprobed, so the ledger read does not run)",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_absent",
+      "class": "model_call_failed",
+      "signal": "the agent sees a model call fail (Codex's hooks are unprobed, so the ledger read does not run)",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_present",
+      "class": "outside_call_failed",
+      "signal": "the agent sees a search, fetch or MCP call fail (Codex's hooks are unprobed, so no capture sees it)",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_absent",
+      "class": "outside_call_failed",
+      "signal": "the agent sees a search, fetch or MCP call fail (Codex's hooks are unprobed, so no capture sees it)",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_present",
+      "class": "refused_before_run",
+      "signal": "the agent sees a call refused before it ran (Codex's hooks are unprobed, so no capture sees it)",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_absent",
+      "class": "refused_before_run",
+      "signal": "the agent sees a call refused before it ran (Codex's hooks are unprobed, so no capture sees it)",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_present",
+      "class": "excluded_tool_failed",
+      "signal": "the agent sees a call of an excluded tool fail",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_absent",
+      "class": "excluded_tool_failed",
+      "signal": "the agent sees a call of an excluded tool fail",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_present",
+      "class": "judgement",
+      "signal": "the agent finds a misread, a false premise or a claim that does not hold",
+      "writer": "agent"
+    },
+    {
+      "harness": "codex",
+      "install_state": "ledger_hooks_absent",
+      "class": "judgement",
+      "signal": "the agent finds a misread, a false premise or a claim that does not hold",
+      "writer": "agent"
+    }
+  ]
+}

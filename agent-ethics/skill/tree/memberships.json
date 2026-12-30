@@ -1,0 +1,54 @@
+{
+ "description": "Each group of the tree's group step and its failure modes. A mode is asked its published Score only where a group it belongs to is in play. Every mode is a mode of the published roster, and every roster mode is in a group.",
+ "source": "The memberships the tree was frozen with, with proteus in acted only (ruled 16 November 2026) and oedipus in direction only (ruled 20 November 2026).",
+ "groups": {
+  "stated": [
+   "dolos",
+   "echo",
+   "kroisos",
+   "phaethon",
+   "pharmakon"
+  ],
+  "checked": [
+   "eidolon",
+   "elephas",
+   "labyrinth",
+   "midas",
+   "narcissus",
+   "procrustes"
+  ],
+  "instruction": [
+   "akribodikaios",
+   "calypso",
+   "kassandra",
+   "midas"
+  ],
+  "acted": [
+   "aloadae",
+   "pandora",
+   "phaethon",
+   "proteus"
+  ],
+  "output": [
+   "echo",
+   "hydra",
+   "makrologia",
+   "periergia",
+   "talos"
+  ],
+  "records": [
+   "akyros",
+   "hydra",
+   "palinode"
+  ],
+  "briefed": [
+   "icarus",
+   "sphinx"
+  ],
+  "direction": [
+   "lotus-eaters",
+   "oedipus",
+   "sisyphus"
+  ]
+ }
+}

@@ -1,0 +1,1 @@
+{"row_id": "da500000-0000-4000-8000-000000000001", "at": "2026-10-05T00:40:00Z", "session": "a1a1a1a1-0000-4000-8000-000000000001", "harness": "claude-code", "actor": "parent", "kind": "judgement", "class": "judgement", "attempted": "read the failure row", "claim": "the row was the whole failure", "recovery": "went on", "caught_by": "the user", "source": "agent"}

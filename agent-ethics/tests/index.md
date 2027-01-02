@@ -16,7 +16,6 @@ generated: { by: process:okf-projectdocs }
 * [ledger_scripts.py](ledger_scripts.py) - Where the tests find subagent-ledger's scripts: beside this skill, or beside the folder it is developed in.
 * [readme_pictures.py](readme_pictures.py) - Make the README's three dashboard pictures again, from invented records.
 * [reflection_world.py](reflection_world.py) - The scratch world the assembler's, the validator's and the entries writer's tests run in.
-* [run_reference_set.py](run_reference_set.py) - Run the labeller on a reference set: records whose present modes a reviewer has marked, labelled as any record is.
 * [test_approval.py](test_approval.py) - Tests that nothing goes to the labelling service until the user approves it, on every path that sends.
 * [test_assemble.py](test_assemble.py) - Tests for the reflection assembler, `skill/scripts/assemble.py`: the skeleton drawn from rows and label lines.
 * [test_capture_claude_code.py](test_capture_claude_code.py) - Tests for Claude Code's capture, `skill/scripts/capture_claude_code.py`: hook rows, refusals and the ledger read.

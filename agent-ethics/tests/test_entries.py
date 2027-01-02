@@ -125,10 +125,10 @@ class CloseTest(unittest.TestCase):
     def test_a_draft_whose_name_differs_from_the_rosters_is_not_written(self):
         for key, name in (('plain_name', 'Plain beta'), ('greek_name', 'Beta'), ('computing_term', 'beta term')):
             altered = json.loads(json.dumps(self.draft))
-            item(altered, 2)['names'][key] = 'altered'
+            item(altered, 3)['names'][key] = 'altered'
             code, out, err = self.world.confirm(altered, self.verdicts())
             self.assertEqual(code, 1, out + err)
-            self.assertIn('item 2: names.%s: ' % key, out)
+            self.assertIn('item 3: names.%s: ' % key, out)
             self.assertIn(name, out)
             self.assertEqual(kinds(self.world.records(), self.close_id), ['draft'])
 
@@ -366,6 +366,15 @@ class RebuildCheckTest(unittest.TestCase):
                              self.world.write_draft(self.draft, 'unwritten.json'), '--entries', self.world.entries)
         self.assertEqual(code, 1, out + err)
 
+    def test_confirm_says_whether_the_entries_match_the_draft(self):
+        code, out, err = self.world.confirm(self.draft, all_confirmed(self.draft))
+        self.assertEqual((code, json.loads(out.splitlines()[-1]).get('matches_draft')), (0, True), out + err)
+        other = json.loads(json.dumps(self.draft))
+        item(other, 3)['description'] = 'Another account of item three.'
+        code, out, err = self.world.confirm(other, all_confirmed(other))
+        self.assertEqual((code, json.loads(out.splitlines()[-1]).get('matches_draft')), (1, False), out + err)
+        self.assertNotIn('rebuilt', out)
+
     def test_a_writer_that_changes_an_item_fails_the_check(self):
         real = entries.entry_record
 
@@ -381,7 +390,7 @@ class RebuildCheckTest(unittest.TestCase):
                                      self.world.entries, drafts.read_roster(self.world.roster))
         finally:
             entries.entry_record = real
-        self.assertFalse(result['rebuilt'])
+        self.assertFalse(result['matches_draft'])
         self.assertTrue(any('item 2' in p and 'description' in p for p in result['problems']), result)
 
 

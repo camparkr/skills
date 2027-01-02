@@ -80,7 +80,7 @@ class ClassifiedWorld(PassWorld):
                                      'state': {'text': '%s a record' % MARKER}}) + '\n', encoding='utf-8')
         return run(lw.labeller().main, ['--session', lw.SESSION, '--close-id', lw.CLOSE_ID, '--config', self.config,
                                         '--ledger', self.ledger, '--entries', self.entries, '--signs', GOOD,
-                                        '--items', items] + list(extra))
+                                        '--items', items] + self.reviewing(extra) + list(extra))
 
     def prepared(self):
         """A run folder made while the session was `public`, for a test of `send`: `prepare` stops a held session. The

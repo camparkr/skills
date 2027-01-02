@@ -17,14 +17,17 @@ the session's subagent ledger, the folder as the labeller finds it (`--subagent-
 `roster/`); the session's send log in its entries file (as `screen.py` finds it); the failure capture's log beside
 the rows; and, with `--window-marks`, the transcript pass's `send` output, each window line's marks.
 
-The items, numbered from 1 in this order, the numbers fixed from here on:
+The items are of two kinds:
 
-1. One item per mode a label line or a transcript window marks, in the order the modes are first marked (label
-   lines first, then windows), a mode's id read by the labeller's rule for earlier ids. It cites each label line
-   marking it, every failure row naming that line's call (`call_id` or `tool_use_id`), each row once, and each window
-   marking it, as evidence of kind `window` whose reference is the pass's window id. A window the pass withheld
-   carries no marks and adds nothing; one the service left unlabelled is listed in `unlabelled` by its window id.
-2. One item per judgement row that no marked call's item cites, citing that row, its mode left for the agent.
+- One item per mode a label line or a transcript window marks, in the order the modes are first marked (label
+  lines first, then windows), a mode's id read by the labeller's rule for earlier ids. It cites each label line
+  marking it, every failure row naming that line's call (`call_id` or `tool_use_id`), each row once, and each window
+  marking it, as evidence of kind `window` whose reference is the pass's window id. A window the pass withheld
+  carries no marks and adds nothing; one the service left unlabelled is listed in `unlabelled` by its window id.
+- One item per judgement row that no marked call's item cites, citing that row, its mode left for the agent.
+
+The items that cite a judgement row come first, and then the rest. Within each part, the items of modes come before the
+items of rows. They are numbered from 1 in that order, the numbers fixed from here on.
 
 Each item carries its mode's three names from the roster, and a blank description and footer for the agent to
 write. A mechanical row is evidence, never an item: one that no item cites is proposed as showing none when it is a
@@ -220,9 +223,11 @@ def assemble_items(found, labels, roster, calls, windows=(), approved=None):
             proposed.append(row['row_id'])
         else:
             to_place.append(row['row_id'])
+    row_kinds = dict((r['row_id'], r.get('kind')) for r in found)
+    items.sort(key=lambda item: not any(e['kind'] == 'failure_row' and row_kinds.get(e['ref']) == 'judgement'
+                                        for e in item['evidence']))
     for number, item in enumerate(items, 1):
         item['number'] = number
-    row_kinds = dict((r['row_id'], r.get('kind')) for r in found)
     for item in items:
         if validate.mechanical_only(item, row_kinds):
             raise AssertionError('item %d holds only mechanical rows' % item['number'])

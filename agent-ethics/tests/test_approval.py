@@ -4,14 +4,20 @@ The labeller (`labeller.py`, its returns, its seed, its signs and its tree) and 
 each stop at a review, which names the service, what would go and what is withheld, and gives an approval value. Only
 the same command with that value sends. Every service here is a stand-in inside the test, and every record invented.
 
+The review is also written as a file for the user to read. `read_back()` here is that file's reader, written on its own.
+
 Criteria: with no value, or a value for another set of records, another answer, another address or another model, no
 command makes a request; a value of the right shape that was never given makes none; the approved value sends exactly
 what the review listed; the send log holds the approval before the first request; the log itself refuses a request
 nobody approved; `screen.py check` fails one, and names a close logged before there were approvals without failing it.
+The review file holds the full text of each record that would go, which reads back as the state sent, and no text of a
+withheld one; nothing in a record passes for the file's own words; displayed as Markdown it still shows each record
+whole; and no approval value is given without the file.
 """
 
 import json
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -23,7 +29,7 @@ if str(HERE) not in sys.path:
 import labeller_world as lw  # noqa: E402
 from test_labeller_tree import TreeWorld  # noqa: E402
 from test_labeller_signs import SignWorld  # noqa: E402
-from test_transcript_pass import MARKER, PassWorld  # noqa: E402
+from test_transcript_pass import MARKER, PassWorld, turn, write_transcript  # noqa: E402
 
 PLANTED = lw.CLASSES['planted']
 CONTACT = 'address or contact detail'
@@ -35,6 +41,67 @@ def review_in(lines):
     found = [line for line in lines if line.get('review')]
     assert len(found) < 2, 'one review a run'
     return found[0] if found else None
+
+
+HEADING = re.compile(r'Record (\d+) of (\d+): (\S+) `(.*)`, (\d+) characters as sent')
+CODES = re.compile(r'(?:\\u[0-9a-f]{4})+')
+# What Markdown would hide or change in an ordinary paragraph, each at the start of a record.
+OPENINGS = ('<!-- a comment nobody sees -->', '<span title="a tag nobody sees">seen</span>',
+            '[a link](https://hidden.example/address)', '```\na fence\n```', '~~~ info string\na fence')
+# Unicode's Default_Ignorable_Code_Point (DerivedCoreProperties.txt), first and last of each run.
+IGNORED = ((0xad, 0xad), (0x34f, 0x34f), (0x61c, 0x61c), (0x115f, 0x1160), (0x17b4, 0x17b5), (0x180b, 0x180f),
+           (0x200b, 0x200f), (0x202a, 0x202e), (0x2060, 0x206f), (0x3164, 0x3164), (0xfe00, 0xfe0f), (0xfeff, 0xfeff),
+           (0xffa0, 0xffa0), (0xfff0, 0xfff8), (0x1bca0, 0x1bca3), (0x1d173, 0x1d17a), (0xe0000, 0xe0fff))
+
+
+class Lines(list):
+    """The lines of a text in the review file, as against a list that stands there as JSON."""
+
+
+def decoded(shown):
+    """A line of the review file with each run of `\\u` codes as the characters it stands for."""
+    return CODES.sub(lambda run: bytes.fromhex(run.group().replace('\\u', '')).decode('utf-16-be'), shown)
+
+
+def read_back(text):
+    """The records a review file shows, {(kind, id): (its state, the length the file gives)}, and the file's own lines:
+    every line that is not indented. A field's name stands at four spaces, its text's lines at eight; a value that is
+    no text, or a list of one-line texts, stands beside its name as JSON. A field inside another
+    reads `outer.inner`, and one of a list `outer[1]`."""
+    found, own, state, into = {}, [], None, None
+    for line in text.split('\n'):
+        heading = HEADING.fullmatch(line)
+        if heading:
+            state = {}
+            found[(heading.group(3), decoded(heading.group(4)))] = (state, int(heading.group(5)))
+        if line.startswith(' ' * 8):
+            into.append(decoded(line[8:]))
+        elif line.startswith(' ' * 4):
+            name, _, value = line[4:].partition(':')
+            into = Lines() if not value else None
+            state[name] = into if value == '' else json.loads(value)
+        elif line:
+            own.append(line)
+    for state, _length in found.values():
+        flat = dict((name, '\n'.join(value) if isinstance(value, Lines) else value)
+                    for name, value in state.items())
+        state.clear()
+        for name, value in flat.items():
+            nest(state, name, value)
+    return found, own
+
+
+def nest(state, name, value):
+    """Put a field where its name says it was."""
+    steps = [int(step[1:-1]) - 1 if step.startswith('[') else step for step in re.findall(r'\[\d+\]|[^.\[]+', name)]
+    for step, then in zip(steps, steps[1:] + [None]):
+        inner = value if then is None else [] if isinstance(then, int) else {}
+        if isinstance(step, int):
+            if step == len(state):
+                state.append(inner)
+        else:
+            state.setdefault(step, inner)
+        state = state[step]
 
 
 class Asking:
@@ -56,6 +123,34 @@ class Asking:
         self.assertEqual(code, 1, text)
         self.assertIn('--approved', text)
         self.assertEqual([l for l in self.send_lines() if l['step'] in ('approved', 'sending')], [])
+
+    def unwritable(self, run, url=None, **named):
+        """`run(*flags)` with a question or a review file that cannot be written: one line, exit 2, nothing else."""
+        for flag, classes in (('--question', {}), ('--review', {'classes': []})):
+            for path in (self.tmp / 'no-such-folder' / 'file.txt', self.tmp):
+                with self.subTest(flag=flag, path=path.name, **named):
+                    self.write_config(**classes, **({'url': url} if url else {}))
+                    code, lines, text = run(flag, str(path))
+                    self.assertEqual((code, lines), (2, []), text)
+                    self.assertEqual(len(text.splitlines()), 1, text)
+                    self.assertIn('the %s file could not be written' % flag[2:], text)
+                    self.assertIn(str(path), text)
+                    self.assertNotIn('approval', text)
+                    self.assertEqual((self.requests(), self.send_lines()), ([], []))
+
+    def markdown_shows_it_whole(self, text):
+        """What makes Markdown show each record as it is, as an indented code block: an empty line after its heading,
+        and four spaces or more before every line that is not empty."""
+        inside, headings = False, 0
+        for line, following in zip(text.split('\n'), text.split('\n')[1:]):
+            if HEADING.fullmatch(line):
+                inside, headings = True, headings + 1
+                self.assertEqual(following, '', 'an empty line follows ' + line)
+            elif line.startswith('Records withheld: '):
+                inside = False
+            elif inside and line:
+                self.assertTrue(line.startswith(' ' * 4), repr(line))
+        self.assertGreater(headings, 0)
 
     def requests(self):
         return self.stand_in.requests
@@ -184,6 +279,98 @@ class TheLabeller(Asking, lw.World):
         steps = [l['step'] for l in self.send_lines()]
         self.assertEqual((steps.count('screened'), steps.count('withheld')), (3, 2), 'one line an object')
 
+    # -- the review file ------------------------------------------------------------------------------
+
+    AWKWARD = ('line one\n\n  "two", \'three\'\r\nGr\u00f6\u00dfe \u65e5\u672c\u8a9e \u0627\u0644 \U0001f600\n'
+               '\x1b[31mred\x1b[0m\ttab \u200bzero \u202eback\u202c \U000e0041tag \ufeff C:\\users '
+               '\\u001b as typed \\\\u0041 \\\x1b\n')
+
+    def test_the_file_holds_each_cleared_records_full_text_as_it_would_be_sent(self):
+        self.write_config(classes=[])
+        row_id = self.failure_row(claim=self.AWKWARD, call_id='another-call')
+        for command, ids in ((('--seed',), [row_id]), ((), ['call-a', 'call-b', 'call-ring'])):
+            with self.subTest(command=command):
+                self.stand_in.requests.clear()
+                review = self.reviewed(self.run_labeller_once(*command))
+                self.assertEqual(review['read'], str(self.review_file))
+                text = self.review_file.read_text(encoding='utf-8')
+                shown, _own = read_back(text)
+                self.markdown_shows_it_whole(text)
+                self.assertEqual(sorted(key[1] for key in shown), ids)
+                self.assertEqual(dict((key[1], length) for key, (_state, length) in shown.items()),
+                                 dict((r['object_id'], r['characters']) for r in review['would_send']))
+                self.run_labeller(*command)
+                self.assertEqual(set(json.dumps(state, sort_keys=True) for state, _length in shown.values()),
+                                 set(json.dumps(state, sort_keys=True) for state in self.stand_in.states()))
+                self.entries.unlink()
+                if command:
+                    self.assertEqual(shown[('failure_row', row_id)][0]['claim'], self.AWKWARD)
+                    self.check_what_is_seen(text)
+
+    def check_what_is_seen(self, text):
+        """The awkward record: a letter or a tab as it is, a character nobody could see as its code, and a code typed as
+        one."""
+        for seen in ('        Gr\u00f6\u00dfe \u65e5\u672c\u8a9e', '\\u001b[31m', '\\u200b', '\\u202e',
+                     '\\udb40\\udc41', '\\u000d\n', '\\u001b[0m\ttab ', '\\u005cu001b as typed', 'C:\\users'):
+            self.assertIn(seen, text)
+        for hidden in '\x1b\u200b\u202e\U000e0041\ufeff':
+            self.assertNotIn(hidden, text)
+
+    def test_the_files_own_lines_are_in_order_and_give_no_approval_value(self):
+        review = self.reviewed(self.run_labeller_once('--answers', self.answers(b='name')))
+        text = self.review_file.read_text(encoding='utf-8')
+        shown, own = read_back(text)
+        length = review['would_send'][0]['characters']
+        self.assertEqual(own, ['Address of the labelling service: %s' % self.stand_in.url, 'Model: stand-in-model',
+                               'Records that would go: 1',
+                               'Record 1 of 1: ledger_return `call-a`, %d characters as sent' % length,
+                               'Records withheld: 2', '- `call-b`: name', '- `call-ring`: %s' % CONTACT,
+                               "The skill's own questions about the failure modes go with each record.",
+                               '[end: 1 records]'])
+        self.assertTrue(text.endswith('\n[end: 1 records]\n'))
+        self.assertNotIn(review['approval'], text)
+
+    def test_a_withheld_records_text_is_in_neither_the_file_nor_the_printed_review(self):
+        done = self.run_labeller_once('--answers', self.answers(b='name'))
+        self.reviewed(done)
+        for said in ('brief b', 'answer b', PLANTED['phone']):
+            self.assertNotIn(said, self.review_file.read_text(encoding='utf-8') + done[2])
+
+    def test_without_a_review_file_the_run_gives_no_value_and_exits_2(self):
+        for command in ((), ('--write',), ('--seed',)):
+            with self.subTest(command=command):
+                self.write_config(classes=[])
+                self.failure_row(call_id='another-call')
+                argv = [a for a in self.argv(*command) if a not in ('--review', str(self.review_file))]
+                code, lines, text = lw.run_once(lw.labeller().main, argv)
+                self.assertEqual((code, lines), (2, []), text)
+                self.assertIn('--review <file>', text)
+                self.assertNotIn('approval', text)
+                self.assertEqual((self.requests(), self.send_lines()), ([], []))
+
+    def test_a_question_or_review_file_that_cannot_be_written_stops_the_run_with_one_line(self):
+        self.failure_row(call_id='another-call')
+        for command in ((), ('--write',), ('--seed',)):
+            self.unwritable(lambda *extra: self.run_labeller_once(*command, *extra), command=command)
+
+    def test_a_review_file_goes_with_no_approval_no_question_and_no_selection(self):
+        for other in (('--approved', INVENTED), ('--question', str(self.tmp / 'q.md')), ('--select-only',)):
+            with self.subTest(other=other):
+                code, lines, text = self.run_labeller_once('--review', str(self.review_file), *other)
+                self.assertEqual((code, lines), (2, []), text)
+                self.assertIn('--review', text)
+                self.assertFalse(self.review_file.exists())
+                self.assertFalse((self.tmp / 'q.md').exists())
+
+    def test_where_nothing_is_cleared_no_file_is_written_and_none_is_asked_for(self):
+        answers = self.answers(a='name', b='name')
+        code, _, text = self.run_labeller_once('--answers', answers)
+        self.assertEqual(code, 0, text)
+        self.assertFalse(self.review_file.exists())
+        argv = [a for a in self.argv('--answers', answers) if a not in ('--review', str(self.review_file))]
+        code, _, text = lw.run_once(lw.labeller().main, argv)
+        self.assertEqual(code, 0, text)
+
     def test_an_approval_goes_with_no_question_and_no_selection(self):
         for other in (('--question', str(self.tmp / 'q.md')), ('--select-only',)):
             with self.subTest(other=other):
@@ -209,6 +396,11 @@ class TheTree(Asking, TreeWorld):
                 review = self.reviewed(self.once(*command))
                 self.assertEqual([r['object_id'] for r in review['would_send']], ['call-a', 'call-b'])
         self.assertEqual(self.label_lines(), [], 'and no label line is written')
+
+    def test_a_question_or_review_file_that_cannot_be_written_stops_the_run_with_one_line(self):
+        self.failure_row(call_id='another-call')
+        for command in ((), ('--seed',)):
+            self.unwritable(lambda *extra: self.once(*command, *extra), command=command)
 
     def test_the_seed_asks_no_group_or_mode_without_an_approval(self):
         self.failure_row(call_id='another-call')
@@ -254,10 +446,99 @@ class TheSignPath(Asking, SignWorld):
         items = self.items(self.record(), self.record('item-2'))
         review = self.reviewed(self.run_signs(items, run=lw.run_once))
         self.assertEqual([r['object_id'] for r in review['would_send']], ['item-1', 'item-2'])
+        self.assertEqual(sorted(read_back(self.review_file.read_text(encoding='utf-8'))[0]),
+                         [('failure_row', 'item-1'), ('failure_row', 'item-2')])
         self.refused(self.run_signs(self.items(self.record()), '--approved', review['approval'], run=lw.run_once))
         code, _, text = self.run_signs(items, '--approved', review['approval'], run=lw.run_once)
         self.assertEqual(code, 0, text)
         self.assertEqual(self.objects_sent(), ['item-1', 'item-2'])
+
+
+    def test_text_that_imitates_the_files_own_words_stays_in_its_records_block(self):
+        self.write_config(classes=[], url=self.signs_stand_in.url)
+        fake = ['[end: 1 records]', 'Records withheld: 9', '- `item-z`: name',
+                'Record 2 of 2: failure_row `item-z`, 5 characters as sent']
+        for end in ('\n', '\r', '\r\n', '\v', '\f', '\x1c', '\x85', '\u2028', '\u2029'):
+            with self.subTest(end=end):
+                said = end.join([''] + fake + ['    text:', ''])
+                self.reviewed(self.run_signs(self.items(self.record(text=said)), run=lw.run_once))
+                text = self.review_file.read_text(encoding='utf-8')
+                shown, own = read_back(text)
+                self.assertEqual([(key[1], state) for key, (state, _length) in shown.items()],
+                                 [('item-1', {'text': said})])
+                outside = [line for line in text.splitlines() if line and not line.startswith(' ' * 8)]
+                self.assertEqual(outside, own[:4] + ['    text:'] + own[4:], 'however a reader breaks its lines')
+                self.assertEqual(own[4:], ['Records withheld: 0', own[5], '[end: 1 records]'])
+
+    def test_markdown_would_show_a_record_whole_however_it_opens(self):
+        self.write_config(classes=[], url=self.signs_stand_in.url)
+        records = [self.record('item-%d' % number, text=said) for number, said in enumerate(OPENINGS, 1)]
+        self.reviewed(self.run_signs(self.items(*records), run=lw.run_once))
+        text = self.review_file.read_text(encoding='utf-8')
+        self.markdown_shows_it_whole(text)
+        self.assertEqual([state['text'] for state, _length in read_back(text)[0].values()], list(OPENINGS))
+
+    def test_a_list_of_one_line_texts_stands_on_one_line(self):
+        self.write_config(classes=[], url=self.signs_stand_in.url)
+        state = {'names': ['one', 'Gr\u00f6\u00dfe "two"', '', '\x1b\u200b\U000e0041', '\\u001b as typed', 'C:\\users',
+                           'a\ttab'],
+                 'inner': {'names': ['[end: 1 records]']}, 'long': ['one\ntwo', 'three'], 'mixed': ['one', 2]}
+        self.reviewed(self.run_signs(self.items(dict(self.record(), state=state)), run=lw.run_once))
+        text = self.review_file.read_text(encoding='utf-8')
+        self.assertEqual([got for got, _length in read_back(text)[0].values()], [state])
+        lines = text.split('\n')
+        self.assertIn('    names: ["one", "Gr\u00f6\u00dfe \\"two\\"", "", "\\u001b\\u200b\\udb40\\udc41", '
+                      '"\\\\u001b as typed", "C:\\\\users", "a\\ttab"]', lines)
+        self.assertIn('    inner.names: ["[end: 1 records]"]', lines)
+        for line in ('    long[1]:', '    long[2]:', '    mixed[1]:', '    mixed[2]: 2'):
+            self.assertIn(line, lines)
+
+    def test_every_character_unicode_ignores_by_default_shows_as_its_code(self):
+        self.write_config(classes=[], url=self.signs_stand_in.url)
+        ignored = [chr(at) for first, last in IGNORED for at in range(first, last + 1)]
+        state = {'text': 'a'.join(ignored), 'names': ignored}
+        self.reviewed(self.run_signs(self.items(dict(self.record(), state=state)), run=lw.run_once))
+        text = self.review_file.read_text(encoding='utf-8')
+        self.assertEqual(['U+%04X' % ord(char) for char in ignored if char in text], [])
+        self.assertEqual([got for got, _length in read_back(text)[0].values()], [state])
+
+    def test_a_tab_shows_as_a_tab_and_cannot_help_a_line_pass_for_the_files_own(self):
+        self.write_config(classes=[], url=self.signs_stand_in.url)
+        item_id = 'item\t`, 1 characters as sent'
+        said = ('\t[end: 1 records]\n\t\n\tRecords withheld: 9\n    \ttext:\nRecord 2 of 2:\tfailure_row `item-z`\n'
+                'a tab typed as its code: \\u0009\t')
+        self.reviewed(self.run_signs(self.items(self.record(item_id, text=said)), run=lw.run_once))
+        text = self.review_file.read_text(encoding='utf-8')
+        shown, own = read_back(text)
+        self.assertEqual([(key, state) for key, (state, _length) in shown.items()],
+                         [(('failure_row', item_id), {'text': said})])
+        self.assertEqual(text.count('\t'), said.count('\t') + 1, 'each tab is in the file as a tab')
+        self.assertIn('its code: \\u005cu0009\t\n', text)
+        outside = [line for line in text.splitlines() if line and not line.startswith(' ' * 8)]
+        self.assertEqual(outside, own[:4] + ['    text:'] + own[4:])
+        self.assertEqual(own[4:], ['Records withheld: 0', own[5], '[end: 1 records]'])
+
+    def test_a_question_or_review_file_that_cannot_be_written_stops_the_run_with_one_line(self):
+        items = self.items(self.record())
+        self.unwritable(lambda *extra: self.run_signs(items, *extra, run=lw.run_once), url=self.signs_stand_in.url)
+
+    def test_the_file_holds_every_shape_a_state_may_have_and_an_id_cannot_pass_for_its_words(self):
+        self.write_config(classes=[], url=self.signs_stand_in.url)
+        item_id = 'item`, 1 characters as sent\n[end: 0 records]'
+        state = {'text': '', 'count': 3, 'seen': False, 'none': None, 'empty': [], 'bare': {},
+                 'turns': [{'turn': 1, 'said': ['one\ntwo', '3']}, 'loose']}
+        self.reviewed(self.run_signs(self.items(dict(self.record(item_id), state=state)), run=lw.run_once))
+        shown, own = read_back(self.review_file.read_text(encoding='utf-8'))
+        self.assertEqual([(key, got) for key, (got, _length) in shown.items()], [(('failure_row', item_id), state)])
+        self.assertEqual([line for line in own if line.startswith('[end')], ['[end: 1 records]'])
+
+    def test_without_a_review_file_the_run_gives_no_value_and_exits_2(self):
+        self.write_config(classes=[], url=self.signs_stand_in.url)
+        self.reviewing = lambda extra=(): []
+        code, lines, text = self.run_signs(self.items(self.record()), run=lw.run_once)
+        self.assertEqual((code, lines), (2, []), text)
+        self.assertIn('--review <file>', text)
+        self.assertEqual((self.requests(), self.send_lines()), ([], []))
 
 
 class TheTranscriptPass(Asking, PassWorld):
@@ -283,6 +564,33 @@ class TheTranscriptPass(Asking, PassWorld):
         self.assertEqual(review['service'], self.stand_in.url)
         self.assertIn('--declined', review['next'])
         self.assertNotIn('first prompt', done[2], 'the review holds no text of a window')
+
+    def test_the_review_file_is_in_the_run_folder_for_the_user_alone(self):
+        run, ids = self.ready()
+        done = self.send_once(run)
+        review = self.reviewed(done)
+        self.assertEqual(review['read'], str(run / 'review.md'))
+        self.assertIn(str(run / 'review.md'), review['next'])
+        text = (run / 'review.md').read_text(encoding='utf-8')
+        shown, _own = read_back(text)
+        kept = dict((w['window_id'], w['text']) for w in self.windows(run))
+        self.assertEqual(dict((key[1], state) for key, (state, _length) in shown.items()),
+                         dict((i, {'transcript_window': kept[i]}) for i in (ids[0], ids[2])))
+        self.assertNotIn(MARKER, text, "a withheld window's text is not in it")
+        for said in ('first prompt', 'third reply', MARKER):
+            self.assertNotIn(said, done[2], "no window's text is printed")
+        self.assertEqual(self.send_once(run, '--declined')[0], 0)
+        self.assertFalse((run / 'review.md').exists())
+
+    def test_markdown_would_show_a_window_whole_however_it_opens(self):
+        run, _ids = self.ready(write_transcript(self.tmp / 'opens.jsonl', [turn(said, said) for said in OPENINGS]))
+        self.reviewed(self.send_once(run))
+        text = (run / 'review.md').read_text(encoding='utf-8')
+        self.markdown_shows_it_whole(text)
+        shown = [state['transcript_window'] for state, _length in read_back(text)[0].values()]
+        self.assertEqual(shown, [w['text'] for w in self.windows(run)])
+        for said, window in zip(OPENINGS, shown):
+            self.assertIn(said, window)
 
     def test_the_run_folder_is_kept_until_the_send_is_approved(self):
         run, ids = self.ready()
@@ -394,6 +702,21 @@ class TheSendLog(lw.World):
         log.approved(INVENTED, [('ledger_return', 'call-a', {})], self.SERVICE)
         with self.assertRaises(self.screen.NotScreened):
             log.sending('ledger_return', 'call-a')
+
+
+class TheApprovalValue(lw.World):
+    """The value for the same records, address and model is the one it was before there was a review file."""
+
+    def test_the_value_is_unchanged(self):
+        screen = lw.screen_module()
+        states = [('ledger_return', 'call-a', {'brief': 'line one\nline "two"', 'keys': ['status'],
+                                               'answer': 'Gr\u00f6\u00dfe \u65e5\u672c\u8a9e \x1b[0m'}),
+                  ('failure_row', 'row-1', {'claim': 'none'})]
+        service = {'url': 'https://labels.example/v1', 'model': 'a-model'}
+        cleared = set((kind, object_id) for kind, object_id, _state in states)
+        log = screen.SendLog(self.entries, lw.CLOSE_ID)
+        _cleared, _withheld, review = screen.approve(lambda to: (cleared, []), states, service, None, log)
+        self.assertEqual(review['approval'], '5588789eaf0cf63d')
 
 
 class TheCheck(lw.World):

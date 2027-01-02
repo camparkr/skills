@@ -3,15 +3,15 @@
 
     python3 labeller.py --session <id> --select-only [--ledger <dir>] [--failures <dir>] [--config <file>]
     python3 labeller.py --session <id> [--write [--relabel]] --close-id <id>
-                        (--question <file> | --answers <file> [--approved <value>])
+                        (--question <file> | [--answers <file>] (--review <file> | --approved <value>))
     python3 labeller.py --session <id> --seed --close-id <id>
-                        (--question <file> | --answers <file> [--approved <value>])
+                        (--question <file> | [--answers <file>] (--review <file> | --approved <value>))
     python3 labeller.py --session <id> [--write [--relabel] | --seed] --close-id <id> --tree [<dir>]
-                        (--question <file> | --answers <file> [--approved <value>])
+                        (--question <file> | [--answers <file>] (--review <file> | --approved <value>))
     python3 labeller.py --write-question [--roster <dir>]
     python3 labeller.py --signs <file> --items <file> --session <id> --close-id <id> [--frame <file>]
-                        [(--question <file> | --answers <file> [--approved <value>])] [--config <file>]
-                        [--entries <file>] [--ledger <dir>]
+                        (--question <file> | [--answers <file>] (--review <file> | --approved <value>))
+                        [--config <file>] [--entries <file>] [--ledger <dir>]
 
 Every run that labels also takes `--roster <dir>` (default: the skill's `roster/` folder) and `--config <file>`.
 
@@ -66,15 +66,17 @@ that is held holds the run, by a reason that names the session.
 The screen. Nothing is sent before `screen.py` has put it to the class setting's test (`screen.py`'s docstring):
 its pattern script first, then the agent's answers to the screen's question. A run that would send writes the
 question to `--question <file>` and sends nothing; the agent answers it into a file. Where the run with
-`--answers <file>` clears any object, it prints a review and an approval value, logs nothing, sends nothing and exits 0.
-The same command with `--approved <value>` sends what the review listed, and refuses, exit 1, where that has changed. It
-logs a `screened` line for every object, a `withheld` line for every object not cleared and the approval, then a
-`sending` line before each request and an `outcome` line after it, all in the session's entries file under `--close-id`.
-Where nothing is cleared there is nothing to approve, and the screen's lines are logged at once. The value is the
-user's to give: the script cannot tell who typed it. A return's brief and answer are scrubbed by subagent-ledger's scrub
-as they are read, so the text the question shows is the text sent, and neither holds a credential the scrub knows. With
-no class in force, every object but those that share an id is cleared without a question, and goes through the same
-review. With no class setting at all, nothing is sent.
+`--answers <file>` clears any object, it writes the full text of what would go to `--review <file>` (`screen.py`'s
+docstring gives its form), prints a review, with that file's path as `read` and an approval value, logs nothing, sends
+nothing and exits 0. Without `--review` it says to add it, gives no value and exits 2. The same command with
+`--approved <value>` in place of `--review <file>` sends what the review listed, and refuses, exit 1, where that has
+changed. It logs a `screened` line for every object, a `withheld` line for every object not cleared and the approval,
+then a `sending` line before each request and an `outcome` line after it, all in the session's entries file under
+`--close-id`. Where nothing is cleared there is nothing to approve, and the screen's lines are logged at once. The value
+is the user's to give: the script cannot tell who typed it. A return's brief and answer are scrubbed by
+subagent-ledger's scrub as they are read, so the text the question shows is the text sent, and neither holds a
+credential the scrub knows. With no class in force, every object but those that share an id is cleared without a
+question, and goes through the same review. With no class setting at all, nothing is sent.
 
 The marking rule. A mode's likeliest level is the level with the highest probability in its answer's
 `probabilities`; a tie goes to the lower level. A mode is marked when its likeliest level is the mark level in
@@ -106,7 +108,8 @@ line per item, then a summary of the modes by count.
 
 Output, one JSON line each: with --select-only, one line per call and the selection line; otherwise one line per
 item, the selection or summary line, and the send statement (`screen.py`). No brief, answer, row or command text is
-printed or written to the subagent ledger; it goes to the labelling service only, and to the screen's question.
+printed or written to the subagent ledger; it goes to the labelling service only, to the screen's question and to the
+review file.
 
 The subagent ledger folder, read for the session's records and written for the labeller's own, is `--ledger`, then
 $SUBAGENT_LEDGER_DIR, then the config's `subagent_ledger_folder`, then subagent-ledger's own rule.
@@ -165,10 +168,11 @@ It reads the roster and roster-cutoff.json not at all.
   as below; 3 where the session is held, an item no class withheld is left unlabelled, or the key is missing.
 
 Exit codes: 0, done: listed, a question or a review printed, or every record sent was labelled and every other one was
-withheld by a class; 1, refused on its input; 2, cannot run; 3, a declared absence: something meant to be labelled was
-not (no ledger file for the session, the session held by its classification, the key missing, the service unreachable
-or failing, a record left unlabelled, one the screen withheld with no class to name, as `screen failed` or `repeated
-id`, or a label line that could not be written).
+withheld by a class; 1, refused on its input; 2, cannot run, the question or review file cannot be written, or
+`--review` is missing or given with a flag it does not go with; 3, a declared absence: something meant to be labelled
+was not (no ledger file for the session, the session held by its classification, the key missing, the service
+unreachable or failing, a record left unlabelled, one the screen withheld with no class to name, as `screen failed` or
+`repeated id`, or a label line that could not be written).
 """
 
 import argparse
@@ -2088,18 +2092,15 @@ def sign_main(args, config):
         if reason is not None:
             return stopped(reason)
         if args.question:
-            emit(dict(screen.write_question(args.question, classes, objects), screen='question written',
-                      close_id=args.close_id))
-            return 0
+            return ask_the_agent(args, classes, objects, emit)
         answers = screen.read_answers(args.answers, [screen.answer_key(o, classes) for o in objects], classes) if args.answers else None
+        states = [(o['kind'], o['id'], o['state']) for o in objects]
         cleared, withheld, review = screen.approve(
-            lambda to: screen.screen(objects, classes, answers, to),
-            [(o['kind'], o['id'], o['state']) for o in objects], service, args.approved, log)
+            lambda to: screen.screen(objects, classes, answers, to), states, service, args.approved, log)
     except screen.ScreenRefused as exc:
         return refuse(str(exc))
     if review:
-        emit(review)
-        return 0
+        return show_review(args, review, states, emit)
     asked = [item for item in items if (item['kind'], item['item_id']) in cleared]
     try:
         labelled = run.label_all(asked)
@@ -2147,13 +2148,49 @@ def stopped(reason):
     return 3
 
 
+def wrong_command(text):
+    print('labeller: wrong command: %s' % text, file=sys.stderr)
+    return 2
+
+
+def not_written(what, exc):
+    print('labeller: cannot run: the %s file could not be written: %s; nothing was sent' % (what, exc), file=sys.stderr)
+    return 2
+
+
+def ask_the_agent(args, classes, objects, emit):
+    """Write the screen's question for the agent and say so. Returns the run's exit code."""
+    try:
+        written = screen.write_question(args.question, classes, objects)
+    except OSError as exc:
+        return not_written('question', exc)
+    emit(dict(written, screen='question written', close_id=args.close_id))
+    return 0
+
+
+def show_review(args, review, states, emit):
+    """Write the review file, then print the review with the file's path. Returns the run's exit code."""
+    if not args.review:
+        return wrong_command('there are records to send, and the user reads them before they approve: add '
+                             '--review <file>, where their full text is to be written; nothing was sent')
+    try:
+        screen.write_review(args.review, review, states)
+    except OSError as exc:
+        return not_written('review', exc)
+    emit(dict(review, read=str(args.review),
+              next='Nothing was sent. Show the user the file at `read`, whole. Only if they approve it, run the same '
+                   'command with --approved and the approval value in place of --review.'))
+    return 0
+
+
 def screen_and_send(args, run_args, items, emit):
     """Screen the items, then label the cleared ones. Returns (labelled lines by object, withheld, code or None).
 
     `run_args` is (folder, modes, revision, cutoff, service, question, config, tree); tree is None on the Score path.
-    With --question, the question is written; where something is cleared and --approved is not given, the review is
-    printed. Either way nothing is sent and the returned code is 0. Where the session's classification holds its work,
-    neither is written, and the returned code is 3."""
+    With --question, the question is written; where something is cleared and --approved is not given, the review file is
+    written and the review printed. Either way nothing is sent and the returned code is 0, or 2 for a review with no
+    --review or a file that cannot be written. Where the session's classification holds its work, neither is written,
+    and the returned code is 3."""
     folder, modes, revision, cutoff, service, question, config, tree = run_args
     objects = [{'kind': item['object'][0], 'id': item['object'][1], 'state': item['state']} for item in items]
     log = screen.SendLog(screen.entries_file(args.session, args.entries, config), args.close_id)
@@ -2164,16 +2201,13 @@ def screen_and_send(args, run_args, items, emit):
     if reason is not None:
         return {}, [], stopped(reason)
     if args.question:
-        written = screen.write_question(args.question, classes, objects)
-        emit(dict(written, screen='question written', close_id=args.close_id))
-        return {}, [], 0
+        return {}, [], ask_the_agent(args, classes, objects, emit)
     answers = screen.read_answers(args.answers, [screen.answer_key(o, classes) for o in objects], classes) if args.answers else None
+    states = [item['object'] + (item['state'],) for item in items]
     cleared, withheld, review = screen.approve(
-        lambda to: screen.screen(objects, classes, answers, to),
-        [item['object'] + (item['state'],) for item in items], service, args.approved, log)
+        lambda to: screen.screen(objects, classes, answers, to), states, service, args.approved, log)
     if review:
-        emit(review)
-        return {}, [], 0
+        return {}, [], show_review(args, review, states, emit)
     asked = [item for item in items if item['object'] in cleared]
     try:
         lines = run.label_all(asked)
@@ -2212,6 +2246,7 @@ def main(argv=None):
     parser.add_argument('--close-id')
     parser.add_argument('--question')
     parser.add_argument('--answers')
+    parser.add_argument('--review')
     parser.add_argument('--approved')
     parser.add_argument('--seed', action='store_true')
     parser.add_argument('--json', action='store_true')
@@ -2228,6 +2263,9 @@ def main(argv=None):
     except SystemExit:
         return 1
     config = rows.config_path(args.config)
+    if args.review is not None and (args.approved is not None or args.question or args.select_only):
+        return wrong_command('--review writes what would be sent, for the user to read; it takes no --approved, '
+                             '--question or --select-only')
     if args.approved is not None and (args.question or args.select_only):
         return refuse('--approved sends what a review listed; it takes no --question or --select-only')
     if args.signs:

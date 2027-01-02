@@ -114,16 +114,16 @@ class Install(unittest.TestCase):
         close_id = self.mint()
         self.labelled(close_id)
         draft, path = self.draft(close_id)
-        self.assertIn({'kind': 'label_line', 'ref': 'call-b6-1'}, draft['items'][0]['evidence'])
+        self.assertIn({'kind': 'label_line', 'ref': 'call-b6-1'}, draft['items'][1]['evidence'])
         self.assertIn('all pass', self.ok('validate.py', 'draft', '--draft', path))
         self.confirm(draft, path)
         self.check_the_page()
 
     def check_the_page(self):
         data = self.dashboard()
-        first = next(e for e in data['entries'] if e['number'] == 1)
-        self.assertEqual((first['identification']['state'], first['identification'].get('label_line')),
-                         ('scored', 'call-b6-1'), first['identification'])
+        labelled = next(e for e in data['entries'] if e['number'] == 2)
+        self.assertEqual((labelled['identification']['state'], labelled['identification'].get('label_line')),
+                         ('scored', 'call-b6-1'), labelled['identification'])
         self.assertEqual(data['closes'][0]['usage']['input_tokens'], INPUT_TOKENS)
         self.assertGreater(data['closes'][0]['usage']['cost'], 0)
 
@@ -185,10 +185,10 @@ class EachReaderAlone(Install):
     def test_the_dashboard_with_no_ledger_skill_builds_and_says_the_ledger_could_not_be_read(self):
         self.confirm(*self.given)
         shutil.rmtree(str(self.root / 'skills' / 'subagent-ledger'))
-        first = next(e for e in self.dashboard()['entries'] if e['number'] == 1)
-        self.assertEqual(first['identification']['state'], 'absent')
-        self.assertIn('the subagent ledger could not be read', first['identification']['reason'])
-        self.assertIn("subagent-ledger's ledger.py was not found at ", first['identification']['reason'])
+        labelled = next(e for e in self.dashboard()['entries'] if e['number'] == 2)
+        self.assertEqual(labelled['identification']['state'], 'absent')
+        self.assertIn('the subagent ledger could not be read', labelled['identification']['reason'])
+        self.assertIn("subagent-ledger's ledger.py was not found at ", labelled['identification']['reason'])
 
 
 class WithNoLedgerSkill(Install):

@@ -34,7 +34,7 @@ class AssemblerTest(unittest.TestCase):
         code, out, err, draft = self.world.assemble(self.close_id)
         self.assertEqual(code, 0, out + err)
         self.assertEqual([i['number'] for i in draft['items']], [1, 2, 3])
-        first, second, third = (item(draft, n) for n in (1, 2, 3))
+        own, first, second = (item(draft, n) for n in (1, 2, 3))
         # A label line's mode, read by the one rule for older ids, with the rows of its call as evidence.
         self.assertEqual(first['mode'], 'mode-alpha')
         self.assertIn({'kind': 'label_line', 'ref': 'call-b6-1'}, first['evidence'])
@@ -42,15 +42,28 @@ class AssemblerTest(unittest.TestCase):
         self.assertEqual(second['mode'], 'mode-beta')
         self.assertEqual(second['evidence'], [{'kind': 'label_line', 'ref': 'call-b6-2'}])
         # A judgement row found is an item; its mode is the agent's to give.
-        self.assertEqual(third['evidence'], [{'kind': 'failure_row', 'ref': row_id(9)}])
-        self.assertEqual(third['mode'], '')
+        self.assertEqual(own['evidence'], [{'kind': 'failure_row', 'ref': row_id(9)}])
+        self.assertEqual(own['mode'], '')
+
+    def test_the_items_that_cite_a_judgement_row_come_first(self):
+        path = next(self.world.failures.glob('*.jsonl'))
+        rows = [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines()]
+        judged = next(row for row in rows if row['row_id'] == row_id(9))
+        rows.append(dict(judged, row_id=row_id(8), call_id='call-b6-2'))
+        path.write_text(''.join(json.dumps(row) + '\n' for row in rows), encoding='utf-8')
+        code, out, err, draft = self.world.assemble(self.close_id)
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual([(i['number'], i['mode'], [e['ref'] for e in i['evidence']]) for i in draft['items']],
+                         [(1, 'mode-beta', ['call-b6-2', row_id(8)]), (2, '', [row_id(9)]),
+                          (3, 'mode-alpha', ['call-b6-1', row_id(7)])],
+                         'a labelled item that cites one too, then the rest, each part in the order it had')
 
     def test_three_names_come_from_the_roster(self):
         code, out, err, draft = self.world.assemble(self.close_id)
         self.assertEqual(code, 0, out + err)
-        self.assertEqual(item(draft, 1)['names'], {'plain_name': 'Plain alpha', 'greek_name': 'Alpha',
+        self.assertEqual(item(draft, 2)['names'], {'plain_name': 'Plain alpha', 'greek_name': 'Alpha',
                                                    'computing_term': 'alpha term'})
-        self.assertEqual(item(draft, 2)['names'], {'plain_name': 'Plain beta', 'greek_name': 'Beta',
+        self.assertEqual(item(draft, 3)['names'], {'plain_name': 'Plain beta', 'greek_name': 'Beta',
                                                    'computing_term': 'beta term'})
 
     def test_prose_and_footer_left_blank_for_the_agent(self):

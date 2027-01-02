@@ -113,7 +113,7 @@ class SignWorld(lw.World):
         """The sign path, with the user approving what it would send, or `run=lw.run_once` for nobody approving."""
         argv = ['--session', lw.SESSION, '--close-id', lw.CLOSE_ID, '--config', str(self.config), '--ledger',
                 str(self.ledger), '--entries', str(self.entries), '--signs', str(signs), '--items', str(items)]
-        return run(lw.labeller().main, argv + list(extra))
+        return run(lw.labeller().main, argv + self.reviewing(extra) + list(extra))
 
     def cleared(self, items, signs=GOOD):
         """The question run, then the answers run with every object cleared."""

@@ -9,6 +9,7 @@ Use it as a module, as the labeller does:
     answers = screen.read_answers(path, ids, classes) # {object id: 'cleared' or a class}, strictly read
     cleared, withheld, review = screen.approve(decide, states, service, given, log)
                                                       # `decide` runs screen.screen; a review goes to the user first
+    screen.write_review(path, review, states)         # the full text of what would go, for the user to read
 
 or as a command, to check a send log or print its statement:
 
@@ -51,6 +52,19 @@ another value, and the command refuses. With nothing cleared there is nothing to
 the value, the number of objects and the address, is written before the first request, and the send log refuses a
 request for an object it does not cover. The script cannot tell who typed a value.
 
+The review file. The caller writes it before it prints the review, so the user can read what they approve. It holds, in
+order: the service's address and the model; how many records would go; each record's kind, id, length as sent and full
+text; how many are withheld, and each one's id and class, never its text; that the skill's own questions go with each
+record; and the last line, `[end: N records]`. It does not hold the approval value. Its text comes from the states the
+value is worked out from. Each field stands under its name, and a field inside another is named `outer.inner`, or
+`outer[1]` in a list. A text's line breaks are line breaks. A value that is no text stands beside its name as JSON, and
+so does a list that holds only one-line texts. Every line of a record is indented, so nothing in one can pass for the
+file's own words. An empty line follows each record's heading, so a program that displays the file as Markdown shows the
+record as it is: without that line, a comment, a tag or a link's address in it would vanish. A tab is shown as a tab, or
+as `\\t` in JSON. Any other control or invisible character is shown as its `\\u` code, two codes for one beyond U+FFFF,
+and that covers every character Unicode ignores by default. Where a record's own text spells out such a code, its
+backslash is shown as `\\u005c`, or doubled in JSON, so that the two cannot be confused.
+
 The labeller then writes a `sending` line before each request, retries included, and an `outcome` line after it. Each
 line but `approved` names its object by kind and id. Every line carries the close id, and a request id where a request
 was made.
@@ -87,6 +101,7 @@ import re
 import string
 import sys
 import threading
+import unicodedata
 import uuid
 from pathlib import Path
 
@@ -109,6 +124,12 @@ BY_PATTERN, BY_AGENT, BY_NO_CLASS, BY_FAILED_SCREEN = 'pattern', 'agent', 'no cl
 BY_REPEATED_ID = 'repeated id'
 NO_CLASS = 'no class is in force: every object with an id of its own was cleared without a question'
 NO_CLASS_FILL = '(no class is in force)'
+# Controls, formatting, lone surrogates, and line and paragraph separators.
+HIDDEN_CATEGORIES = ('Cc', 'Cf', 'Cs', 'Zl', 'Zp')
+# The characters of other categories that Unicode ignores by default: fillers, selectors and those not yet assigned.
+HIDDEN = re.compile('[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2065\u3164\ufe00-\ufe0f\uffa0\ufff0-\ufff8'
+                    '\U000e0000-\U000e0fff]')
+CODE = re.compile(r'\\u[0-9a-fA-F]{4}')
 # The pattern script's own patterns, by name. A class setting names the ones it uses.
 
 
@@ -469,9 +490,9 @@ def approve(decide, states, service, given, log):
     and returns (the cleared, the withheld); `states` is [(kind, id, state as it would be sent)] for every object.
 
     Returns (cleared, withheld, review). Where something is cleared and `given` is None, `review` is what to show the
-    user, and nothing is logged: the caller prints it and sends nothing. Otherwise it is None and the caller may go on,
-    with the screen's lines logged and then, where anything would go, the approval. Any value but this send's own raises
-    ScreenRefused, and logs nothing."""
+    user, and nothing is logged: the caller writes its file, prints it and sends nothing. Otherwise it is None and the
+    caller may go on, with the screen's lines logged and then, where anything would go, the approval. Any value but this
+    send's own raises ScreenRefused, and logs nothing."""
     cleared, withheld = decide(Unwritten(log.path, log.close_id))
     sending = [item for item in states if (item[0], item[1]) in cleared]
     value = approval_value(sending, service)
@@ -481,16 +502,91 @@ def approve(decide, states, service, given, log):
             'would_send': [{'object_kind': kind, 'object_id': object_id,
                             'characters': len(json.dumps(state, ensure_ascii=False))}
                            for kind, object_id, state in sending],
-            'withheld': withheld, 'approval': value,
-            'next': 'Nothing was sent. Show the user this review. Only if they approve it, run the same command with '
-                    '--approved and the approval value.'}
+            'withheld': withheld, 'approval': value}
     if given is not None and given != value:
         raise ScreenRefused('the value given by --approved is not the one for what would be sent now; nothing was '
-                            'sent. Run the command without --approved for a new review')
+                            'sent. Run the command that gave the review again for a new one')
     cleared, withheld = decide(log)
     if sending:
         log.approved(value, sending, service)
     return cleared, withheld, None
+
+
+# ---------------------------------------------------------------------------
+# The review file
+# ---------------------------------------------------------------------------
+
+def hidden(char):
+    """Whether a reader could not see the character, line breaks and tabs aside."""
+    return char not in '\n\t' and bool(unicodedata.category(char) in HIDDEN_CATEGORIES or HIDDEN.match(char))
+
+
+def code_of(char):
+    units = char.encode('utf-16-be', 'surrogatepass').hex()
+    return ''.join('\\u' + units[start:start + 4] for start in range(0, len(units), 4))
+
+
+def shown(text):
+    """The text with each hidden character, and the backslash of each code typed as text, as its `\\u` code."""
+    return ''.join(code_of(char) if hidden(char) or CODE.match(text, at) else char for at, char in enumerate(text))
+
+
+def shown_as_json(value):
+    """The value as JSON on one line, with each hidden character as its `\\u` code, which JSON reads back."""
+    return ''.join(code_of(char) if hidden(char) else char for char in json.dumps(value, ensure_ascii=False))
+
+
+def shown_on_one_line(text):
+    return shown(text).replace('\n', '\\u000a')
+
+
+def fields_of(value, name=''):
+    """Each (name, value) in a state that holds no other: `outer.inner` in an object, `outer[1]` in a list. A list that
+    holds only one-line texts is one value."""
+    if isinstance(value, dict) and value:
+        for key, inner in value.items():
+            yield from fields_of(inner, '%s.%s' % (name, key) if name else key)
+    elif isinstance(value, list) and not all(isinstance(inner, str) and '\n' not in inner for inner in value):
+        for number, inner in enumerate(value, 1):
+            yield from fields_of(inner, '%s[%d]' % (name, number))
+    else:
+        yield name, value
+
+
+def record_lines(state):
+    """A record's lines in the review file, each indented."""
+    lines = []
+    for name, value in fields_of(state):
+        name = '    %s:' % shown_on_one_line(name)
+        if isinstance(value, str) and value:
+            lines += [name] + ['        ' + line for line in shown(value).split('\n')]
+        else:
+            lines.append('%s %s' % (name, shown_as_json(value)))
+    return lines
+
+
+def review_text(review, states):
+    """The review file's text: approve()'s review, with the text of each record it would send from `states`."""
+    held = dict(((kind, object_id), state) for kind, object_id, state in states)
+    sending, withheld = review['would_send'], review['withheld']
+    lines = ['Address of the labelling service: %s' % shown_on_one_line(review['service']),
+             'Model: %s' % shown_on_one_line(review['model']), 'Records that would go: %d' % len(sending), '']
+    for number, item in enumerate(sending, 1):
+        lines.append('Record %d of %d: %s `%s`, %d characters as sent'
+                     % (number, len(sending), item['object_kind'], shown_on_one_line(item['object_id']),
+                        item['characters']))
+        lines += [''] + record_lines(held[(item['object_kind'], item['object_id'])]) + ['']
+    lines.append('Records withheld: %d' % len(withheld))
+    lines += ['- `%s`: %s' % (shown_on_one_line(item['object_id']), shown_on_one_line(item['class']))
+              for item in withheld]
+    lines += ['', "The skill's own questions about the failure modes go with each record.", '',
+              '[end: %d records]' % len(sending)]
+    return '\n'.join(lines) + '\n'
+
+
+def write_review(path, review, states):
+    """Write the review file: `states` are the ones approve() was given."""
+    Path(path).write_text(review_text(review, states), encoding='utf-8')
 
 
 # ---------------------------------------------------------------------------

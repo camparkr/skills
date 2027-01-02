@@ -451,7 +451,8 @@ class ARepeatedId(lw.World):
                 self.write_config(classes=classes)
                 code, _lines, text = lw.run_approved(lw.labeller().main, [
                     '--session', SESSION, '--close-id', CLOSE_ID, '--config', self.config, '--ledger', self.ledger,
-                    '--entries', self.entries, '--signs', lw.HERE / 'fixtures-signs' / 'good.json', '--items', items])
+                    '--entries', self.entries, '--signs', lw.HERE / 'fixtures-signs' / 'good.json', '--items', items]
+                    + self.reviewing())
                 self.assertEqual(code, 1, text)
                 self.assertIn('one given before', text, 'the items file is refused before the screen')
                 self.assertEqual((self.send_lines(), self.stand_in.requests), ([], []))

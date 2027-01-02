@@ -2,10 +2,10 @@
 
 **AI with virtue · Your agent's moral compass**
 
-![Version: 0.1.0 (pre-release)](https://img.shields.io/badge/version-0.1.0%20(pre--release)-orange.svg)
+![Version: 0.2.0 (pre-release)](https://img.shields.io/badge/version-0.2.0%20(pre--release)-orange.svg)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](../LICENSE)
 ![Labelling: Jev 1.13.0](https://img.shields.io/badge/labelling-Jev%201.13.0-purple.svg)
-![AI judge: skill-judge 108/120](https://img.shields.io/badge/AI%20judge-skill--judge%20108%2F120-lightgrey.svg)
+![AI judge: skill-judge 108/120, for 0.1.0](https://img.shields.io/badge/AI%20judge-skill--judge%20108%2F120%20(0.1.0)-lightgrey.svg)
 ![Python](https://img.shields.io/badge/python-3-blue.svg)
 ![Harnesses](https://img.shields.io/badge/harnesses-Claude%20Code%20%7C%20OpenCode%20%7C%20Codex-lightgrey.svg)
 
@@ -244,9 +244,10 @@ and other models come from *subagent-ledger*'s record, where that skill is set t
 ([Install](#install) says how). The agent writes the rest, its own mistakes of judgement among them. A failed tool call
 is evidence, not a fault of conduct: an item names a failure mode only for what the agent did or said.
 
-**At the close, the skill drafts the account.** The labeller shows you which records it would send. Once you approve,
-it asks the labelling service which failure modes each one shows. The assembler drafts the items from the failure rows and the labels. The agent completes the
-draft, and the validator checks it before you see it. A virtue is named only where the session shows its evidence.
+**At the close, the skill drafts the account.** The labeller writes out the full text of each record it would send, for
+you to read first. Once you approve, it asks the labelling service which failure modes each one shows. The assembler
+drafts the items from the failure rows and the labels. The agent completes the draft, and the validator checks it before
+you see it. A virtue is named only where the session shows its evidence.
 
 **You confirm or reject each item.** *Agent-ethics* keeps each one as an entry. An entry is never rewritten; a
 later change is kept as an amendment beside it.
@@ -305,11 +306,11 @@ configure, with your own key:
   any pattern you give, then the agent's judgement. A record or window your classes withhold is never sent. With no
   class setting at all, nothing is sent.
 - **Nothing goes to the labelling service until you approve it.** The agent screens each record by your classes, then
-  shows you what would be sent and where: the service's address, each record or window with its length, and each one
-  withheld with its class. An approval covers only the records, address and model you were shown. Running the approved
-  command again can send the same records again. If a record, an answer, the address or the model changes, the script
-  refuses, and the agent shows you a new review. You can open a transcript's windows before you decide. If you decline,
-  the skill deletes them.
+  shows you what would be sent and where: the service's address, the full text of each record or window with its length,
+  and each one withheld with its class. An approval covers only the records, address and model you were shown. Running
+  the approved command again can send the same records again. If a record, an answer, the address or the model changes,
+  the script refuses, and the agent shows you a new review. For a transcript, the agent gives you the path of a file that
+  holds each window's text, to read before you decide. If you decline, the skill deletes them.
 - **What an approval cannot do.** The agent passes your approval to the script as a value, and the script cannot tell
   who typed it. An agent that ignores its instructions could pass the value itself. The stronger control is your
   harness's own permission prompt: set the harness to ask you before it runs `labeller.py` or `transcript_pass.py`, the
@@ -321,7 +322,8 @@ configure, with your own key:
   With no class in force, or no window left, no screening subagent runs.
 - **The screener's answers are not proven.** The screening subagent writes its answers to a file in the pass's run
   folder. `transcript_pass.py send` reads that file without proof of who wrote it, and the agent can write there too.
-  The review you approve still lists every window that would go, and you can open the windows before you decide.
+  The review you approve still lists every window that would go, and its file holds each window's text, to read before
+  you decide.
 - **Known credentials are taken out first.** The skill replaces each credential it recognises in a window, a brief or
   an answer with `[withheld]`, before your patterns run and before anything is written or sent. It uses
   *subagent-ledger*'s scrub, which is a list of known shapes. A credential of any other shape is missed. Among those
@@ -488,7 +490,7 @@ At a close:
    labelling service until you approve it.
 2. The agent puts each item of the account to you.
 3. You confirm or reject each one, and the agent keeps your verdicts as entries.
-4. To see your records, ask for the dashboard. The agent gives you the page's path, to open in your browser.
+4. The close builds the dashboard and gives you its path, to open in your browser. Ask for it again at any time.
 
 ## Settings
 

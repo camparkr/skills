@@ -8,8 +8,8 @@ description: "Logs each mistake an AI agent makes as it happens, then gives a bl
 *Agent-ethics* names what the agent did against a roster of failure modes and the virtues that counter them. Every
 item goes to the user, who confirms or rejects it.
 
-It runs in four phases. At the start, read the cues; during the session, write each failure row; at the close,
-follow `references/close.md`; afterwards, build the dashboard.
+It runs in three phases. At the start, read the cues; during the session, write each failure row; at the close, follow
+`references/close.md`, which ends by building the dashboard.
 
 In the commands below, `<skill>` is this skill's folder, the one holding this file. Every script is in
 `<skill>/scripts/`, and every one but `roster.py` and `install_check.py` takes `--config <file>`. On Windows, use
@@ -120,7 +120,7 @@ retrospective or supplies a transcript. After your last task, if the user has no
 run it unasked.
 
 **MANDATORY at the close:** read [`references/close.md`](references/close.md) in full before the first step. It
-holds the path to take, the seven steps and how to complete a draft item.
+holds the path to take, the eight steps and how to complete a draft item.
 
 ## The dashboard
 

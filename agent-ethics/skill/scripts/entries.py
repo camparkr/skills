@@ -32,7 +32,8 @@ file:
 A re-run finds the close's records: for a close already closed it writes nothing; for one with a confirmation and
 no closing (a write killed part way) it appends only the records missing, taking the verdicts already written, so
 no entry is written twice. Verdicts other than those written are refused. After writing, the rebuild check compares
-each entry with its draft item as answered, verdict included, and names every item that differs.
+each entry with its draft item as answered, verdict included, and names every item that differs. What `confirm` and
+`rebuild` print says in `matches_draft` whether none does.
 
 A line with no final newline is a write cut off: readers read it as absent, and the next write under the lock
 removes it before appending, so a record is whole or absent.
@@ -259,7 +260,7 @@ def draft_problems(draft, roster):
 
 
 def confirm(draft, verdicts, session, path, roster):
-    """Write the close; returns {'state', 'written', 'rebuilt', 'problems'}. Raises Refused."""
+    """Write the close; returns {'state', 'written', 'matches_draft', 'problems'}. Raises Refused."""
     problems = draft_problems(draft, roster)
     if problems:
         raise Refused('the draft fails the validator: %s' % '; '.join(problems))
@@ -353,7 +354,7 @@ def rebuild_problems(records, close_id, draft):
 
 def rebuild_result(records, close_id, draft):
     problems = rebuild_problems(records, close_id, draft)
-    return {'rebuilt': not problems, 'problems': problems}
+    return {'matches_draft': not problems, 'problems': problems}
 
 
 # ---------------------------------------------------------------------------
@@ -428,7 +429,7 @@ def run(args):
         for problem in result['problems']:
             print(problem)
         emit(dict(result, close_id=draft['close_id'], entries=str(path)))
-        return 0 if result['rebuilt'] else 1
+        return 0 if result['matches_draft'] else 1
     session = drafts.close_session(args.close_id)
     path = entries_path(session, args.entries, args.config)
     if args.command == 'status':
@@ -439,7 +440,7 @@ def run(args):
         for problem in result['problems']:
             print(problem)
         emit(dict(result, close_id=args.close_id))
-        return 0 if result['rebuilt'] else 1
+        return 0 if result['matches_draft'] else 1
     if args.command == 'amend':
         fields = read_json_argument(args.fields, 'fields')
         try:

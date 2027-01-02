@@ -79,9 +79,10 @@ withheld as `screen failed`, whatever classes are in force, and the pass exits 3
 class its pattern gave, whatever an answer says. Every window gets its `screened` line, and each one withheld its
 `withheld` line, before any request.
 
-Where any window is cleared, `send` then prints a review for the user and sends nothing, exit 0: the service, each
-window that would go with its length, each one withheld with its class, the run folder, where the user can open the
-windows, and an approval value (`screen.approve`). The run folder is kept. `send --approved <value>` sends those
+Where any window is cleared, `send` then writes `review.md` in the run folder, the full text of what would go in the
+form `screen.py` gives, for the user to open and the agent not to. It prints a review and sends nothing, exit 0: the
+service, each window that would go with its length, each one withheld with its class, the run folder, the review file's
+path as `read` and an approval value (`screen.approve`). The run folder is kept. `send --approved <value>` sends those
 windows, and refuses, exit 1, where what would be sent has changed. `send --declined` deletes the run folder and sends
 nothing, exit 0. The script cannot tell who typed a value.
 
@@ -161,6 +162,7 @@ import write_failure  # noqa: E402
 
 PREFIX = 'agent-ethics-pass-'
 WINDOWS = 'windows.jsonl'
+REVIEW = 'review.md'
 WITHHELD = 'withheld.json'
 SESSIONS = 'sessions.json'
 ANSWERS = 'answers.txt'
@@ -1080,12 +1082,16 @@ def send(args):
     reason = None if args.screen_failed else labelling.held()
     if reason is not None:
         return stop_held(args, reason, run_folder=remove(run))
-    cleared, withheld, review = screen.approve(
-        decide, [item['object'] + (item['state'],) for item in labelled], service, args.approved, log)
+    states = [item['object'] + (item['state'],) for item in labelled]
+    cleared, withheld, review = screen.approve(decide, states, service, args.approved, log)
     items = [item for item in labelled if item['object'] in cleared]
     if review:
-        emit(dict(review, run=str(run), next='%s To read a window before deciding, the user opens %s; you do not. If '
-                  'they decline, run the same command with --declined.' % (review['next'], run / WINDOWS)))
+        screen.write_review(run / REVIEW, review, states)
+        emit(dict(review, run=str(run), read=str(run / REVIEW),
+                  next='Nothing was sent. Show the user this review, and ask them to read %s, which holds each '
+                       "window's text; do not open it yourself. Only if they approve it, run the same command with "
+                       '--approved and the approval value. If they decline, run the same command with --declined.'
+                       % (run / REVIEW)))
         return 0
     (run / LIVE).write_text(str(os.getpid()), encoding='utf-8')
     lines = []

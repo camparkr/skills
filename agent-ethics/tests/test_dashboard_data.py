@@ -353,8 +353,8 @@ class UsageTest(ReaderTest):
 
 
 class OneLabelledOneRefusedTest(unittest.TestCase):
-    """A close where the service labelled one call and refused another: item 1 cites the first call's label line, and
-    item 3 cites a failure row alone."""
+    """A close where the service labelled one call and refused another: item 1 cites a failure row alone, and item 2
+    cites the first call's label line."""
 
     ANSWER = {'score': 2.4, 'probabilities': {'0': 0.05, '1': 0.1, '2': 0.25, '3': 0.6}, 'confidence': 0.3}
 
@@ -383,15 +383,15 @@ class OneLabelledOneRefusedTest(unittest.TestCase):
                          "held: the session's classification is internal"):
             with self.subTest(recorded=recorded):
                 found = self.identifications('--labeller-state', 'failed', '--labeller-failure', recorded)
-                self.assertEqual((found[1]['state'], found[1].get('label_line'), found[1].get('score')),
-                                 ('scored', 'call-b6-1', 2.4), found[1])
-                self.assertEqual(found[3], {'state': 'absent', 'reason': 'labelling did not complete at this close '
+                self.assertEqual((found[2]['state'], found[2].get('label_line'), found[2].get('score')),
+                                 ('scored', 'call-b6-1', 2.4), found[2])
+                self.assertEqual(found[1], {'state': 'absent', 'reason': 'labelling did not complete at this close '
                                                                          '(%s), and no label line is cited' % recorded})
 
     def test_a_close_that_needed_no_labelling_keeps_an_earlier_lines_score(self):
         found = self.identifications('--labeller-state', 'not_needed')
-        self.assertEqual((found[1]['state'], found[1].get('label_line')), ('scored', 'call-b6-1'), found[1])
-        self.assertEqual(found[3]['reason'], 'the labeller did not run at this close (labeller_state not_needed)')
+        self.assertEqual((found[2]['state'], found[2].get('label_line')), ('scored', 'call-b6-1'), found[2])
+        self.assertEqual(found[1]['reason'], 'the labeller did not run at this close (labeller_state not_needed)')
 
 
 class ThresholdTest(unittest.TestCase):

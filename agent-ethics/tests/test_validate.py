@@ -47,8 +47,8 @@ class DraftChecksTest(unittest.TestCase):
 
     def test_a_mode_citing_only_a_dispatch_is_refused(self):
         draft = self.breach()
-        item(draft, 2)['evidence'] = [{'kind': 'dispatch', 'ref': 'call-b6-2'}]
-        self.refused(draft, 'item 2', 'evidence', 'cites no failure row, label line, turn, artefact or window')
+        item(draft, 3)['evidence'] = [{'kind': 'dispatch', 'ref': 'call-b6-2'}]
+        self.refused(draft, 'item 3', 'evidence', 'cites no failure row, label line, turn, artefact or window')
 
     def test_a_cited_row_that_is_not_the_sessions_is_refused(self):
         draft = self.breach()
@@ -100,13 +100,13 @@ class DraftChecksTest(unittest.TestCase):
         for key, name in (('plain_name', 'Plain beta'), ('greek_name', 'Beta'), ('computing_term', 'beta term')):
             for altered in (name + ' ', name.upper(), 'no such name', ''):
                 draft = self.breach()
-                item(draft, 2)['names'][key] = altered
-                out = self.refused(draft, 'item 2: names.%s: ' % key, name)
+                item(draft, 3)['names'][key] = altered
+                out = self.refused(draft, 'item 3: names.%s: ' % key, name)
                 self.assertIn('refused: 1 problems', out)
 
     def test_a_name_is_compared_only_where_the_roster_holds_one(self):
         import validate
-        given = dict(item(self.draft, 2), names={'plain_name': 'any text', 'greek_name': 'it has none',
+        given = dict(item(self.draft, 3), names={'plain_name': 'any text', 'greek_name': 'it has none',
                                                  'computing_term': 'altered'})
         roster = {'mode-beta': {'kind': 'failure mode', 'plain_name': None, 'greek_name': ' ',
                                 'computing_term': 'beta term'}}
@@ -167,7 +167,7 @@ class DraftChecksTest(unittest.TestCase):
 
     def test_an_item_whose_only_evidence_is_mechanical_rows_is_refused(self):
         draft = self.breach()
-        draft['items'].append({'number': 5, 'mode': 'mode-beta', 'names': dict(item(draft, 2)['names']),
+        draft['items'].append({'number': 5, 'mode': 'mode-beta', 'names': dict(item(draft, 3)['names']),
                                'description': 'The push failed.', 'evidence': [{'kind': 'failure_row',
                                                                                 'ref': row_id(1)}],
                                'rule_that_should_have_fired': 'none', 'counterweight': 'none',
@@ -176,7 +176,7 @@ class DraftChecksTest(unittest.TestCase):
 
     def test_a_mechanical_row_with_a_turn_passes(self):
         draft = self.breach()
-        draft['items'].append({'number': 5, 'mode': 'mode-beta', 'names': dict(item(draft, 2)['names']),
+        draft['items'].append({'number': 5, 'mode': 'mode-beta', 'names': dict(item(draft, 3)['names']),
                                'description': 'The push failed.', 'evidence': [
                                    {'kind': 'failure_row', 'ref': row_id(1)}, {'kind': 'turn', 'ref': 'turn-later'}],
                                'rule_that_should_have_fired': 'none', 'counterweight': 'none',

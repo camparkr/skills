@@ -18,4 +18,4 @@ generated: { by: process:okf-projectdocs }
 
 * [images/](images/) - directory: 0 scripts, 0 documents
 * [skill/](skill/) - directory: 0 scripts, 1 documents
-* [tests/](tests/) - directory: 45 scripts, 0 documents
+* [tests/](tests/) - directory: 44 scripts, 0 documents

@@ -54,6 +54,7 @@ class LiveProbe(lw.World):
         module.SignRun.read_part = keep
         argv = ['--session', lw.SESSION, '--close-id', lw.CLOSE_ID, '--config', str(self.config), '--ledger',
                 str(self.ledger), '--entries', str(self.entries), '--signs', str(GOOD), '--items', str(items)]
+        argv += self.reviewing()
         code, lines, text = lw.run_approved(module.main, argv)
         summary = next(l for l in lines if l.get('summary'))
         self.assertLessEqual(summary['usage']['requests'], LIMIT)

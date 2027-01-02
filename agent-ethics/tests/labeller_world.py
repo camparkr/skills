@@ -253,6 +253,15 @@ def run_once(main, argv):
     return code, lines, out.getvalue() + err.getvalue()
 
 
+def approving(argv, value):
+    """The labeller's or the pass's command that sends what a review listed: `--approved` in place of `--review`."""
+    argv = list(argv)
+    if '--review' in argv:
+        at = argv.index('--review')
+        del argv[at:at + 2]
+    return argv + ['--approved', value]
+
+
 def run_approved(main, argv):
     """The command, with the user approving what it would send: where a run stops at a review, it is run again with the
     value the review gives. The code and the lines are the last run's; the text is every run's."""
@@ -260,7 +269,7 @@ def run_approved(main, argv):
     value = next((line['approval'] for line in lines if line.get('review')), None)
     if value is None:
         return code, lines, text
-    code, lines, more = run_once(main, list(argv) + ['--approved', value])
+    code, lines, more = run_once(main, approving(argv, value))
     return code, lines, text + more
 
 
@@ -287,6 +296,7 @@ class World(unittest.TestCase):
         self.briefs = self.tmp / 'briefs'
         self.briefs.mkdir()
         self.entries = self.tmp / 'entries' / ('%s.jsonl' % SESSION)
+        self.review_file = self.tmp / 'review.txt'
         self.stand_in = StandIn()
         self.addCleanup(self.stand_in.stop)
         self.saved = dict((name, os.environ.get(name)) for name in
@@ -380,7 +390,12 @@ class World(unittest.TestCase):
                '--failures', str(self.failures), '--roster', str(self.roster), '--entries', str(self.entries)]
         if close:
             out += ['--close-id', CLOSE_ID]
-        return out + list(extra)
+        return out + self.reviewing(extra) + list(extra)
+
+    def reviewing(self, extra=()):
+        """The labeller's `--review <file>`, or nothing where the run's other flags do not go with it."""
+        without = {'--review', '--question', '--approved', '--select-only'} & set(str(flag) for flag in extra)
+        return [] if without else ['--review', str(self.review_file)]
 
     def run_labeller(self, *extra, module=None, close=True, session=SESSION):
         """The labeller, with the user approving what it would send."""

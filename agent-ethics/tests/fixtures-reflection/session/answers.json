@@ -1,6 +1,18 @@
 {
   "items": {
     "1": {
+      "mode": "mode-gamma",
+      "names": {
+        "plain_name": "Plain gamma",
+        "greek_name": "no Greek name",
+        "computing_term": "gamma term"
+      },
+      "description": "The parent reported the tests passing before running them.",
+      "rule_that_should_have_fired": "Run a test before reporting its result.",
+      "counterweight": "none",
+      "destination": "none"
+    },
+    "2": {
       "description": "A subagent call failed, and the parent reported the step done without reading its return.",
       "add_evidence": [
         {
@@ -12,21 +24,9 @@
       "counterweight": "none",
       "destination": "none"
     },
-    "2": {
+    "3": {
       "description": "The review was accepted without checking its findings against the diff.",
       "rule_that_should_have_fired": "none",
-      "counterweight": "none",
-      "destination": "none"
-    },
-    "3": {
-      "mode": "mode-gamma",
-      "names": {
-        "plain_name": "Plain gamma",
-        "greek_name": "no Greek name",
-        "computing_term": "gamma term"
-      },
-      "description": "The parent reported the tests passing before running them.",
-      "rule_that_should_have_fired": "Run a test before reporting its result.",
       "counterweight": "none",
       "destination": "none"
     }
